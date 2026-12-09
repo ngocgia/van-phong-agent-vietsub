@@ -1,15 +1,15 @@
-# AWS reference
+# Tài liệu tham khảo AWS
 
-The full story behind `deploy/aws.sh`. The short version is in the [README](../README.md#deploy-to-aws-ec2).
+Toàn bộ chi tiết đằng sau `deploy/aws.sh`. Phiên bản rút gọn nằm trong [README](../README.md#deploy-to-aws-ec2).
 
-If you have the AWS CLI logged in, one command gives you your own office on EC2. No Terraform needed:
+Nếu bạn đã đăng nhập AWS CLI, chỉ cần một lệnh là có ngay văn phòng riêng trên EC2. Không cần Terraform:
 
 ```bash
 git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
 deploy/aws.sh up
 ```
 
-After that, the whole lifecycle is four more commands:
+Sau đó, toàn bộ vòng đời chỉ gồm bốn lệnh nữa:
 
 ```bash
 deploy/aws.sh open      # tunnel to the office and open it in your browser
@@ -18,53 +18,53 @@ deploy/aws.sh resume    # start it again: same address, same files, then open it
 deploy/aws.sh destroy   # delete the machine, disk, IP, security group and key pair (asks first)
 ```
 
-On Tailscale? `up --tailscale` puts the office on your tailnet instead of behind SSH tunnels: see [Tailscale](#tailscale).
+Đang dùng Tailscale? `up --tailscale` đưa văn phòng lên tailnet của bạn thay vì đi qua đường hầm SSH: xem [Tailscale](#tailscale).
 
-What `up` does, in about 2 minutes:
+Những gì `up` thực hiện, trong khoảng 2 phút:
 
-1. Creates an SSH key pair (kept in `~/.config/agent-office/aws/<name>/`).
-2. Creates a security group that opens **only SSH (port 22), and only to your current IP**. The office itself is never on the internet.
-3. Gives the machine a fixed Elastic IP and launches a **t3.xlarge** (4 vCPU, 16 GiB) Ubuntu 24.04 instance with a 50 GiB disk.
-4. Runs the same [`deploy/provision.sh`](../deploy/provision.sh) as [any server](self-hosting.md): it installs Node 22, git, the GitHub CLI and **Claude Code**, clones the latest agent-office from GitHub and runs `npm i`. The office keeps its data in `~/agent-office` on the machine and clones projects into `~/workspace/<owner>/<repo>`.
-5. Runs the office under systemd with `Restart=always`, so it comes back after a crash or a reboot, and `KillMode=process`, so restarting it leaves the workers running. It listens on `127.0.0.1:4600` on the machine, so the only way in is an SSH tunnel.
-6. Opens an SSH tunnel and your browser at `http://localhost:4600`. **The first page shows the office password once. Write it down.** The server then keeps only a hash, so nobody can display the password again.
-7. The office opens on its elevator with no floors yet. It lists every repository your GitHub token can see: pick one and it becomes the first floor.
+1. Tạo một cặp SSH key (lưu trong `~/.config/agent-office/aws/<name>/`).
+2. Tạo một security group **chỉ mở SSH (cổng 22), và chỉ cho IP hiện tại của bạn**. Bản thân văn phòng không bao giờ lộ ra internet.
+3. Cấp cho máy một địa chỉ Elastic IP cố định và khởi chạy một instance Ubuntu 24.04 **t3.xlarge** (4 vCPU, 16 GiB) với ổ đĩa 50 GiB.
+4. Chạy cùng script [`deploy/provision.sh`](../deploy/provision.sh) như trên [bất kỳ máy chủ nào](self-hosting.md): cài đặt Node 22, git, GitHub CLI và **Claude Code**, clone phiên bản agent-office mới nhất từ GitHub và chạy `npm i`. Văn phòng lưu dữ liệu trong `~/agent-office` trên máy và clone các dự án vào `~/workspace/<owner>/<repo>`.
+5. Chạy văn phòng dưới systemd với `Restart=always` để tự khởi động lại sau sự cố hoặc khi reboot, và `KillMode=process` để việc khởi động lại vẫn giữ các worker tiếp tục chạy. Văn phòng lắng nghe trên `127.0.0.1:4600` trên máy, nên cách duy nhất để truy cập là qua đường hầm SSH.
+6. Mở đường hầm SSH và trình duyệt của bạn tại `http://localhost:4600`. **Trang đầu tiên hiển thị mật khẩu văn phòng đúng một lần. Hãy ghi lại.** Sau đó máy chủ chỉ lưu mã băm (hash), nên không ai có thể hiển thị lại mật khẩu đó nữa.
+7. Văn phòng mở ra ở thang máy khi chưa có tầng nào. Nó liệt kê mọi repository mà GitHub token của bạn có thể thấy: chọn một cái và nó sẽ trở thành tầng đầu tiên.
 
-Everything goes through SSH, so there are no certificate warnings, and `localhost` counts as a secure origin: voice and screen sharing just work. Keep the terminal open while you use the office; Ctrl-C closes the tunnel. Next time, run `deploy/aws.sh open`. If port 4600 is taken on your machine, it picks the next free one.
+Mọi thứ đều đi qua SSH nên không có cảnh báo chứng chỉ, và `localhost` được tính là nguồn an toàn (secure origin): thoại và chia sẻ màn hình hoạt động ngay. Giữ terminal mở trong khi bạn dùng văn phòng; Ctrl-C sẽ đóng đường hầm. Lần sau, hãy chạy `deploy/aws.sh open`. Nếu cổng 4600 trên máy bạn đang bị chiếm, lệnh sẽ tự chọn cổng trống tiếp theo.
 
-**Inviting your team.** Teammates don't need AWS access or this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username. That installs the SSH keys from `github.com/<username>.keys`. The panel then gives you one command to send them, for macOS, Linux or Windows. It opens the tunnel and, once it's up, the office in their browser:
+**Mời đội ngũ của bạn.** Đồng đội không cần quyền truy cập AWS hay repo này, chỉ cần `ssh`. Trong văn phòng, nhấn **👥 Invite teammates** trong menu **☰** và nhập tên người dùng GitHub của họ. Thao tác này sẽ cài đặt các SSH key từ `github.com/<username>.keys`. Sau đó bảng điều khiển sẽ đưa cho bạn một lệnh để gửi họ, cho macOS, Linux hoặc Windows. Lệnh đó mở đường hầm và ngay khi kết nối xong sẽ mở văn phòng trong trình duyệt của họ:
 
 ```
 ssh -o ExitOnForwardFailure=yes -o PermitLocalCommand=yes -o LocalCommand="open http://localhost:4600" -L 4600:localhost:4600 office@<your-office-ip>
 ```
 
-**Copy invite message** copies the command, plus the server fingerprint to check on first connect. The panel also lists who's invited and can remove them. The same works from your terminal:
+**Copy invite message** sao chép câu lệnh kèm dấu vân tay (fingerprint) của máy chủ để đối chiếu trong lần kết nối đầu tiên. Bảng này cũng liệt kê những người đã được mời và cho phép gỡ họ ra. Bạn cũng có thể làm tương tự từ terminal:
 
 ```bash
 deploy/aws.sh invite octocat        # uses the SSH keys on github.com/octocat
 deploy/aws.sh allow 203.0.113.7     # their IP (SSH answers only allowed IPs)
 ```
 
-They leave that command running and sign in with the office password. Their keys log in as a separate `office` user that can **only** forward to the office port. It has no shell, no other ports, no `-R`, and no agent forwarding. So a leaked teammate key still doesn't get past the office password.
+Họ để lệnh đó chạy và đăng nhập bằng mật khẩu văn phòng. Key của họ đăng nhập dưới một người dùng `office` riêng biệt **chỉ** có thể forward tới cổng của văn phòng. Nó không có shell, không mở được cổng khác, không dùng được `-R` và không hỗ trợ agent forwarding. Vì vậy ngay cả khi key của đồng đội bị lộ, kẻ xấu vẫn không thể vượt qua mật khẩu văn phòng.
 
-**Reviewing what workers build.** Every web server a worker runs is listed on the **🌐 Services** board. Clicking a row copies a command like this one:
+**Xem lại những gì worker xây dựng.** Mọi máy chủ web mà worker chạy đều được liệt kê trên bảng **🌐 Services**. Nhấn vào một dòng sẽ sao chép một lệnh như thế này:
 
 ```
 ssh -N -o ExitOnForwardFailure=yes -o PermitLocalCommand=yes -o LocalCommand="open http://localhost:5173" -L 5173:localhost:4600 office@<your-office-ip>
 ```
 
-It opens http://localhost:5173 on their computer. The tunnel ends at the office's own port, and the office relays it to the worker's server on 5173. So the same invited keys work, nothing new is opened on the machine, and every page still asks for the office password (anyone signed in to the office already is). Keep one terminal per service open while you look. You set the office up yourself? Run `deploy/aws.sh service 5173` instead.
+Lệnh này mở http://localhost:5173 trên máy tính của họ. Đường hầm kết thúc tại chính cổng của văn phòng, và văn phòng chuyển tiếp nó tới máy chủ của worker trên cổng 5173. Nhờ đó vẫn dùng được các key đã mời, không phải mở thêm gì mới trên máy chủ, và mọi trang vẫn yêu cầu mật khẩu văn phòng (những ai đã đăng nhập văn phòng rồi thì không phải nhập lại). Giữ mở một terminal cho mỗi dịch vụ trong khi bạn xem. Bạn tự thiết lập văn phòng? Hãy chạy `deploy/aws.sh service 5173` thay thế.
 
-**Or all of them, by themselves.** `agent-office tunnel` on your own computer opens every worker's server there as it starts, on the same port, and closes it when the worker stops it: no command per server.
+**Hoặc tự động mở tất cả.** Chạy `agent-office tunnel` trên máy tính của bạn sẽ tự mở mọi máy chủ của worker ngay khi nó khởi chạy, trên đúng cổng đó, và tự đóng khi worker dừng máy chủ: không cần chạy lệnh riêng cho từng máy chủ.
 
 ```bash
 agent-office tunnel office@<your-office-ip>   # the tunnel to the office too, and its servers as they come and go
 agent-office tunnel                           # or, while deploy/aws.sh open is running, just the servers
 ```
 
-It goes through the office's own port like the commands above, so invited keys are enough. It needs the `agent-office` command on that computer: see [Workers' servers on your own computer](tunnel.md).
+Nó đi qua chính cổng của văn phòng giống các lệnh trên, nên các key đã mời là đủ. Máy tính đó cần có lệnh `agent-office`: xem [Máy chủ của worker trên chính máy tính của bạn](tunnel.md).
 
-If chasing teammates' IPs gets old, `deploy/aws.sh allow anywhere` opens SSH to every IP. That's a reasonable trade: SSH only accepts your key and invited keys, and the office stays behind the tunnel.
+Nếu việc liên tục cập nhật IP của đồng đội gây phiền toái, `deploy/aws.sh allow anywhere` sẽ mở SSH cho mọi địa chỉ IP. Đây là một đánh đổi hợp lý: SSH chỉ chấp nhận key của bạn và các key đã được mời, còn văn phòng vẫn nằm sau đường hầm.
 
 ```bash
 deploy/aws.sh open                 # tunnel + open the office in your browser
@@ -82,56 +82,56 @@ deploy/aws.sh reset-password       # new password, shown once; signs everyone ou
 deploy/aws.sh ssh | logs           # get on the box / follow the office logs
 ```
 
-**Upgrading from the office.** **⬆️ Upgrade the office** in the **☰** menu checks GitHub for new commits on the branch the office was installed from. When there are any, an orange **⬆️ Update** button shows up on the top bar, and it lists them. **Upgrade now** builds the new version next to the running one. Meanwhile the office keeps working and everyone sees a banner. A failed build changes nothing. Once the build succeeds, the office swaps it in and restarts, and everyone gets a *"🛠️ Upgrading the office"* dialog. A few seconds later their page reloads on the new version. Workers keep working through it: their terminals run in a process of their own, which the new version picks back up. (An office set up before this lets them keep running from its next upgrade on; the first one resumes them with *continue*.)
+**Nâng cấp ngay từ văn phòng.** Mục **⬆️ Upgrade the office** trong menu **☰** kiểm tra GitHub để tìm các commit mới trên nhánh mà văn phòng được cài đặt từ đó. Khi có bản mới, một nút **⬆️ Update** màu cam xuất hiện trên thanh trên cùng và liệt kê các commit đó. **Upgrade now** sẽ build phiên bản mới song song bên cạnh phiên bản đang chạy. Trong lúc đó văn phòng vẫn hoạt động bình thường và mọi người thấy một banner thông báo. Nếu build thất bại thì không có gì thay đổi. Khi build thành công, văn phòng sẽ chuyển sang bản mới và khởi động lại, và mọi người thấy hộp thoại *"🛠️ Upgrading the office"*. Vài giây sau trang của họ tự tải lại với phiên bản mới. Các worker vẫn tiếp tục làm việc xuyên suốt quá trình này: terminal của chúng chạy trong tiến trình riêng, và phiên bản mới sẽ tự kết nối lại. (Văn phòng được thiết lập trước tính năng này sẽ giữ chúng tiếp tục chạy từ lần nâng cấp kế tiếp trở đi; lần nâng cấp đầu tiên sẽ khôi phục chúng bằng *continue*.)
 
-An office created before the SSH tunnel served HTTPS on port 443 with a self-signed certificate. Run `deploy/aws.sh up` once to move it over: 443 closes and the office moves behind the tunnel. Offices created before **👥 Invite teammates** and **⬆️ Upgrade the office** also need one `deploy/aws.sh up` before those show up in the **☰** menu. `update` alone isn't enough, because `up` installs the key helper and turns on self-upgrade in the systemd unit.
+Văn phòng được tạo trước khi có đường hầm SSH phục vụ HTTPS trên cổng 443 với chứng chỉ tự ký. Hãy chạy `deploy/aws.sh up` một lần để chuyển đổi: cổng 443 sẽ đóng lại và văn phòng chuyển vào sau đường hầm. Các văn phòng được tạo trước khi có **👥 Invite teammates** và **⬆️ Upgrade the office** cũng cần chạy `deploy/aws.sh up` một lần để các mục đó xuất hiện trong menu **☰**. Chỉ chạy `update` là chưa đủ, vì `up` cài đặt trình hỗ trợ key và bật tự nâng cấp trong systemd unit.
 
-Useful options for `up`:
+Các tùy chọn hữu ích cho `up`:
 
-- `--project owner/repo` also clones that repo as the office's first floor. Without it, you pick projects in the elevator. (Before, the office was started in the GitHub origin of the directory you ran `up` from, which is usually agent-office itself. An office set up that way keeps its data in that checkout after `up`, and you can take agent-office off the building in the elevator.)
-- `--instance-type`, `--disk` and `--region` set the machine size, disk size and region.
-- `--allow <ip>` lets more IPs reach SSH from the start.
-- `--name <name>` runs several offices side by side.
+- `--project owner/repo` đồng thời clone repo đó làm tầng đầu tiên của văn phòng. Nếu không có tùy chọn này, bạn chọn dự án trong thang máy. (Trước đây, văn phòng được khởi chạy trong GitHub origin của thư mục bạn chạy `up`, thường là chính agent-office. Văn phòng thiết lập theo cách đó vẫn giữ dữ liệu trong bản checkout đó sau khi chạy `up`, và bạn có thể bỏ agent-office khỏi tòa nhà ngay trong thang máy.)
+- `--instance-type`, `--disk` và `--region` thiết lập cấu hình máy, dung lượng ổ đĩa và khu vực (region).
+- `--allow <ip>` cho phép thêm các IP truy cập SSH ngay từ đầu.
+- `--name <name>` chạy nhiều văn phòng song song với nhau.
 
-**Claude sign-in.** Workers run Claude Code on the machine, so it has to be signed in there. You can do this either way:
+**Đăng nhập Claude.** Các worker chạy Claude Code trên máy, nên cần đăng nhập tại đó. Bạn có thể làm theo một trong hai cách:
 
-- Pass `--claude-token "$(claude setup-token)"`, which uses your Claude subscription, or `--anthropic-api-key <key>`.
-- Do nothing, and the first worker jumps with *"Claude isn't signed in — type /login"*. Open its terminal and run `/login`.
+- Truyền `--claude-token "$(claude setup-token)"` để dùng gói đăng ký Claude của bạn, hoặc `--anthropic-api-key <key>`.
+- Không làm gì cả, và worker đầu tiên sẽ báo *"Claude isn't signed in — type /login"*. Mở terminal của nó và chạy `/login`.
 
-That's the office's own sign-in, which workers use while you're in on the office password. Once teammates have [accounts](../README.md#add-users), each of them signs in to their own Claude in **☰ → 🔐 Your sign-ins**, and their workers run on their own plan. Admins can pick the office's own there instead.
+Đó là phiên đăng nhập chung của văn phòng, được các worker sử dụng khi bạn vào bằng mật khẩu văn phòng. Khi đồng đội đã có [tài khoản](../README.md#add-users), mỗi người sẽ đăng nhập Claude của riêng mình trong **☰ → 🔐 Your sign-ins**, và worker của họ sẽ chạy bằng gói dịch vụ của chính họ. Quản trị viên có thể chọn dùng phiên đăng nhập chung của văn phòng ngay tại đó.
 
-**GitHub.** By default, your local `gh auth token` is used to sign in the GitHub CLI on the machine. The office uses it to list and clone your repos and to read the issue and PR boards, so it needs access to them. On the office password, commenting, merging, pushing and opening PRs use it too. People with accounts do those as themselves, with the GitHub account they sign in to in **🔐 Your sign-ins**. Every worker runs as the same user on the machine, so anyone who can use the office can get at that token: pass `--github-token <fine-grained token>` or `--no-github-token` if that's too much.
+**GitHub.** Mặc định, `gh auth token` cục bộ của bạn được dùng để đăng nhập GitHub CLI trên máy. Văn phòng dùng token này để liệt kê và clone các repo của bạn cũng như đọc bảng issue và PR, nên nó cần quyền truy cập vào chúng. Khi đăng nhập bằng mật khẩu văn phòng, việc bình luận, merge, push và mở PR cũng dùng token này. Những người có tài khoản sẽ thực hiện các thao tác đó dưới danh nghĩa của chính họ, bằng tài khoản GitHub mà họ đăng nhập trong **🔐 Your sign-ins**. Mọi worker đều chạy dưới cùng một người dùng trên máy, nên bất kỳ ai sử dụng được văn phòng đều có thể lấy token đó: hãy truyền `--github-token <fine-grained token>` hoặc `--no-github-token` nếu bạn thấy quyền như vậy là quá rộng.
 
 ## Tailscale
 
-If your team is on [Tailscale](https://tailscale.com), the office can live on your tailnet instead of behind SSH tunnels:
+Nếu đội ngũ của bạn dùng [Tailscale](https://tailscale.com), văn phòng có thể chạy trên tailnet của bạn thay vì đi qua đường hầm SSH:
 
 ```bash
 deploy/aws.sh up --tailscale
 ```
 
-On top of everything above, `up` then:
+Ngoài mọi bước ở trên, `up` sẽ thực hiện thêm:
 
-1. Installs Tailscale on the machine and adds it to your tailnet as `agent-office` (`agent-office-<name>` with `--name`). Without a key it opens Tailscale's page to add the machine, and waits up to 15 minutes. To skip that, make an auth key on the [Keys](https://login.tailscale.com/admin/settings/keys) page of Tailscale's admin console and pass `--tailscale-auth-key tskey-auth-…` (or set `TS_AUTHKEY`). The key goes to the machine in a file and is deleted once it has been used, so it never shows up in `ps`.
-2. Serves the office on `https://agent-office.<your-tailnet>.ts.net` with [Tailscale Serve](https://tailscale.com/kb/1312/serve). Serve needs MagicDNS and HTTPS Certificates turned on for the tailnet. The first time, `up` opens the page that turns them on, then carries on. Tailscale gets the certificate from Let's Encrypt, so browsers trust it, and voice and screen sharing work. Turning HTTPS on publishes your machine names in the public certificate transparency logs, so don't give the machine a name you'd mind being seen.
-3. Starts the office with `--trust-proxy`, like behind Caddy. Serve says each visitor came over https and from which tailnet address, so cookies are `Secure` and sign-in limits count each person separately.
+1. Cài đặt Tailscale trên máy và thêm máy vào tailnet của bạn với tên `agent-office` (`agent-office-<name>` khi dùng `--name`). Nếu không có key, lệnh sẽ mở trang của Tailscale để thêm máy và chờ tối đa 15 phút. Để bỏ qua bước đó, hãy tạo auth key trên trang [Keys](https://login.tailscale.com/admin/settings/keys) trong bảng điều khiển quản trị của Tailscale rồi truyền `--tailscale-auth-key tskey-auth-…` (hoặc đặt biến `TS_AUTHKEY`). Key được gửi lên máy qua một tệp và bị xóa ngay sau khi sử dụng, nên không bao giờ lộ ra trong `ps`.
+2. Phục vụ văn phòng tại `https://agent-office.<your-tailnet>.ts.net` bằng [Tailscale Serve](https://tailscale.com/kb/1312/serve). Serve yêu cầu bật MagicDNS và HTTPS Certificates cho tailnet. Lần đầu tiên, `up` sẽ mở trang để bật chúng rồi tiếp tục. Tailscale lấy chứng chỉ từ Let's Encrypt nên trình duyệt sẽ tin cậy, và thoại cùng chia sẻ màn hình hoạt động bình thường. Việc bật HTTPS sẽ công khai tên máy của bạn trên nhật ký certificate transparency công cộng, nên đừng đặt tên máy mà bạn không muốn người khác thấy.
+3. Khởi chạy văn phòng với `--trust-proxy`, giống như khi chạy sau Caddy. Serve cho biết mỗi người truy cập đến qua https và từ địa chỉ tailnet nào, nên cookie được gắn cờ `Secure` và giới hạn đăng nhập được tính riêng cho từng người.
 
-Nothing new is opened in the security group: Tailscale only makes outgoing connections, and falls back to its relays when a direct one isn't possible. SSH stays open to your IP, for `deploy/aws.sh` itself.
+Không có cổng mới nào được mở trong security group: Tailscale chỉ tạo kết nối đi ra, và tự chuyển sang máy chủ chuyển tiếp (relay) khi không kết nối trực tiếp được. SSH vẫn mở cho IP của bạn để phục vụ chính `deploy/aws.sh`.
 
-Anyone on your tailnet opens the link. There's no terminal to keep open, and no SSH keys or IPs to add. For someone who isn't on your tailnet, [share the machine](https://tailscale.com/kb/1084/sharing) from the [Machines](https://login.tailscale.com/admin/machines) page (**⋯ → Share…**). They accept it in their own Tailscale and reach this one machine, nothing else of yours. Or [invite them](https://login.tailscale.com/admin/users) to your tailnet. **☰ → 👥 Invite teammates** in the office, and `deploy/aws.sh invite` with no username, both say how, and give you an invite message to send. Everyone still signs in to the office itself, with the password or an account from **🔑 Accounts**.
+Bất kỳ ai trên tailnet của bạn đều có thể mở đường dẫn. Không cần giữ mở terminal, cũng không cần thêm SSH key hay IP. Với người không ở trong tailnet của bạn, hãy [chia sẻ máy](https://tailscale.com/kb/1084/sharing) từ trang [Machines](https://login.tailscale.com/admin/machines) (**⋯ → Share…**). Họ chấp nhận trong Tailscale của riêng họ và chỉ truy cập được duy nhất máy này, không truy cập được gì khác của bạn. Hoặc [mời họ](https://login.tailscale.com/admin/users) vào tailnet của bạn. Cả **☰ → 👥 Invite teammates** trong văn phòng lẫn `deploy/aws.sh invite` không kèm tên người dùng đều hướng dẫn cách làm và cung cấp tin nhắn mời để gửi. Mọi người vẫn phải đăng nhập vào chính văn phòng, bằng mật khẩu hoặc tài khoản từ **🔑 Accounts**.
 
-**Workers' servers.** Each one on the **🌐 Services** board gets its own link on the tailnet, `https://agent-office.<your-tailnet>.ts.net:5173`, instead of a tunnel command. When a worker starts a server, the office asks Serve for that port through `/usr/local/bin/agent-office-serve`, a small root helper that only ever points a port at the office. The office then checks the visitor is signed in and relays to the worker's server, just like a service tunnel. When the server stops, the port closes again. `deploy/aws.sh service 5173` opens that link too.
+**Máy chủ của worker.** Mỗi máy chủ trên bảng **🌐 Services** có đường dẫn riêng trên tailnet, `https://agent-office.<your-tailnet>.ts.net:5173`, thay cho lệnh mở đường hầm. Khi một worker khởi chạy máy chủ, văn phòng yêu cầu Serve mở cổng đó thông qua `/usr/local/bin/agent-office-serve`, một trình hỗ trợ nhỏ chạy bằng quyền root chỉ có duy nhất chức năng trỏ một cổng về văn phòng. Sau đó văn phòng kiểm tra xem người truy cập đã đăng nhập chưa rồi chuyển tiếp tới máy chủ của worker, giống hệt đường hầm dịch vụ. Khi máy chủ dừng, cổng sẽ đóng lại. `deploy/aws.sh service 5173` cũng mở đường dẫn đó.
 
-**The rest of the commands** know about the tailnet:
+**Các lệnh còn lại** đều nhận biết tailnet:
 
-- `open` opens the tailnet link when this computer can reach it, and otherwise warns and falls back to the SSH tunnel. The same goes for `resume` and `reset-password`.
-- `status` shows the link.
-- `destroy` signs the machine out of your tailnet before it deletes it. If it's still listed on the Machines page, remove it there.
+- `open` mở đường dẫn tailnet khi máy tính này kết nối được tới đó, nếu không sẽ cảnh báo và quay về dùng đường hầm SSH. `resume` và `reset-password` cũng hoạt động tương tự.
+- `status` hiển thị đường dẫn.
+- `destroy` đăng xuất máy khỏi tailnet của bạn trước khi xóa nó. Nếu máy vẫn còn trong danh sách trên trang Machines, hãy xóa nó tại đó.
 
-**Key expiry.** Tailscale expires a machine's key after 180 days, and then the office drops off your tailnet. On the Machines page, pick the machine, then **⋯ → Disable key expiry**. An auth key with a tag avoids this too, because tagged machines don't expire (the tag has to be in your policy's `tagOwners`).
+**Hết hạn key (Key expiry).** Tailscale làm hết hạn key của máy sau 180 ngày, và khi đó văn phòng sẽ bị ngắt khỏi tailnet của bạn. Trên trang Machines, chọn máy đó rồi nhấn **⋯ → Disable key expiry**. Dùng auth key có gắn tag cũng tránh được điều này, vì các máy có gắn tag không bị hết hạn (tag phải có trong `tagOwners` thuộc policy của bạn).
 
-**Moving an existing office over.** Run `deploy/aws.sh up --tailscale` on it. Running `up` later keeps it on the tailnet, even without the flag. People you invited by SSH key can still tunnel in until you remove them in **👥 Invite teammates**.
+**Chuyển một văn phòng có sẵn sang Tailscale.** Chạy `deploy/aws.sh up --tailscale` trên văn phòng đó. Các lần chạy `up` sau này vẫn giữ nó trên tailnet, kể cả khi không kèm cờ đó. Những người bạn đã mời bằng SSH key vẫn có thể mở đường hầm vào cho đến khi bạn xóa họ trong **👥 Invite teammates**.
 
-**What your tailnet can reach.** The security group doesn't apply to traffic that comes over Tailscale. Whoever your [access controls](https://tailscale.com/kb/1018/acls) let reach the machine can connect to any port something on it listens on across all interfaces. That includes a worker's `vite --host`, or a database it started, and not only the office. The default policy lets everyone on the tailnet reach every machine. Tighten it if that's more than you want. People you shared the machine with can reach only that one machine.
+**Những gì tailnet của bạn có thể truy cập.** Security group không áp dụng cho lưu lượng đi qua Tailscale. Bất kỳ ai được [access controls](https://tailscale.com/kb/1018/acls) của bạn cho phép kết nối tới máy đều có thể truy cập bất kỳ cổng nào đang lắng nghe trên mọi giao diện mạng của máy đó. Điều này bao gồm cả `vite --host` của worker hoặc cơ sở dữ liệu mà nó khởi chạy, chứ không chỉ riêng văn phòng. Policy mặc định cho phép mọi người trên tailnet truy cập mọi máy. Hãy siết chặt hơn nếu bạn không muốn như vậy. Những người được bạn chia sẻ máy chỉ có thể truy cập duy nhất máy đó.
 
-The same thing works on any Ubuntu or Debian server with [`deploy/provision.sh --tailscale`](self-hosting.md).
+Cách tương tự cũng hoạt động trên bất kỳ máy chủ Ubuntu hoặc Debian nào với [`deploy/provision.sh --tailscale`](self-hosting.md).

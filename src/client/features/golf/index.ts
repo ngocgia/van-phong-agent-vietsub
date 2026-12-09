@@ -110,15 +110,15 @@ export function installGolf(ctx: Ctx, deps: GolfDeps) {
       ctx.sound.golf('cheer');
     }
     if (!mine) {
-      if (f.holed) toast(`🏆 ${who} got a hole in one!`);
+      if (f.holed) toast(`🏆 ${who} đã đánh 1 gậy vào lỗ!`);
       return;
     }
     const rec = golfRecord();
     if (f.holed) {
       rec.holes++;
-      toast(rec.holes === 1 ? '🏆 HOLE IN ONE!' : `🏆 HOLE IN ONE! That's ${rec.holes}`);
+      toast(rec.holes === 1 ? '🏆 1 GẬY VÀO LỖ!' : `🏆 1 GẬY VÀO LỖ! Lần thứ ${rec.holes} rồi`);
     } else if (Number.isFinite(f.fromPin) && (rec.best === null || f.fromPin < rec.best)) {
-      if (rec.best !== null) toast(`⛳ ${pinText(f.fromPin)} from the pin — your best yet!`);
+      if (rec.best !== null) toast(`⛳ Cách cờ ${pinText(f.fromPin)} — kỷ lục tốt nhất của bạn!`);
       rec.best = f.fromPin;
     } else return;
     saveGolfRecord(rec);
@@ -134,9 +134,9 @@ export function installGolf(ctx: Ctx, deps: GolfDeps) {
   function teeOff() {
     if (golf.active || ctx.trip() || ctx.activities.running('climber')) return;
     const other = teeTaken();
-    if (other) return toast(`🏌️ ${other} is on the tee — wait your turn`, 'warn');
+    if (other) return toast(`🏌️ ${other} đang phát bóng — hãy đợi tới lượt`, 'warn');
     const carrying = ctx.carrying();
-    if (carrying) return toast(`✋ Your hands are full: put #${carrying.issue} down first (Q)`, 'warn');
+    if (carrying) return toast(`✋ Bạn đang bận tay: đặt #${carrying.issue} xuống trước đã (Q)`, 'warn');
     if (ctx.player.seat) deps.standUp();
     ctx.activities.stopAll('start');
     deps.stopWalking();
@@ -148,10 +148,10 @@ export function installGolf(ctx: Ctx, deps: GolfDeps) {
     reach: 3.5,
     hint: () => {
       const other = teeTaken();
-      if (other) return { k: `taken|${other}`, parts: [hintTitle('⛳ Golf tee'), aside(`🏌️ ${clip(other, 24)} is teeing off`)] };
+      if (other) return { k: `taken|${other}`, parts: [hintTitle('⛳ Điểm phát bóng golf'), aside(`🏌️ ${clip(other, 24)} đang phát bóng`)] };
       const { best, holes } = golfRecord();
-      const about = [holes ? `🏆 ${holes} hole${holes === 1 ? '' : 's'} in one` : '', best !== null ? `your best ${pinText(best)} from the pin` : `the pin's ${Math.round(PIN_DISTANCE)} m out`].filter(Boolean).join(' · ');
-      return { k: about, parts: [hintTitle('⛳ Golf tee'), aside(about), key('E', 'Tee off')] };
+      const about = [holes ? `🏆 ${holes} lần 1 gậy vào lỗ` : '', best !== null ? `tốt nhất cách cờ ${pinText(best)}` : `cờ cách ${Math.round(PIN_DISTANCE)} m`].filter(Boolean).join(' · ');
+      return { k: about, parts: [hintTitle('⛳ Điểm phát bóng golf'), aside(about), key('E', 'Phát bóng')] };
     },
     use: onE(() => teeOff()),
   });
@@ -176,10 +176,10 @@ export function installGolf(ctx: Ctx, deps: GolfDeps) {
     const stage = golf.doing;
     ctx.hint.draw(el, `golf|${stage}`, () =>
       stage === 'watch'
-        ? [title('⛳ Fore!'), key('Space', 'Back to the tee'), key('E', 'Done')]
+        ? [title('⛳ Cẩn thận bóng!'), key('Space', 'Quay lại điểm phát bóng'), key('E', 'Xong')]
         : stage === 'charge' || stage === 'swing'
-          ? [title('⛳ Let go to hit it'), aside('the fuller the meter, the further it goes')]
-          : [key('Space', 'Hold to swing'), key('A D', 'Aim'), key('W S', 'Loft'), key('E', 'Done')],
+          ? [title('⛳ Thả ra để đánh'), aside('thanh lực càng đầy, bóng bay càng xa')]
+          : [key('Space', 'Giữ để vung gậy'), key('A D', 'Ngắm hướng'), key('W S', 'Góc đánh'), key('E', 'Xong')],
     );
   }
 

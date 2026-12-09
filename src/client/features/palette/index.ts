@@ -1,7 +1,7 @@
 /**
- * The command palette (Ctrl+K, ⌘K on a Mac): the workers, the office's actions, its boards, the pull
- * requests, issues and services, and the people in it. Enter does it; Shift+Enter walks you over to
- * where it's done first.
+ * Bảng lệnh (Ctrl+K, ⌘K trên Mac): nhân viên, các thao tác trong văn phòng, các bảng, yêu cầu
+ * hợp nhất, vấn đề, dịch vụ và những người trong văn phòng. Enter thực hiện; Shift+Enter đưa bạn đến
+ * nơi thực hiện trước.
  */
 import { DESK_BY_ID, DESKS, WING_DESKS, deskSeat, type DeskDef } from '../../../shared/layout';
 import { isPaletteKey } from '../../../shared/palette';
@@ -24,25 +24,25 @@ import type { InteractKind, Interactable } from '../../world/types';
 
 export type PaletteParts = Pick<Parts, 'walking' | 'waiting' | 'actions' | 'hud' | 'hanging' | 'meeting' | 'telescope'>;
 
-/** Listens for Ctrl+K (⌘K) on the window. */
+/** Lắng nghe Ctrl+K (⌘K) trên cửa sổ. */
 export function installPalette(ctx: Ctx, parts: PaletteParts) {
   const { office, player, net } = ctx;
   const walkThen = (...a: Parameters<Parts['walking']['walkThen']>) => parts.walking.walkThen(...a);
   const showQueue = () => parts.waiting.showQueue();
   const showSearch = () => parts.waiting.showSearch();
 
-  /** Where you stand to use something of this kind on this floor, like the Issues board. */
+  /** Vị trí đứng để sử dụng đối tượng thuộc loại này trên tầng này, như bảng vấn đề. */
   function spotOf(kind: InteractKind): Interactable | undefined {
     return office.interactables.find((it) => it.kind === kind && !it.off);
   }
 
-  /** Where you stand at a desk: behind the worker, looking over their shoulder (as standAt), or by a chair at the meeting table. */
+  /** Vị trí đứng tại bàn: sau lưng nhân viên, nhìn qua vai họ (như standAt), hoặc cạnh ghế ở bàn họp. */
   function deskSpot(desk: DeskDef): { x: number; z: number } | undefined {
     if (desk.room) return office.interactables.find((it) => it.deskId === desk.id);
     return deskSeat(desk, desk.station ? -1.6 : desk.beanbag ? 1.6 : 2.4);
   }
 
-  /** The free desk nearest you, for hiring from the palette. */
+  /** Bàn trống gần bạn nhất, dùng để tuyển nhân viên từ bảng lệnh. */
   function nearestFreeDesk(): DeskDef | undefined {
     let best: DeskDef | undefined;
     let bestD = Infinity;
@@ -57,13 +57,13 @@ export function installPalette(ctx: Ctx, parts: PaletteParts) {
     return best;
   }
 
-  /** An entry that walks you over to `kind`'s spot (Shift+Enter) before doing what Enter does. */
+  /** Mục đưa bạn đến vị trí của `kind` (Shift+Enter) trước khi thực hiện thao tác của Enter. */
   function at(kind: InteractKind, what: string, entry: Omit<PaletteEntry, 'walk'>): PaletteEntry {
     const it = spotOf(kind);
     return { ...entry, walk: it ? () => walkThen(it, what, entry.open) : undefined };
   }
 
-  /** Everything the palette finds, in the order it lists them before you type. */
+  /** Mọi mục bảng lệnh tìm thấy, theo thứ tự hiển thị trước khi bạn nhập. */
   function paletteEntries(): PaletteEntry[] {
     const { waiting, actions, meeting, hanging } = parts;
     const out: PaletteEntry[] = [];
@@ -78,7 +78,7 @@ export function installPalette(ctx: Ctx, parts: PaletteParts) {
         detail: [w.task?.name, desk?.label, STATUS_LABEL[w.status]].filter(Boolean).join(' · '),
         keywords: [w.title, w.worktree?.branch],
         open,
-        walk: desk && spot ? () => walkThen(spot, `${w.name} at ${desk.label}`, open, desk) : undefined,
+        walk: desk && spot ? () => walkThen(spot, `${w.name} tại ${desk.label}`, open, desk) : undefined,
       });
     }
 
@@ -87,39 +87,39 @@ export function installPalette(ctx: Ctx, parts: PaletteParts) {
     out.push({
       icon: '✨',
       kind: 'Action',
-      title: 'Hire a worker',
-      detail: free ? `At ${free.label}, the free desk nearest you` : 'Every desk is taken',
+      title: 'Tuyển nhân viên',
+      detail: free ? `Tại ${free.label}, bàn trống gần bạn nhất` : 'Tất cả bàn đều đã có người',
       keywords: ['new worker', 'spawn an agent'],
-      open: free ? hireAt(free) : () => toast('Every desk on this floor is taken', 'warn'),
+      open: free ? hireAt(free) : () => toast('Tất cả bàn trên tầng này đều đã có người', 'warn'),
       walk: free ? () => walkThen(deskSpot(free)!, free.label, hireAt(free), free) : undefined,
     });
-    out.push(at('queue', 'the task queue', { icon: '📋', kind: 'Action', title: 'Open the task queue', detail: 'Issues and tasks waiting for a worker', keywords: ['backlog', 'tasks'], open: showQueue }));
-    out.push({ icon: '⚙️', kind: 'Action', title: 'Settings', keywords: ['preferences', 'options'], open: () => parts.hud.showSettings() });
-    if (store.invites) out.push({ icon: '👥', kind: 'Action', title: 'Invite teammates', keywords: ['team', 'add people'], open: () => openTeam(net) });
-    else if (store.me.admin) out.push({ icon: '👥', kind: 'Action', title: 'Invite people', detail: 'Accounts', keywords: ['invite teammates', 'accounts', 'team'], open: () => openAccounts(net) });
-    out.push({ icon: '🖼️', kind: 'Action', title: 'Hang a picture', detail: 'On a wall of this floor', keywords: ['decorate', 'frame', 'art'], open: hanging.startHanging });
-    out.push({ icon: '🔎', kind: 'Action', title: 'Search the chat and every terminal', keywords: ['find'], open: showSearch });
+    out.push(at('queue', 'hàng đợi công việc', { icon: '📋', kind: 'Action', title: 'Mở hàng đợi công việc', detail: 'Vấn đề và công việc đang chờ nhân viên', keywords: ['backlog', 'tasks'], open: showQueue }));
+    out.push({ icon: '⚙️', kind: 'Action', title: 'Cài đặt', keywords: ['preferences', 'options'], open: () => parts.hud.showSettings() });
+    if (store.invites) out.push({ icon: '👥', kind: 'Action', title: 'Mời đồng đội', keywords: ['team', 'add people'], open: () => openTeam(net) });
+    else if (store.me.admin) out.push({ icon: '👥', kind: 'Action', title: 'Mời mọi người', detail: 'Tài khoản', keywords: ['invite teammates', 'accounts', 'team'], open: () => openAccounts(net) });
+    out.push({ icon: '🖼️', kind: 'Action', title: 'Treo tranh', detail: 'Trên tường của tầng này', keywords: ['decorate', 'frame', 'art'], open: hanging.startHanging });
+    out.push({ icon: '🔎', kind: 'Action', title: 'Tìm trong trò chuyện và mọi terminal', keywords: ['find'], open: showSearch });
 
-    out.push(at('issues', 'the Issues board', { icon: '📌', kind: 'Board', title: 'Issues board', open: () => openBoard('issues', net, actions.boardActions()) }));
-    out.push(at('pulls', 'the PR board', { icon: '🔀', kind: 'Board', title: 'PR board', keywords: ['pull requests'], open: () => openBoard('pulls', net, actions.boardActions()) }));
-    out.push(at('services', 'the Services board', { icon: '🌐', kind: 'Board', title: 'Services board', detail: 'Web servers the workers are running', open: () => openServices() }));
-    out.push(at('whiteboard', 'the whiteboard', { icon: '📝', kind: 'Board', title: 'Whiteboard', open: () => openWhiteboard(net) }));
-    out.push(at('meeting', 'the meeting room', { icon: '🤝', kind: 'Board', title: 'Meeting room', keywords: ['call a meeting'], open: () => meeting.showMeeting() }));
+    out.push(at('issues', 'bảng vấn đề', { icon: '📌', kind: 'Board', title: 'Bảng vấn đề', open: () => openBoard('issues', net, actions.boardActions()) }));
+    out.push(at('pulls', 'bảng PR', { icon: '🔀', kind: 'Board', title: 'Bảng PR', keywords: ['pull requests'], open: () => openBoard('pulls', net, actions.boardActions()) }));
+    out.push(at('services', 'bảng dịch vụ', { icon: '🌐', kind: 'Board', title: 'Bảng dịch vụ', detail: 'Máy chủ web mà nhân viên đang chạy', open: () => openServices() }));
+    out.push(at('whiteboard', 'bảng trắng', { icon: '📝', kind: 'Board', title: 'Bảng trắng', open: () => openWhiteboard(net) }));
+    out.push(at('meeting', 'phòng họp', { icon: '🤝', kind: 'Board', title: 'Phòng họp', keywords: ['call a meeting'], open: () => meeting.showMeeting() }));
 
     for (const pr of store.pulls.items) {
       out.push(
-        at('pulls', 'the PR board', {
+        at('pulls', 'bảng PR', {
           icon: '🔀',
           kind: 'PR',
           title: `#${pr.number} ${pr.title}`,
-          detail: [pr.isDraft ? 'Draft' : pr.state.toLowerCase(), pr.headRefName, pr.author].join(' · '),
+          detail: [pr.isDraft ? 'Bản nháp' : pr.state.toLowerCase(), pr.headRefName, pr.author].join(' · '),
           open: () => openPull(pr, net, actions.boardActions()),
         }),
       );
     }
     for (const issue of store.issues.items) {
       out.push(
-        at('issues', 'the Issues board', {
+        at('issues', 'bảng vấn đề', {
           icon: '📌',
           kind: 'Issue',
           title: `#${issue.number} ${issue.title}`,
@@ -136,22 +136,22 @@ export function installPalette(ctx: Ctx, parts: PaletteParts) {
         title: svc.title || svc.command,
         detail: [`:${svc.port}`, svc.title && svc.command, store.workers.get(svc.workerId)?.name].filter(Boolean).join(' · '),
         keywords: [String(svc.port)],
-        // As its Open ↗ button does. A new tab needs the key press itself, so walking there shows the board instead.
+        // Giống nút Mở ↗. Mở tab mới cần thao tác nhấn phím trực tiếp, nên đi đến đó sẽ hiển thị bảng.
         open: () => window.open(serviceUrl(svc.port), '_blank', 'noopener'),
-        walk: board ? () => walkThen(board, 'the Services board', () => openServices()) : undefined,
+        walk: board ? () => walkThen(board, 'bảng dịch vụ', () => openServices()) : undefined,
       });
     }
     for (const p of store.peers.values()) {
       if (p.id === store.you) continue;
-      const floor = store.onMyFloor(p) ? 'On this floor' : `On the ${store.floors.find((f) => f.id === p.floor)?.name ?? 'other'} floor`;
-      // As clicking them under "In the office" does: over to them, by elevator if need be.
+      const floor = store.onMyFloor(p) ? 'Trên tầng này' : `Trên tầng ${store.floors.find((f) => f.id === p.floor)?.name ?? 'khác'}`;
+      // Giống khi nhấp vào họ trong mục "Trong văn phòng": đi đến chỗ họ, dùng thang máy nếu cần.
       out.push({ icon: '🙂', kind: 'Teammate', title: p.name, detail: floor, open: () => parts.walking.walkTo(p.id) });
     }
     return out;
   }
 
-  // Ctrl+K (⌘K on a Mac), from anywhere but a text box or a terminal, where the key is theirs: in a
-  // shell, Ctrl+K cuts to the end of the line. In the palette's own box it puts the palette away.
+  // Ctrl+K (⌘K trên Mac), từ mọi nơi trừ ô nhập văn bản hoặc terminal, nơi phím này có chức năng riêng: trong
+  // shell, Ctrl+K cắt đến cuối dòng. Trong ô nhập của bảng lệnh, phím này đóng bảng lệnh.
   window.addEventListener('keydown', (e) => {
     if (!isPaletteKey(e, IS_MAC)) return;
     const inPalette = paletteOpen() && !!(e.target as HTMLElement | null)?.closest?.('.modal.palette');

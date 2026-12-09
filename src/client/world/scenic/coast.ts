@@ -6,7 +6,7 @@ import { mergeByColor, mesh, textPlane, toon } from '../toon';
 import { boulder } from './flora';
 import { G, beside, box, indexAt, stretch, type ScenicKit } from './kit';
 
-/** A sailboat out on the water, and where it bobs. */
+/** Thuyền buồm trên mặt nước và vị trí nhấp nhô của nó. */
 export interface Boat {
   g: THREE.Group;
   x: number;
@@ -14,14 +14,14 @@ export interface Boat {
   phase: number;
 }
 
-/** The beach, the pier and the boats, and the lighthouse out on its point. Returns the boats, to bob, and the lighthouse's beam, to turn. */
+/** Bãi biển, cầu tàu, thuyền và hải đăng trên mũi đất. Trả về thuyền để tạo chuyển động nhấp nhô và tia sáng hải đăng để quay. */
 export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group } {
   const { root, labels, rand, parts, colliders, night, around, taken, light } = kit;
   const boats: { g: THREE.Group; x: number; z: number; phase: number }[] = [];
   {
     const b = parts.beach;
     const colors = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#f78c6b', '#9b5de5'];
-    // Umbrellas and towels on the sand.
+    // Dù và khăn tắm trên cát.
     for (const s of stretch('beach')) {
       for (let d = s.from + 10; d < s.to - 6; d += 9 + rand() * 7) {
         const p = LOOP[indexAt(d)];
@@ -39,7 +39,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
         taken.push({ x, z, r: 2.5 });
       }
     }
-    // A lifeguard's tower.
+    // Tháp cứu hộ.
     {
       const p = LOOP[indexAt(stretch('beach')[0].from + 95)];
       const x = shoreX(p.z) + 12;
@@ -62,7 +62,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       colliders.push({ minX: x - 1.3, maxX: x + 1.3, minZ: z - 1.3, maxZ: z + 1.3, bottom: G, top: G + 5 });
       taken.push({ x, z, r: 3 });
     }
-    // A beach volleyball net, and the snack shack by the road.
+    // Lưới bóng chuyền bãi biển và quầy đồ ăn vặt bên đường.
     {
       const p = LOOP[indexAt(stretch('beach')[0].from + 175)];
       const x = shoreX(p.z) + 14;
@@ -87,10 +87,10 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       }
       shack.add(mesh(box(4.4, 0.9, 0.2), toon('#fefae0'), 0, 1.1, -1.7));
       shack.position.set(at.x, G, at.z);
-      // Its counter toward the road.
+      // Quầy hướng ra đường.
       shack.rotation.y = Math.atan2(p.tz, -p.tx);
       b.add(shack);
-      const sign = textPlane('🍦 Snacks', { color: '#3d2b1f', bg: '#fefae0', size: 56 });
+      const sign = textPlane('🍦 Đồ ăn vặt', { color: '#3d2b1f', bg: '#fefae0', size: 56 });
       sign.scale.setScalar(1.1);
       sign.position.copy(new THREE.Vector3(0, 3.35, -1.95).applyAxisAngle(new THREE.Vector3(0, 1, 0), shack.rotation.y).add(shack.position));
       sign.rotation.y = shack.rotation.y + Math.PI;
@@ -98,7 +98,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       colliders.push({ minX: at.x - 2.6, maxX: at.x + 2.6, minZ: at.z - 2.6, maxZ: at.z + 2.6, bottom: G, top: G + 2.8 });
       taken.push({ x: at.x, z: at.z, r: 5 });
     }
-    // The pier, out into the sea on posts, with a rail along each side.
+    // Cầu tàu vươn ra biển trên các cọc, có lan can dọc hai bên.
     {
       const x0 = shoreX(PIER.z) + 8;
       const x1 = shoreX(PIER.z) - PIER.length;
@@ -120,7 +120,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       b.add(mesh(box(0.12, 2.2, 0.12), toon('#3d405b'), x1 + 1, G + 1.3, PIER.z + 1.7));
       b.add(mesh(new THREE.SphereGeometry(0.18, 10, 8), bulb(night, '#ffe8a3', 0.1), x1 + 1, G + 2.4, PIER.z + 1.7, false));
     }
-    // Sailboats out on the water, bobbing.
+    // Thuyền buồm nhấp nhô trên mặt nước.
     for (const [x, z] of [
       [-300, 170],
       [-335, 262],
@@ -150,7 +150,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       boats.push({ g: boat, x, z, phase: rand() * 6 });
     }
   }
-  // The lighthouse out on its point, rocks to walk out along, and its beam going round at night.
+  // Hải đăng trên mũi đất, những tảng đá để đi ra và tia sáng quay quanh vào ban đêm.
   const beam = new THREE.Group();
   {
     const c = light;
@@ -176,7 +176,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
     c.add(mesh(new THREE.SphereGeometry(0.25, 8, 6), toon('#3d405b'), L.x, base + H + 4.05, L.z));
     night.halos.push({ at: new THREE.Vector3(L.x, base + H + 1.3, L.z), size: 9, color: '#fff3b0', ground: true });
     colliders.push({ minX: L.x - 3.8, maxX: L.x + 3.8, minZ: L.z - 3.8, maxZ: L.z + 3.8, bottom: G - 1, top: G + 30 });
-    // Two long cones of light, going round, brightest at the lamp and fading out along their length.
+    // Hai hình nón ánh sáng dài quay quanh, sáng nhất ở đèn và mờ dần theo chiều dài.
     const fade = tilingCanvasTexture(4, 64, (g) => {
       const grad = g.createLinearGradient(0, 0, 0, 64);
       grad.addColorStop(0, 'rgba(255,255,255,1)');
@@ -185,7 +185,7 @@ export function buildCoast(kit: ScenicKit): { boats: Boat[]; beam: THREE.Group }
       g.fillStyle = grad;
       g.fillRect(0, 0, 4, 64);
     });
-    // Not wrapping round, or the faded end picks up the bright one.
+    // Không lặp lại họa tiết, nếu không đầu mờ sẽ lấy màu từ đầu sáng.
     fade.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.MeshBasicMaterial({ color: '#fff3b8', map: fade, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     mat.userData.outlineParameters = { visible: false };

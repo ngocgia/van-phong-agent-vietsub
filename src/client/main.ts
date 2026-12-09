@@ -65,46 +65,46 @@ import { installWhiteboard } from './features/whiteboard';
 import { installWorkerActions } from './features/workers/actions';
 import { installWorkerViews } from './features/workers/views';
 
-// The loading screen stays up until there's an office to see (see boot and whoami at the end).
+// Màn hình chờ giữ nguyên cho đến khi có văn phòng để hiển thị (xem boot và whoami ở cuối).
 const loading = loadingScreen(onModelsProgress);
-// Came here from the 2D view's 🏢 3D button: it isn't offered straight back.
+// Đến đây từ nút 🏢 3D của chế độ xem 2D: không gợi ý quay lại ngay.
 const chose3d = new URLSearchParams(location.search).has('3d');
 if (chose3d) history.replaceState(null, '', location.pathname);
-/** Offers the 2D view (/lite) where the 3D is hard going. */
+/** Gợi ý chế độ xem 2D (/lite) khi chạy 3D gặp khó khăn. */
 const offer2d = (why: 'touch' | 'slow') => chose3d || offerLite(why);
-// A phone can't walk around the office: the 2D view is made for it.
+// Điện thoại không thể đi lại quanh văn phòng: chế độ xem 2D được tạo ra cho nó.
 if (touchOnly()) offer2d('touch');
-// The models made in Blender, loaded before the world they're in is built (see world/models.ts).
+// Các mô hình tạo bằng Blender, được tải trước khi dựng thế giới chứa chúng (xem world/models.ts).
 await preloadModels();
 
-// ---- The context every part of the office plugs into (see core/context.ts) ----------------------------
-// Built before the parts it hands out, which are there by the time anything asks for them. Every part
-// below goes into `parts` as it's made; one reaches another's only when something happens, so the
-// order here is the order they register in: messages, keys, ticks, store topics and listeners run in
-// that order, and it's kept on purpose.
+// ---- Ngữ cảnh mà mọi phần của văn phòng kết nối vào (xem core/context.ts) ----------------------------
+// Khởi tạo trước các phần nó cung cấp, vốn sẽ sẵn sàng khi có nơi yêu cầu. Mỗi phần
+// bên dưới được đưa vào `parts` khi tạo; chúng chỉ gọi tới nhau khi có sự kiện xảy ra, nên
+// thứ tự ở đây là thứ tự đăng ký: tin nhắn, phím, tick, chủ đề store và listener chạy theo
+// đúng thứ tự đó và được giữ nguyên có chủ đích.
 const parts = {} as Parts;
 const { ctx, core } = createCtx(parts);
-// The office's own parts of each frame, before anything else's.
+// Các phần riêng của văn phòng trong mỗi khung hình, chạy trước mọi thứ khác.
 installLoop(ctx, core, parts, { offer2d });
 
-// ---- Renderer & scene ---------------------------------------------------------------------------
+// ---- Bộ kết xuất & cảnh 3D -----------------------------------------------------------------------
 const canvas = $('scene') as HTMLCanvasElement;
 parts.stage = createScene(canvas, makeRenderer(canvas) ?? (await noWebGL()));
 parts.worlds = createWorlds(ctx);
 installSky(ctx);
 
-// ---- The install list ---------------------------------------------------------------------------
+// ---- Danh sách cài đặt ---------------------------------------------------------------------------
 parts.boards = installBoards(ctx, { aimedNote: () => parts.pointer.aimedNote(), pickUp: (it) => parts.cards.pickUp(it), boardActions: () => parts.actions.boardActions(), showQueue: () => parts.waiting.showQueue() });
 parts.gallery = installGallery(ctx);
 installWhiteboard(ctx);
-// Onto whatever you're walking on: the office's floor and furniture, or the roof's.
+// Rơi lên bề mặt bạn đang đứng: sàn tầng và nội thất văn phòng, hoặc sân thượng.
 parts.confetti = new Confetti((x, z, y) => groundAt(ctx.player.colliders, x, z, y, false));
 ctx.scene.add(parts.confetti.mesh);
 parts.tv = installTv(ctx, { shares: () => parts.talk.currentShares(), watch: () => parts.talk.watchShare() });
 parts.arcade = installArcade(ctx);
 parts.rooftop = installRooftop(ctx, { ambient: parts.stage.ambient, hemi: parts.stage.hemi });
 
-// You, and how you talk to the office.
+// Bạn và cách bạn giao tiếp với văn phòng.
 parts.net = new Net(() => store.profile, () => parts.arrival.whereNow());
 parts.voice = new Voice(parts.net);
 parts.me = makeMe(ctx);
@@ -113,7 +113,7 @@ parts.player = new PlayerController(ctx.camera, canvas, ctx.office.colliders);
 parts.telescope = installTelescope(ctx, { clearTarget: () => parts.pointer.clearTarget(), backToGame: () => parts.focus.backToGame() });
 installKeyGuards(ctx, parts);
 parts.place = installPlace(ctx, core, parts);
-// Everyone arrives by elevator (the welcome says exactly where).
+// Mọi người đều đến bằng thang máy (tin nhắn chào mừng cho biết chính xác vị trí).
 parts.place.placeInCar();
 parts.player.view = parts.settings.view;
 parts.hands = new Hands(store.profile.color, parts.me.skinColor);
@@ -180,17 +180,17 @@ parts.talk = installVoice(ctx, { tv: parts.tv });
 installDictation(ctx);
 parts.hud = installHud(ctx, core, parts);
 
-// ---- Main loop ---------------------------------------------------------------------------------------
+// ---- Vòng lặp chính ----------------------------------------------------------------------------------
 fitWindow(ctx);
 const frame = frameLoop(ctx, loading);
 
-// ---- Boot ------------------------------------------------------------------------------------------
+// ---- Khởi động ------------------------------------------------------------------------------------
 function boot() {
   parts.net.connect();
   requestAnimationFrame(frame);
 }
 
-/** Who you're signed in as. With an account of your own, your name is that account's. */
+/** Tài khoản bạn đang đăng nhập. Nếu có tài khoản riêng, tên bạn sẽ lấy theo tài khoản đó. */
 async function whoami() {
   try {
     const res = await fetch('/api/whoami', { cache: 'no-store' });
@@ -198,7 +198,7 @@ async function whoami() {
     const { me } = (await res.json()) as { me?: typeof store.me };
     if (me) store.me = me;
   } catch {
-    // the welcome message says it too
+    // tin nhắn chào mừng cũng báo thông tin này
   }
 }
 
@@ -211,7 +211,7 @@ void whoami().then(() => {
     store.profile = { ...saved, look: saved.look };
     parts.you.showMyProfile(store.profile);
     boot();
-    // In as soon as the floor you're on is here with its dog, so the dog doesn't pop in after.
+    // Vào ngay khi tầng bạn đang ở đã tải xong cùng chú chó, để chú chó không bất ngờ hiện ra sau.
     const welcomed = new Promise<void>((resolve) => {
       const off = store.on('floor', () => {
         off();
@@ -219,24 +219,24 @@ void whoami().then(() => {
       });
     });
     loading.until([
-      { say: 'Knocking on the door', done: welcomed },
-      { say: 'Fetching the dog', done: parts.dog.firstReady },
+      { say: 'Đang gõ cửa', done: welcomed },
+      { say: 'Đang gọi chú chó', done: parts.dog.firstReady },
     ]);
   } else {
-    // Pick a character first (people from before there was a choice keep their name and color).
+    // Chọn nhân vật trước (người dùng từ trước khi có lựa chọn vẫn giữ tên và màu của họ).
     if (saved) Object.assign(store.profile, { name: saved.name, color: saved.color });
-    // Render the office behind the character select screen.
+    // Kết xuất văn phòng phía sau màn hình chọn nhân vật.
     requestAnimationFrame(frame);
     openCharacter(true, (p) => {
       parts.you.showMyProfile(p);
       parts.net.connect();
     });
-    // No floor comes before you pick, so only the office behind the character select is waited for.
+    // Chưa tải tầng nào trước khi bạn chọn, nên chỉ chờ dựng xong văn phòng phía sau màn hình chọn nhân vật.
     loading.until([]);
   }
 });
 
-// Debug handle for quick checks from the console / headless screenshots.
+// Biến gỡ lỗi để kiểm tra nhanh từ console / ảnh chụp trình duyệt không giao diện.
 const { worlds, views, rooftop, bar, coffee, golf, bargames, hanging, climbing, cars, emotes, hoops } = parts;
 (window as any).__office = { world: () => worlds.world(), court: () => worlds.court(), sendoffs: views.sendoffs, jail: views.jail, adrift: views.adrift, plan: worlds.plan, applyMap: parts.maps.applyMap, roof: rooftop.roof, booze: bar.booze, dj: () => djFrame(rooftop.djAt()), store, player: parts.player, caffeine: coffee.caffeine, camera: ctx.camera, arcade: parts.arcade, cabinet: parts.cabinet, workerViews: views.workerViews, departures: views.departures, arrivals: views.arrivals, scene: ctx.scene, net: parts.net, renderer: ctx.renderer, hands: parts.hands, me: parts.me, remotes: parts.peers.remotes, settings: parts.settings, gallery: parts.gallery, hanger: hanging.hanger, office: ctx.office, ride: parts.travel.ride, switchFloor: parts.travel.switchFloor, climber: climbing.climber, driver: cars.driver, getIn: cars.getIn, getOut: cars.getOut, golf: golf.golf, balls: golf.balls, thrower: bargames.thrower, elevatorPanelOpen, confetti: parts.confetti, dog: parts.dog, sky: ctx.sky, holiday: parts.stage.holiday, carried: () => core.carrying, emoteWheel: emotes.emoteWheel, emote: emotes.emote, ball: hoops.ball };
 (window as any).__voice = parts.voice;

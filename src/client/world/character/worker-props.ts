@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mesh, toon } from '../toon';
 
-// What a worker acts out its tool calls with: papers to read, and a globe for the web.
+// Đạo cụ để nhân viên diễn hoạt các lần gọi công cụ: giấy tờ để đọc và quả địa cầu cho web.
 
-/** A stack of papers held up to read, bound at the top; its top sheet flips over. The sheets face -z. */
+/** Xấp giấy được giơ lên để đọc, đóng gáy ở trên; tờ trên cùng lật qua. Các tờ giấy hướng về -z. */
 export function papers(): { group: THREE.Group; page: THREE.Group } {
   const group = new THREE.Group();
   const W = 0.34;
@@ -22,7 +22,7 @@ export function papers(): { group: THREE.Group; page: THREE.Group } {
     }
   };
   lines(group, -0.01);
-  // The top sheet hangs from the binding, so it flips up over the top.
+  // Tờ trên cùng treo từ gáy nên lật lên qua phía trên.
   const page = new THREE.Group();
   page.add(mesh(new THREE.BoxGeometry(W, H, 0.008), paper, 0, -H / 2, -0.016, false));
   lines(page, -0.022);
@@ -31,7 +31,7 @@ export function papers(): { group: THREE.Group; page: THREE.Group } {
   return { group, page };
 }
 
-/** A little globe: blue sea, green blobs of land and a gold ring round its middle. */
+/** Quả địa cầu nhỏ: biển xanh lam, những mảng đất xanh lục và vòng vàng quanh giữa. */
 export function globe(): { group: THREE.Group; ball: THREE.Group; ring: THREE.Mesh } {
   const group = new THREE.Group();
   const ball = new THREE.Group();

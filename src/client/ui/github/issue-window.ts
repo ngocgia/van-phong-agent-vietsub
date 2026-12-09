@@ -19,7 +19,7 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
   const itemUrl = it.url;
   let detail: GhIssueDetail | null = null;
   let error = '';
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
   const pill = h('span.pill');
   const conv = h('div.gh-conv');
   const thread = h('div.gh-items');
@@ -31,8 +31,8 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
   conv.append(h('div.gh-col', {}, thread, comment.el));
   // The footer stays put and renderFrame only shows, hides and relabels, so a board refresh never
   // pulls focus out of the provider picker.
-  const closeIssue = h('button.btn', { type: 'button', title: 'Close this issue on GitHub', onclick: () => openClose('issue', it, net, load) }, '✔️ Close issue…');
-  const queueProvider = providerPicker(store.project, `issue-provider-${it.number}`, 'Queue on');
+  const closeIssue = h('button.btn', { type: 'button', title: 'Đóng issue này trên GitHub', onclick: () => openClose('issue', it, net, load) }, '✔️ Đóng issue…');
+  const queueProvider = providerPicker(store.project, `issue-provider-${it.number}`, 'Xếp hàng trên');
   const addIssueToQueue = () => {
     if (!queueProvider.valid()) return;
     modal.close();
@@ -40,7 +40,7 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
   };
   const queue = h('button.btn', { type: 'button', onclick: addIssueToQueue }) as HTMLButtonElement;
   const carry = actions.pickUp;
-  const pickUp = carry ? h('button.btn', { type: 'button', title: 'Carry its card to an empty desk, a worker or the queue board, and press E there', onclick: () => carry(it) }, '✋ Pick it up') : null;
+  const pickUp = carry ? h('button.btn', { type: 'button', title: 'Mang thẻ của issue này tới một bàn trống, một nhân viên hoặc bảng hàng đợi, rồi nhấn E ở đó', onclick: () => carry(it) }, '✋ Cầm lên') : null;
   const meta = h('div.gh-meta');
   const el = h(
     'div.modal.gh-window.issue',
@@ -51,14 +51,14 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
     h(
       'footer',
       {},
-      h('a.grow', { href: it.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open on GitHub ↗'),
-      h('button.btn', { type: 'button', title: 'Send a worker your own prompt about this issue', onclick: () => actions.ask(issueContext(it), `Ask about issue #${it.number}`) }, '✍️ Ask a worker…'),
-      h('button.btn', { type: 'button', title: 'Workers take it on together in the meeting room: a debate, lead & team, map-reduce or red / blue', onclick: () => actions.meeting(issueMeeting(it.number, it.title)) }, '🤝 Meeting…'),
+      h('a.grow', { href: it.url, target: '_blank', rel: 'noopener noreferrer' }, 'Mở trên GitHub ↗'),
+      h('button.btn', { type: 'button', title: 'Gửi cho nhân viên lệnh của riêng bạn về issue này', onclick: () => actions.ask(issueContext(it), `Hỏi về issue #${it.number}`) }, '✍️ Hỏi nhân viên…'),
+      h('button.btn', { type: 'button', title: 'Các nhân viên cùng xử lý trong phòng họp: tranh luận, trưởng nhóm & nhóm, map-reduce hoặc đỏ / xanh', onclick: () => actions.meeting(issueMeeting(it.number, it.title)) }, '🤝 Họp…'),
       closeIssue,
       queueProvider.element,
       queue,
       pickUp,
-      h('button.btn.primary', { type: 'button', onclick: () => actions.assign(issuePrompt(it), `Hand issue #${it.number} to a worker`, it.number) }, '🤖 Hand to a worker'),
+      h('button.btn.primary', { type: 'button', onclick: () => actions.assign(issuePrompt(it), `Giao issue #${it.number} cho nhân viên`, it.number) }, '🤖 Giao cho nhân viên'),
     ),
   );
   const renderFrame = () => {
@@ -67,14 +67,14 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
       ...nodes(
         avatar(it.author),
         h('b', {}, it.author),
-        h('span', {}, `opened this ${timeAgo(it.createdAt)}`),
-        it.assignees.length ? h('span', {}, `· 👤 ${it.assignees.join(', ')}`) : it.taken ? h('span', {}, '· 🤖 handed to a worker') : null,
+        h('span', {}, `đã mở ${timeAgo(it.createdAt)}`),
+        it.assignees.length ? h('span', {}, `· 👤 ${it.assignees.join(', ')}`) : it.taken ? h('span', {}, '· 🤖 đã giao cho nhân viên') : null,
         ...it.labels.map(labelChip),
         labelButton('issue', () => it, net, (labels) => ((it = { ...it, labels }), renderFrame())),
       ),
     );
     pill.className = `pill ${isOpen ? 'done' : 'offline'}`;
-    pill.textContent = isOpen ? 'open' : 'closed';
+    pill.textContent = isOpen ? 'đang mở' : 'đã đóng';
     const task = store.taskForIssue(it.number);
     const onQueue = !!task && task.status !== 'done';
     closeIssue.classList.toggle('hidden', !isOpen);
@@ -82,15 +82,15 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
     queueProvider.element.classList.toggle('hidden', !isOpen || onQueue);
     queue.classList.toggle('hidden', !isOpen);
     queue.disabled = onQueue;
-    queue.title = onQueue ? '' : 'A worker picks it up by itself when a desk is free and there is room under the worker limit';
-    queue.textContent = onQueue ? (task!.status === 'running' ? `🤖 ${task!.workerName ?? 'A worker'} is on it` : '📋 On the queue') : '📋 Add to queue';
+    queue.title = onQueue ? '' : 'Một nhân viên sẽ tự động nhận khi có bàn trống và chưa chạm giới hạn số nhân viên';
+    queue.textContent = onQueue ? (task!.status === 'running' ? `🤖 ${task!.workerName ?? 'Một nhân viên'} đang xử lý` : '📋 Đang trong hàng đợi') : '📋 Thêm vào hàng đợi';
   };
   const render = () => {
-    thread.replaceChildren(commentCard({ id: 'body', author: it.author, body: detail?.body ?? it.body, createdAt: it.createdAt, url: it.url }, itemUrl, 'opened this'));
+    thread.replaceChildren(commentCard({ id: 'body', author: it.author, body: detail?.body ?? it.body, createdAt: it.createdAt, url: it.url }, itemUrl, 'đã mở issue này'));
     if (error) thread.append(errorBox(error, load));
-    else if (!detail) thread.append(spinnerRow('Loading comments…'));
-    else if (!detail.comments.length) thread.append(h('p.gh-quiet', {}, 'No comments yet.'));
-    else thread.append(...detail.comments.map((c) => commentCard(c, itemUrl, 'commented')));
+    else if (!detail) thread.append(spinnerRow('Đang tải bình luận…'));
+    else if (!detail.comments.length) thread.append(h('p.gh-quiet', {}, 'Chưa có bình luận nào.'));
+    else thread.append(...detail.comments.map((c) => commentCard(c, itemUrl, 'đã bình luận')));
   };
   let generation = 0;
   function load() {
@@ -118,7 +118,7 @@ export function openIssue(first: GhIssue, net: Net, actions: BoardActions) {
     store.on('queue', renderFrame),
   ];
   const modal = openModal(el, {
-    doing: `📋 reading issue #${it.number}`,
+    doing: `📋 đang xem issue #${it.number}`,
     onClose: () => {
       comment.dispose();
       unsubs.forEach((u) => u());

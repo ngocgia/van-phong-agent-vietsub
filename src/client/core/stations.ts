@@ -1,24 +1,24 @@
-/** The board agents: what each is for, and the ones waiting by their boards before anyone has asked them anything. */
+/** Các agent bảng: vai trò của từng agent và những agent đang chờ cạnh bảng trước khi có ai hỏi gì. */
 import { STATION_AGENT, type StationKind } from '../../shared/layout';
 import { Worker } from '../world/character';
 import type { DeskView } from '../world/types';
 import type { World } from '../world/world';
 import { noOutline } from './outline';
 
-/** What each board agent is for: its board's icon, what it offers on the card over its head, and an example ask. */
+/** Vai trò của từng agent bảng: biểu tượng của bảng, lời mời trên thẻ phía trên đầu và một câu hỏi ví dụ. */
 export const STATION_INFO: Record<StationKind, { icon: string; offer: string; does: string; example: string }> = {
-  issues: { icon: '📌', offer: 'Ask me about issues', does: 'I file, find, triage, label and close them', example: 'File an issue: the dog walks straight through the jukebox' },
-  pulls: { icon: '🔀', offer: 'Ask me about PRs', does: 'I sum up, review, comment on and merge them', example: 'Review the newest PR and tell me if it’s ready to merge' },
-  queue: { icon: '📋', offer: 'Ask me to queue work', does: 'I turn it into tasks for fresh workers', example: 'Queue every open bug issue, most important first' },
+  issues: { icon: '📌', offer: 'Hỏi tôi về các issue', does: 'Tôi tạo, tìm, phân loại, gắn nhãn và đóng chúng', example: 'Tạo một issue: con chó đi xuyên thẳng qua máy hát tự động' },
+  pulls: { icon: '🔀', offer: 'Hỏi tôi về các PR', does: 'Tôi tóm tắt, duyệt, bình luận và gộp chúng', example: 'Duyệt PR mới nhất và cho tôi biết nó đã sẵn sàng gộp chưa' },
+  queue: { icon: '📋', offer: 'Nhờ tôi xếp hàng công việc', does: 'Tôi chuyển nó thành tác vụ cho các nhân viên mới', example: 'Xếp hàng mọi issue lỗi đang mở, ưu tiên quan trọng nhất trước' },
 };
 
-/** A board agent waiting by its board before anyone has asked it anything (see buildKiosk), and where. */
+/** Một agent bảng đang chờ cạnh bảng trước khi có ai hỏi gì (xem buildKiosk), cùng vị trí của nó. */
 export interface IdleAgent {
   model: Worker;
   view: DeskView;
 }
 
-/** The board agents waiting by their boards in `w`. */
+/** Các agent bảng đang chờ cạnh bảng của chúng trong `w`. */
 export function idleAgentsIn(w: World): IdleAgent[] {
   return w.plan.stations.map((def) => {
     const kind = def.station!;

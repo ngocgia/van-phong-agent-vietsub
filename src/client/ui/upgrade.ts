@@ -10,13 +10,13 @@ const version = (v: VersionInfo) => h('span.version', {}, h('code', {}, v.sha), 
 /** The ⬆️ panel: what's running, what's new upstream, and the button to upgrade. */
 export function openUpgrade(net: Net) {
   const body = h('div.body.upgrade');
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
-  const recheck = h('button.btn', { type: 'button', onclick: () => net.send({ t: 'upgrade.check' }) }, '🔄 Check again');
-  const go = h('button.btn.primary', { type: 'button', onclick: () => net.send({ t: 'upgrade.start' }) }, '⬆️ Upgrade now');
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
+  const recheck = h('button.btn', { type: 'button', onclick: () => net.send({ t: 'upgrade.check' }) }, '🔄 Kiểm tra lại');
+  const go = h('button.btn.primary', { type: 'button', onclick: () => net.send({ t: 'upgrade.start' }) }, '⬆️ Nâng cấp ngay');
   const el = h(
     'div.modal',
-    { role: 'dialog', 'aria-label': 'Upgrade the office', style: 'width:min(620px,100%)' },
-    h('header', {}, h('h2', {}, '⬆️ Upgrade the office'), close),
+    { role: 'dialog', 'aria-label': 'Nâng cấp văn phòng', style: 'width:min(620px,100%)' },
+    h('header', {}, h('h2', {}, '⬆️ Nâng cấp văn phòng'), close),
     body,
     h('footer', {}, h('span.grow', {}), recheck, go),
   );
@@ -24,36 +24,36 @@ export function openUpgrade(net: Net) {
   const render = () => {
     const u = store.upgrade;
     body.replaceChildren();
-    if (u.current) body.append(h('label', {}, 'Running now'), version(u.current));
+    if (u.current) body.append(h('label', {}, 'Đang chạy'), version(u.current));
     const busy = u.phase === 'building' || u.phase === 'restarting';
     recheck.disabled = !!u.checking || busy;
     go.disabled = !u.latest || !!u.checking || busy;
 
     if (u.phase === 'building') {
-      body.append(h('p.upgrade-status.busy', {}, h('span.spinner'), `Building ${u.latest?.sha ?? 'the new version'}${u.by ? ` (started by ${u.by})` : ''}. The office keeps working until it restarts, usually in a minute or two.`));
+      body.append(h('p.upgrade-status.busy', {}, h('span.spinner'), `Đang dựng ${u.latest?.sha ?? 'phiên bản mới'}${u.by ? ` (do ${u.by} bắt đầu)` : ''}. Văn phòng vẫn hoạt động cho đến khi khởi động lại, thường sau một hoặc hai phút.`));
     } else if (u.phase === 'failed' && u.error) {
       body.append(h('pre.upgrade-error', {}, u.error));
     }
-    if (u.checking) body.append(h('p.upgrade-status.busy', {}, h('span.spinner'), 'Checking GitHub for changes…'));
+    if (u.checking) body.append(h('p.upgrade-status.busy', {}, h('span.spinner'), 'Đang kiểm tra thay đổi trên GitHub…'));
     else if (u.error && u.phase !== 'failed') body.append(h('p.upgrade-status.error', {}, u.error));
-    else if (!u.latest && u.checkedAt) body.append(h('p.upgrade-status.ok', {}, `✅ Up to date (checked ${timeAgo(u.checkedAt)})`));
+    else if (!u.latest && u.checkedAt) body.append(h('p.upgrade-status.ok', {}, `✅ Đã cập nhật (kiểm tra ${timeAgo(u.checkedAt)})`));
 
     if (u.latest) {
       const n = u.behind ?? u.changes?.length ?? 0;
       const shown = u.changes?.length ?? 0;
       body.append(
-        h('label', { style: 'margin-top:14px' }, `New: ${n >= 50 ? '50+' : n} change${n === 1 ? '' : 's'}`),
+        h('label', { style: 'margin-top:14px' }, `Mới: ${n >= 50 ? '50+' : n} thay đổi${n === 1 ? '' : ''}`),
         h('ul.changes', {}, ...(u.changes ?? []).map((c) => h('li', {}, h('code', {}, c.sha), ' ', c.subject))),
       );
-      if (n > shown) body.append(h('p.note', {}, `…and ${n >= 50 ? 'more' : `${n - shown} more`}`));
+      if (n > shown) body.append(h('p.note', {}, `…và ${n >= 50 ? 'các thay đổi khác' : `${n - shown} thay đổi khác`}`));
       if (!busy) {
         const awake = [...store.workers.values()].some((w) => !isAsleep(w.status));
         body.append(
           h(
             'p.note',
             {},
-            'Upgrading builds the new version while the office keeps running, then restarts it. Everyone reconnects on the new version automatically. ',
-            awake ? 'Workers keep working through the restart, and whatever they were in the middle of carries on.' : '',
+            'Quá trình nâng cấp dựng phiên bản mới trong khi văn phòng vẫn hoạt động, sau đó khởi động lại. Mọi người sẽ tự động kết nối lại với phiên bản mới. ',
+            awake ? 'Nhân viên tiếp tục làm việc trong suốt quá trình khởi động lại, và công việc đang dở vẫn tiếp diễn.' : '',
           ),
         );
       }
@@ -87,7 +87,7 @@ function restartDialog(title: string, ...content: (Node | string)[]) {
   if (!restartModal) {
     closeAllModals();
     restartBody = h('div.body');
-    const el = h('div.modal.restart', { role: 'alertdialog', 'aria-label': 'The office is upgrading' }, h('header', {}, h('h2', {})), restartBody);
+    const el = h('div.modal.restart', { role: 'alertdialog', 'aria-label': 'Văn phòng đang nâng cấp' }, h('header', {}, h('h2', {})), restartBody);
     // Closing it only hides it: the reload still comes once the office is back.
     restartModal = openModal(el, {
       backdropCloses: false,
@@ -106,16 +106,16 @@ export function showRestarting(u: UpgradeState, net: Net) {
   net.expectRestart();
   restartPending = true;
   restartDialog(
-    '🛠️ Upgrading the office',
+    '🛠️ Đang nâng cấp văn phòng',
     h('div.restart-art', {}, '🏗️'),
-    h('p', {}, `${u.by ? `${u.by} is upgrading` : 'Upgrading'} the office${u.latest ? ` to ${u.latest.sha}: “${u.latest.subject}”` : ''}.`),
-    h('p.upgrade-status.busy', {}, h('span.spinner'), 'Restarting… you’ll be back in a few seconds. No need to do anything.'),
+    h('p', {}, `${u.by ? `${u.by} đang nâng cấp` : 'Đang nâng cấp'} văn phòng${u.latest ? ` lên ${u.latest.sha}: “${u.latest.subject}”` : ''}.`),
+    h('p.upgrade-status.busy', {}, h('span.spinner'), 'Đang khởi động lại… bạn sẽ quay lại sau vài giây. Bạn không cần làm gì cả.'),
   );
   clearTimeout(slowTimer);
   slowTimer = setTimeout(
     () =>
       restartBody?.append(
-        h('p.note', {}, 'This is taking longer than usual. ', h('button.btn', { type: 'button', onclick: () => location.reload() }, 'Try reloading')),
+        h('p.note', {}, 'Quá trình này đang lâu hơn bình thường. ', h('button.btn', { type: 'button', onclick: () => location.reload() }, 'Thử tải lại')),
       ),
     3 * 60_000,
   );
@@ -126,10 +126,10 @@ export function showUpgraded(u: UpgradeState) {
   clearTimeout(slowTimer);
   const v = u.current;
   restartDialog(
-    '✨ The office has been upgraded',
+    '✨ Văn phòng đã được nâng cấp',
     h('div.restart-art', {}, '🎉'),
-    v ? h('p', {}, 'Now running ', h('code', {}, v.sha), `: “${v.subject}”`) : h('p', {}, 'A new version is running.'),
-    h('p.upgrade-status.ok', {}, h('span.spinner'), 'Loading the new version…'),
+    v ? h('p', {}, 'Hiện đang chạy ', h('code', {}, v.sha), `: “${v.subject}”`) : h('p', {}, 'Phiên bản mới đang chạy.'),
+    h('p.upgrade-status.ok', {}, h('span.spinner'), 'Đang tải phiên bản mới…'),
   );
   setTimeout(() => location.reload(), 2500);
 }

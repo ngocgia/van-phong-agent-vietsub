@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// office-queue: the task queue from inside Agent Office, for the agents standing by the boards (see
-// src/server/stations.ts). The office puts it on their PATH and gives them their own address and token
-// in AGENT_OFFICE_HOOK_URL, AGENT_OFFICE_WORKER_ID and AGENT_OFFICE_HOOK_TOKEN; this talks to the
-// /office/queue endpoint with them. Plain Node, no build step, no dependencies.
+// office-queue: hàng đợi tác vụ từ bên trong Agent Office, dành cho các agent đứng cạnh bảng (xem
+// src/server/stations.ts). Văn phòng đưa nó vào PATH của họ và cấp địa chỉ cùng token riêng
+// trong AGENT_OFFICE_HOOK_URL, AGENT_OFFICE_WORKER_ID và AGENT_OFFICE_HOOK_TOKEN; lệnh này giao tiếp với
+// endpoint /office/queue bằng các biến đó. Chỉ dùng Node thuần, không cần bước build, không phụ thuộc ngoài.
 
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,18 +14,18 @@ const USAGE = `Usage:
   EOF
   office-queue remove <id>                           take a waiting task off`;
 
-/** A mistake in how the command was called: the usage is shown with it. */
+/** Lỗi trong cách gọi lệnh: hướng dẫn sử dụng sẽ được hiển thị kèm theo. */
 export class UsageError extends Error {}
 
 const ENV = ['AGENT_OFFICE_HOOK_URL', 'AGENT_OFFICE_WORKER_ID', 'AGENT_OFFICE_HOOK_TOKEN'];
-/** How long the office may take to come back when it's restarting (a dev reload, an upgrade). */
+/** Thời gian tối đa văn phòng có thể mất để hoạt động lại khi đang khởi động lại (tải lại khi dev, nâng cấp). */
 const RETRY_MS = 6000;
 const TIMEOUT_MS = 15_000;
 
 /**
- * What the command line asks for:
+ * Yêu cầu từ dòng lệnh:
  * { cmd: 'help' } | { cmd: 'list' } | { cmd: 'add', title, issue?, prompt? } | { cmd: 'remove', id }.
- * @param {string[]} argv the arguments after the command's name
+ * @param {string[]} argv các đối số đứng sau tên lệnh
  */
 export function parseArgs(argv) {
   const [cmd, ...rest] = argv;
@@ -66,7 +66,7 @@ export function parseArgs(argv) {
 }
 
 /**
- * The office's address and this agent's name and token, from the environment.
+ * Địa chỉ văn phòng cùng tên và token của agent này, lấy từ biến môi trường.
  * @param {Record<string, string | undefined>} env
  */
 export function officeEnv(env) {
@@ -81,8 +81,8 @@ export function officeEnv(env) {
 }
 
 /**
- * The HTTP request for a parsed command (anything but help). `prompt` is the task's prompt for an add
- * that didn't give --prompt: what came in on stdin.
+ * Yêu cầu HTTP cho một lệnh đã phân tích (mọi lệnh trừ help). `prompt` là prompt của tác vụ cho lệnh add
+ * không truyền --prompt: dữ liệu nhận từ stdin.
  * @param {ReturnType<typeof parseArgs>} cmd
  * @param {{ url: string, worker: string, token: string }} office
  * @param {string} [prompt]
@@ -107,7 +107,7 @@ export function buildRequest(cmd, office, prompt) {
 }
 
 /**
- * The queue as the office returns it, one line per task.
+ * Hàng đợi do văn phòng trả về, mỗi tác vụ một dòng.
  * @param {{ maxWorkers?: number, tasks?: Array<Record<string, any>> }} view
  */
 export function formatQueue(view) {
@@ -127,7 +127,7 @@ export function formatQueue(view) {
   return lines.join('\n');
 }
 
-/** Why the office turned a request down, in words. */
+/** Lý do văn phòng từ chối một yêu cầu, diễn đạt bằng lời. */
 export function refusal(status, body) {
   const said = body && typeof body.error === 'string' ? body.error : '';
   if (status === 401) return `The office didn't accept this agent's token (401)${said ? `: ${said}` : ''}. Is this the terminal of a board agent that's still running?`;
@@ -135,7 +135,7 @@ export function refusal(status, body) {
   return `The office said no (${status})${said ? `: ${said}` : ''}.`;
 }
 
-/** Sends the request, retrying for a few seconds while nothing's listening (the office restarting). */
+/** Gửi yêu cầu, thử lại trong vài giây khi chưa có tiến trình lắng nghe (văn phòng đang khởi động lại). */
 async function send(req, fetchImpl) {
   const until = Date.now() + RETRY_MS;
   for (;;) {
@@ -171,7 +171,7 @@ function readStdin(stdin) {
 }
 
 /**
- * Runs the command; resolves to its exit code.
+ * Chạy lệnh; trả về mã thoát của lệnh.
  * @param {string[]} argv
  * @param {{ env?: Record<string, string | undefined>, stdin?: NodeJS.ReadableStream & { isTTY?: boolean }, fetch?: typeof fetch, out?: (s: string) => void, err?: (s: string) => void }} [io]
  */

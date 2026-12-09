@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
 /**
- * How the world looks after a few drinks at the rooftop bar (see booze.ts). While you're drunk the
- * frame is drawn into a texture first, then onto the screen through a shader that doubles it (two
- * images drifting apart and back), smears it, waves it like it's under water, lets the colors bleed
- * apart at the edges and darkens round them. Sober, everything draws straight to the screen as
- * always, and this costs nothing.
+ * Thế giới trông ra sao sau vài ly ở quầy bar sân thượng (xem booze.ts). Khi bạn say,
+ * khung hình được vẽ vào kết cấu trước, rồi lên màn hình qua bộ đổ bóng tạo ảnh kép (hai
+ * ảnh trôi xa rồi lại gần nhau), làm nhòe, uốn lượn như dưới nước, khiến màu sắc loang
+ * tách ra ở viền và làm tối xung quanh. Khi tỉnh, mọi thứ được vẽ thẳng lên màn hình như
+ * bình thường, không tốn thêm tài nguyên.
  */
 
 const FRAGMENT = /* glsl */ `
@@ -20,7 +20,7 @@ vec3 tap( vec2 uv ) {
   return texture2D( map, clamp( uv, vec2( 0.001 ), vec2( 0.999 ) ) ).rgb;
 }
 
-// A soft smear: the middle and four taps round it.
+// Làm nhòe nhẹ: lấy mẫu ở giữa và bốn điểm xung quanh.
 vec3 smear( vec2 uv, vec2 r ) {
   return tap( uv ) * 0.4 + ( tap( uv + vec2( r.x, 0.0 ) ) + tap( uv - vec2( r.x, 0.0 ) ) + tap( uv + vec2( 0.0, r.y ) ) + tap( uv - vec2( 0.0, r.y ) ) ) * 0.15;
 }
@@ -30,19 +30,19 @@ void main() {
   float k = min( a, 1.0 );
   float t = time * motion;
   vec2 c = vUv - 0.5;
-  // The room breathes in and out, and ripples like it's under water.
+  // Căn phòng phồng lên xẹp xuống, gợn sóng như ở dưới nước.
   vec2 uv = 0.5 + c * ( 1.0 - 0.03 * a * ( 0.5 + 0.5 * sin( t * 0.8 ) ) );
   uv += vec2( sin( uv.y * 7.0 + t * 1.4 ), cos( uv.x * 6.0 + t * 1.1 ) ) * 0.005 * a;
-  // Two of everything.
+  // Mọi thứ đều thành ảnh kép.
   vec2 off = vec2( sin( t * 0.7 + 1.0 ), 0.45 * cos( t * 0.53 ) ) * ( 0.008 + 0.014 * a ) * k;
   vec2 r = texel * ( 1.0 + 3.5 * a );
   vec3 col = mix( smear( uv, r ), smear( uv + off, r ), 0.45 * k );
-  // Colors bleed apart toward the edges.
+  // Màu sắc loang tách ra về phía viền.
   float edge = dot( c, c );
   vec2 ca = c * 0.02 * a * ( 0.25 + edge * 2.5 );
   col.r = mix( col.r, tap( uv + ca ).r, 0.6 * k );
   col.b = mix( col.b, tap( uv - ca ).b, 0.6 * k );
-  // Warm, a little oversaturated, and dark round the edges.
+  // Tông ấm, hơi quá bão hòa và tối quanh viền.
   float lum = dot( col, vec3( 0.299, 0.587, 0.114 ) );
   col = max( mix( vec3( lum ), col, 1.0 + 0.4 * k ), 0.0 );
   col *= mix( vec3( 1.0 ), vec3( 1.08, 0.98, 0.9 ), k );
@@ -82,7 +82,7 @@ export class DrunkVision {
     this.scene.add(quad);
   }
 
-  /** Allocates the target and compiles the shader before the first visible drunk frame needs them. */
+  /** Cấp phát đích kết xuất và biên dịch bộ đổ bóng trước khi khung hình say đầu tiên cần đến. */
   prepare() {
     const target = this.ensureTarget();
     if (this.prepared) return;
@@ -100,27 +100,27 @@ export class DrunkVision {
   }
 
   private ensureTarget(): THREE.WebGLRenderTarget {
-    // At no more than 1.5 pixels to a CSS pixel: it's all going to be smeared anyway.
+    // Tối đa 1.5 điểm ảnh cho mỗi điểm ảnh CSS: dù sao toàn bộ cũng sẽ bị làm nhòe.
     const css = this.renderer.getSize(this.size);
     const scale = Math.min(this.renderer.getPixelRatio(), 1.5);
     const w = Math.max(1, Math.round(css.x * scale));
     const h = Math.max(1, Math.round(css.y * scale));
     if (!this.target || this.target.width !== w || this.target.height !== h) {
       this.target?.dispose();
-      // An sRGB target keeps the darks from banding in 8 bits; multisampled, like the screen.
+      // Đích sRGB tránh phân dải ở vùng tối với 8 bit; lấy mẫu đa điểm như màn hình.
       this.target = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.SRGBColorSpace });
       this.prepared = false;
     }
     return this.target;
   }
 
-  /** Sends what's drawn next into the texture instead of onto the screen. */
+  /** Đưa phần vẽ tiếp theo vào kết cấu thay vì lên màn hình. */
   begin() {
     const target = this.ensureTarget();
     this.renderer.setRenderTarget(target);
   }
 
-  /** Puts the frame on the screen, `amount` drunk (see Booze.amount); `motion` false holds it still. */
+  /** Đưa khung hình lên màn hình với độ say `amount` (xem Booze.amount); `motion` false giữ ảnh đứng yên. */
   end(amount: number, time: number, motion: boolean) {
     const target = this.target!;
     this.renderer.setRenderTarget(null);
@@ -133,7 +133,7 @@ export class DrunkVision {
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Lets go of the texture once you've sobered up. */
+  /** Giải phóng kết cấu khi bạn đã tỉnh rượu. */
   release() {
     this.target?.dispose();
     this.target = null;

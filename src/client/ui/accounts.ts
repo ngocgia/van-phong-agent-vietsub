@@ -10,7 +10,7 @@ export const inviteLink = (v: AccountInvite) => `${location.origin}/join#${v.tok
 
 function expiresIn(t: number): string {
   const d = Math.round((t - Date.now()) / 86_400_000);
-  return d >= 1 ? `expires in ${d} day${d === 1 ? '' : 's'}` : 'expires today';
+  return d >= 1 ? `hết hạn sau ${d} ngày${d === 1 ? '' : ''}` : 'hết hạn hôm nay';
 }
 
 let onInvited: ((msg: Extract<ServerMsg, { t: 'accounts.invited' }>) => void) | null = null;
@@ -25,19 +25,19 @@ export function openAccounts(net: Net) {
   /** The invite just made, shown big until the next one. */
   let fresh: AccountInvite | null = null;
   const body = h('div.body.team.accounts');
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
   const signedInAs = h('span.grow');
   const el = h(
     'div.modal',
-    { role: 'dialog', 'aria-label': 'Accounts', style: 'width:min(680px,100%)' },
-    h('header', {}, h('h2', {}, '🔑 Accounts'), close),
+    { role: 'dialog', 'aria-label': 'Tài khoản', style: 'width:min(680px,100%)' },
+    h('header', {}, h('h2', {}, '🔑 Tài khoản'), close),
     body,
     h('footer', {}, signedInAs),
   );
 
-  const nameInput = h('input', { type: 'text', maxlength: 24, placeholder: 'Their name (optional)', 'aria-label': 'Their name', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
-  const roleSelect = h('select', { 'aria-label': 'Role' }, h('option', { value: 'member' }, 'Member'), h('option', { value: 'admin' }, 'Admin')) as HTMLSelectElement;
-  const inviteBtn = h('button.btn.primary', { type: 'submit' }, 'Make invite link');
+  const nameInput = h('input', { type: 'text', maxlength: 24, placeholder: 'Tên của họ (không bắt buộc)', 'aria-label': 'Tên của họ', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+  const roleSelect = h('select', { 'aria-label': 'Vai trò' }, h('option', { value: 'member' }, 'Thành viên'), h('option', { value: 'admin' }, 'Quản trị viên')) as HTMLSelectElement;
+  const inviteBtn = h('button.btn.primary', { type: 'submit' }, 'Tạo liên kết mời');
   const form = h('form.invite-row', {}, nameInput, roleSelect, inviteBtn) as HTMLFormElement;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -48,35 +48,35 @@ export function openAccounts(net: Net) {
   const render = () => {
     const s = store.accounts;
     const me = store.me;
-    signedInAs.textContent = me.account ? `You're signed in as ${me.account.name} (${me.account.role}).` : "You're signed in with the shared office password.";
+    signedInAs.textContent = me.account ? `Bạn đã đăng nhập với tên ${me.account.name} (${me.account.role}).` : "Bạn đã đăng nhập bằng mật khẩu chung của văn phòng.";
     const typing = document.activeElement === nameInput;
     body.replaceChildren();
-    if (!s) return body.append(h('p.empty', {}, 'Loading…'));
+    if (!s) return body.append(h('p.empty', {}, 'Đang tải…'));
 
     body.append(
-      h('label', {}, 'Invite someone'),
+      h('label', {}, 'Mời người khác'),
       form,
-      h('p.note', {}, 'You get a link that makes one account, with its own name and password. It works once and expires after 7 days. Leave the name empty and they pick their own.'),
+      h('p.note', {}, 'Bạn sẽ nhận được liên kết để tạo một tài khoản với tên và mật khẩu riêng. Liên kết chỉ dùng được một lần và hết hạn sau 7 ngày. Để trống tên để người được mời tự chọn.'),
     );
     if (status) body.append(status);
     if (fresh) {
       const v = fresh;
-      body.append(h('div.cmd', {}, h('pre', {}, inviteLink(v)), copyButton('Copy', () => inviteLink(v))));
+      body.append(h('div.cmd', {}, h('pre', {}, inviteLink(v)), copyButton('Sao chép', () => inviteLink(v))));
     }
-    if (store.invites) body.append(h('p.note', {}, 'On this office they also need a way in first: see 👥 Invite teammates.'));
+    if (store.invites) body.append(h('p.note', {}, 'Ở văn phòng này, trước tiên họ cũng cần có cách truy cập: xem 👥 Mời đồng đội.'));
 
     const list = h('ul.team-list');
     for (const a of s.accounts) {
       const you = me.account?.name === a.name;
-      const seen = a.online ? 'in the office' : a.lastSeenAt ? `seen ${timeAgo(a.lastSeenAt)}` : 'never came in';
-      const role = h('button.btn', { type: 'button', title: a.role === 'admin' ? 'Take away admin rights' : 'Let them manage accounts too' }, a.role === 'admin' ? 'Make member' : 'Make admin');
+      const seen = a.online ? 'đang ở văn phòng' : a.lastSeenAt ? `hoạt động ${timeAgo(a.lastSeenAt)}` : 'chưa từng vào';
+      const role = h('button.btn', { type: 'button', title: a.role === 'admin' ? 'Thu hồi quyền quản trị' : 'Cho phép họ quản lý tài khoản' }, a.role === 'admin' ? 'Đặt làm thành viên' : 'Đặt làm quản trị viên');
       role.addEventListener('click', () => net.send({ t: 'accounts.role', accountId: a.id, role: a.role === 'admin' ? 'member' : 'admin' }));
-      const revoke = h('button.btn.danger', { type: 'button', title: `Delete ${a.name}'s account` }, 'Revoke');
+      const revoke = h('button.btn.danger', { type: 'button', title: `Xóa tài khoản của ${a.name}` }, 'Thu hồi');
       revoke.addEventListener('click', () =>
         confirmDialog(
-          `Revoke ${a.name}?`,
-          `Their account is deleted and they're signed out everywhere right away. Terminals they typed in keep running. ${s.sharedPassword ? `If ${a.name} also knows the shared office password, they can still use that: switch it off below.` : ''}`,
-          'Revoke',
+          `Thu hồi tài khoản của ${a.name}?`,
+          `Tài khoản của họ sẽ bị xóa và họ sẽ bị đăng xuất ngay trên mọi thiết bị. Các terminal họ đã dùng vẫn tiếp tục chạy. ${s.sharedPassword ? `Nếu ${a.name} cũng biết mật khẩu chung của văn phòng, họ vẫn có thể dùng mật khẩu đó: hãy tắt bên dưới.` : ''}`,
+          'Thu hồi',
           () => net.send({ t: 'accounts.revoke', accountId: a.id }),
         ),
       );
@@ -85,21 +85,21 @@ export function openAccounts(net: Net) {
           'li',
           {},
           h('span.dot', { class: a.online ? 'on' : '', title: seen }),
-          h('span.name', {}, a.name, you ? h('span.you', {}, ' (you)') : null),
+          h('span.name', {}, a.name, you ? h('span.you', {}, ' (bạn)') : null),
           h('span.role', { class: a.role }, a.role),
-          h('span.keys', { title: `Invited by ${a.createdBy}` }, seen),
+          h('span.keys', { title: `Được mời bởi ${a.createdBy}` }, seen),
           you ? null : role,
           you ? null : revoke,
         ),
       );
     }
-    if (!s.accounts.length) list.append(h('li.empty', {}, 'Nobody has an account yet'));
-    body.append(h('h4', {}, 'People ', h('span.count', {}, String(s.accounts.length))), list);
+    if (!s.accounts.length) list.append(h('li.empty', {}, 'Chưa ai có tài khoản'));
+    body.append(h('h4', {}, 'Mọi người ', h('span.count', {}, String(s.accounts.length))), list);
 
     if (s.invites.length) {
       const invites = h('ul.team-list');
       for (const v of s.invites) {
-        const cancel = h('button.btn', { type: 'button', title: 'The link stops working' }, 'Cancel');
+        const cancel = h('button.btn', { type: 'button', title: 'Liên kết sẽ ngừng hoạt động' }, 'Hủy');
         cancel.addEventListener('click', () => {
           if (fresh?.id === v.id) fresh = null;
           net.send({ t: 'accounts.cancel', inviteId: v.id });
@@ -108,39 +108,39 @@ export function openAccounts(net: Net) {
           h(
             'li',
             {},
-            h('span.name', {}, v.name ?? h('i', {}, 'they pick a name')),
+            h('span.name', {}, v.name ?? h('i', {}, 'họ tự chọn tên')),
             h('span.role', { class: v.role }, v.role),
-            h('span.keys', { title: `Made by ${v.createdBy} ${timeAgo(v.createdAt)}` }, expiresIn(v.expiresAt)),
-            copyButton('Copy link', () => inviteLink(v)),
+            h('span.keys', { title: `Được tạo bởi ${v.createdBy} ${timeAgo(v.createdAt)}` }, expiresIn(v.expiresAt)),
+            copyButton('Sao chép liên kết', () => inviteLink(v)),
             cancel,
           ),
         );
       }
-      body.append(h('h4', {}, 'Open invites ', h('span.count', {}, String(s.invites.length))), invites);
+      body.append(h('h4', {}, 'Lời mời còn hiệu lực ', h('span.count', {}, String(s.invites.length))), invites);
     }
 
     // The shared password: the old way in, kept as a fallback until everyone has an account.
-    const toggle = h('button.btn', { type: 'button', class: s.sharedPassword ? 'danger' : '' }, s.sharedPassword ? 'Switch it off' : 'Switch it back on');
+    const toggle = h('button.btn', { type: 'button', class: s.sharedPassword ? 'danger' : '' }, s.sharedPassword ? 'Tắt' : 'Bật lại');
     const canSwitchOff = me.account?.role === 'admin';
     if (s.sharedPassword && !canSwitchOff) toggle.setAttribute('disabled', '');
     toggle.addEventListener('click', () => {
       if (!s.sharedPassword) return net.send({ t: 'accounts.shared', on: true });
       confirmDialog(
-        'Switch off the shared password?',
-        'From now on only people with an account of their own can sign in. Everyone who came in with the shared password is signed out right away.',
-        'Switch it off',
+        'Tắt mật khẩu chung?',
+        'Từ bây giờ, chỉ những người có tài khoản riêng mới có thể đăng nhập. Tất cả những người đăng nhập bằng mật khẩu chung sẽ bị đăng xuất ngay.',
+        'Tắt',
         () => net.send({ t: 'accounts.shared', on: false }),
       );
     });
     body.append(
-      h('div.team-head', {}, h('h4', {}, 'Shared office password'), toggle),
+      h('div.team-head', {}, h('h4', {}, 'Mật khẩu chung của văn phòng'), toggle),
       h(
         'p.note',
         {},
         s.sharedPassword
-          ? 'On. Anyone who knows it gets in as an admin and picks any name they like. Once everyone has an account, switch it off, so that revoking someone really locks them out.'
-          : 'Off: only accounts can sign in. If every admin is ever locked out, run agent-office accounts password on on the office’s machine.',
-        s.sharedPassword && !canSwitchOff ? h('b', {}, ' Make yourself an admin account and sign in with it before you switch it off.') : null,
+          ? 'Đang bật. Bất kỳ ai biết mật khẩu đều có thể vào với quyền quản trị và chọn tên tùy ý. Khi mọi người đã có tài khoản, hãy tắt mật khẩu chung để việc thu hồi tài khoản thực sự chặn họ truy cập.'
+          : 'Đang tắt: chỉ tài khoản mới có thể đăng nhập. Nếu tất cả quản trị viên đều bị chặn truy cập, hãy chạy agent-office accounts password on trên máy của văn phòng.',
+        s.sharedPassword && !canSwitchOff ? h('b', {}, ' Hãy tạo tài khoản quản trị cho mình và đăng nhập bằng tài khoản đó trước khi tắt.') : null,
       ),
     );
     if (typing) nameInput.focus();
@@ -149,12 +149,12 @@ export function openAccounts(net: Net) {
   onInvited = (msg) => {
     inviteBtn.disabled = false;
     if (msg.error || !msg.invite) {
-      status = h('p.team-status.error', {}, msg.error ?? 'Could not make the invite');
+      status = h('p.team-status.error', {}, msg.error ?? 'Không thể tạo lời mời');
       return render();
     }
     fresh = msg.invite;
     nameInput.value = '';
-    status = h('p.team-status.ok', {}, `✅ Send this link to ${msg.invite.name ?? 'them'}. It works once and expires after 7 days.`);
+    status = h('p.team-status.ok', {}, `✅ Gửi liên kết này cho ${msg.invite.name ?? 'họ'}. Liên kết chỉ dùng được một lần và hết hạn sau 7 ngày.`);
     render();
   };
   // No longer an admin (someone changed your role): the list isn't yours to see any more.

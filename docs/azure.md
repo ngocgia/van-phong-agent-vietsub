@@ -1,15 +1,15 @@
-# Azure reference
+# Tài liệu tham khảo Azure
 
-The full story behind `deploy/azure.sh`. The short version is in the [README](../README.md#deploy-to-azure).
+Chi tiết đầy đủ đằng sau `deploy/azure.sh`. Phiên bản ngắn gọn có trong [README](../README.md#deploy-to-azure).
 
-It's the Azure twin of [`deploy/aws.sh`](aws.md): the same commands, the same [`deploy/provision.sh`](../deploy/provision.sh) on the machine, and the same rule that the office is only ever reached through an SSH tunnel. If you have the Azure CLI signed in (`az login`), one command gives you your own office on an Azure VM:
+Đây là phiên bản Azure tương đương với [`deploy/aws.sh`](aws.md): cùng các lệnh, cùng script [`deploy/provision.sh`](../deploy/provision.sh) trên máy chủ, và cùng quy tắc chỉ truy cập văn phòng thông qua SSH tunnel. Nếu bạn đã đăng nhập Azure CLI (`az login`), chỉ một lệnh là có ngay văn phòng riêng trên một máy ảo Azure VM:
 
 ```bash
 git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
 deploy/azure.sh up
 ```
 
-After that, the whole lifecycle is four more commands:
+Sau đó, toàn bộ vòng đời vận hành chỉ gói gọn trong bốn lệnh nữa:
 
 ```bash
 deploy/azure.sh open      # tunnel to the office and open it in your browser
@@ -18,43 +18,43 @@ deploy/azure.sh resume    # start it again: same address, same files, then open 
 deploy/azure.sh destroy   # delete the office's resource group and everything in it (asks first)
 ```
 
-What `up` does, in a few minutes:
+Những gì `up` thực hiện trong vài phút:
 
-1. Checks that the VM size is offered to your subscription in the region, before it creates anything.
-2. Creates a resource group of its own, `agent-office`, tagged `agent-office=agent-office`. Everything else goes in it, so `destroy` is one `az group delete`. The script won't use or delete a group it didn't make (one without that tag).
-3. Creates an SSH key pair, kept in `~/.config/agent-office/azure/<name>/`. It's RSA, because Azure only accepts ED25519 keys for new VMs in preview.
-4. Creates a network security group whose one inbound rule opens **only SSH (port 22), and only to your current IP**. The office itself is never on the internet.
-5. Gives the machine a static public IP, so its address survives pauses and resizes.
-6. Launches a **Standard_D4as_v5** VM (4 vCPU, 16 GiB) with Ubuntu 24.04 LTS, a 64 GiB Premium SSD and Trusted Launch (secure boot and a virtual TPM). You log in to it as `azureuser`.
-7. Runs the same [`deploy/provision.sh`](../deploy/provision.sh) as [any server](self-hosting.md): Node 22, git, the GitHub CLI, **Claude Code** and the office, under systemd, listening on `127.0.0.1:4600` on the VM. The office keeps its data in `~/agent-office` on the VM and clones projects into `~/workspace/<owner>/<repo>`.
-8. Opens an SSH tunnel and your browser at `http://localhost:4600`. **The first page shows the office password once. Write it down.** The office opens on its elevator: pick a repository and it becomes the first floor.
+1. Kiểm tra xem kích thước VM đó có được cung cấp cho subscription của bạn tại region đó hay không, trước khi tạo bất kỳ tài nguyên nào.
+2. Tạo một resource group riêng tên `agent-office`, gắn tag `agent-office=agent-office`. Mọi tài nguyên khác đều nằm trong đó, nên `destroy` chỉ là một lệnh `az group delete`. Script sẽ không sử dụng hay xóa các group không phải do nó tạo ra (không có tag đó).
+3. Tạo một cặp SSH key, lưu tại `~/.config/agent-office/azure/<name>/`. Key dùng chuẩn RSA, vì Azure mới chỉ hỗ trợ ED25519 cho VM mới ở giai đoạn preview.
+4. Tạo một network security group với một quy tắc inbound duy nhất **chỉ mở SSH (cổng 22), và chỉ cho IP hiện tại của bạn**. Bản thân văn phòng không bao giờ lộ ra internet.
+5. Cấp cho máy một IP công khai tĩnh, nên địa chỉ này được giữ nguyên qua các lần tạm dừng và đổi kích thước.
+6. Khởi chạy một VM **Standard_D4as_v5** (4 vCPU, 16 GiB) chạy Ubuntu 24.04 LTS, ổ đĩa 64 GiB Premium SSD và Trusted Launch (secure boot cùng virtual TPM). Bạn đăng nhập vào máy dưới tài khoản `azureuser`.
+7. Chạy cùng script [`deploy/provision.sh`](../deploy/provision.sh) như trên [mọi máy chủ khác](self-hosting.md): Node 22, git, GitHub CLI, **Claude Code** và văn phòng dưới dạng systemd, lắng nghe trên `127.0.0.1:4600` trên VM. Văn phòng lưu dữ liệu tại `~/agent-office` trên VM và clone các dự án vào `~/workspace/<owner>/<repo>`.
+8. Mở một SSH tunnel và trình duyệt của bạn tại `http://localhost:4600`. **Trang đầu tiên chỉ hiển thị mật khẩu văn phòng một lần. Hãy ghi lại nó.** Văn phòng mở ra ngay tại thang máy: chọn một repository và nó sẽ trở thành tầng đầu tiên.
 
-Keep the terminal open while you use the office; Ctrl-C closes the tunnel. Next time, run `deploy/azure.sh open`.
+Giữ terminal mở trong khi bạn sử dụng văn phòng; Ctrl-C sẽ đóng tunnel. Lần sau, chỉ cần chạy `deploy/azure.sh open`.
 
-## The machine
+## Máy chủ ảo
 
-**Why Standard_D4as_v5.** It's the same size as the t3.xlarge that `deploy/aws.sh` uses, 4 vCPUs and 16 GiB, at about the same price: around $0.17 an hour on demand in East US, against $0.166 for the t3.xlarge. Azure's closest twin of the t3 is the burstable `Standard_B4s_v2` ($0.166), but the two burst differently. A t3 runs *unlimited* by default: when it's out of CPU credits it keeps going and bills the extra. A B-series VM that's out of credits slows down to 40% of its CPUs, and a new one has less than an hour of full speed banked. Busy workers building and testing get there quickly, so the default is a size that never slows down.
+**Tại sao chọn Standard_D4as_v5.** Nó có cùng cấu hình với t3.xlarge mà `deploy/aws.sh` sử dụng — 4 vCPU và 16 GiB — với mức giá tương đương: khoảng $0.17 mỗi giờ theo giá on-demand ở East US, so với $0.166 của t3.xlarge. Loại máy gần giống t3 nhất trên Azure là dòng burstable `Standard_B4s_v2` ($0.166), nhưng cơ chế burst của hai bên khác nhau. Một máy t3 chạy ở chế độ *unlimited* theo mặc định: khi hết CPU credit, nó vẫn chạy tiếp và tính thêm phí phần vượt mức. Một VM dòng B khi hết credit sẽ bị giảm tốc xuống còn 40% sức mạnh CPU, và máy mới chỉ tích trữ chưa đầy một giờ chạy tối đa công suất. Các worker bận rộn build và chạy test sẽ chạm ngưỡng đó rất nhanh, vì vậy cấu hình mặc định là loại không bao giờ bị giảm tốc.
 
-| Size | vCPU | GiB | About $/hour | For |
+| Kích thước | vCPU | GiB | Khoảng $/giờ | Phù hợp cho |
 | --- | --- | --- | --- | --- |
-| `Standard_D4as_v5` (default) | 4 | 16 | 0.17 | A few workers at a time, at full speed |
-| `Standard_B4s_v2` | 4 | 16 | 0.17 | The same, burstable: slows to 40% when its credits run out |
-| `Standard_B4as_v2` | 4 | 16 | 0.15 | Burstable too, on AMD |
-| `Standard_D8as_v5` | 8 | 32 | 0.34 | A team, or many workers at once |
+| `Standard_D4as_v5` (mặc định) | 4 | 16 | 0.17 | Vài worker chạy cùng lúc ở tối đa công suất |
+| `Standard_B4s_v2` | 4 | 16 | 0.17 | Cấu hình tương tự, dạng burstable: giảm xuống 40% khi hết credit |
+| `Standard_B4as_v2` | 4 | 16 | 0.15 | Cũng là dạng burstable, chạy trên AMD |
+| `Standard_D8as_v5` | 8 | 32 | 0.34 | Cả một nhóm, hoặc nhiều worker chạy cùng lúc |
 
-(East US, on demand, from Azure's retail price list; other regions differ.)
+(East US, giá on-demand theo bảng giá bán lẻ của Azure; các region khác có mức giá khác nhau.)
 
-Pick one with `up --size <size>`, or change it later with `deploy/azure.sh resize <size>`. Resizing deallocates the VM, changes its size and starts it again, which takes a few minutes. The address, the disk and everything on it stay. A paused office stays paused, as the new size. Azure refuses some changes, and `resize` checks for them before it stops anything: between Intel/AMD and Arm sizes, between a size with a local temp disk and one without (`Standard_B4ms` and `Standard_B4s_v2`, say), to a size without Trusted Launch or without Premium SSD (no `s` after the number, like `Standard_D8_v5`), or to one that only takes NVMe disks (most v6 sizes). For those, `destroy` and `up` again. If Azure can't start the VM as the new size (no room for it in the region just then), `resize` puts it back on the old one.
+Chọn một kích thước bằng `up --size <size>`, hoặc đổi sau bằng `deploy/azure.sh resize <size>`. Việc đổi kích thước sẽ giải phóng (deallocate) VM, thay đổi cấu hình rồi khởi động lại, mất vài phút. Địa chỉ IP, ổ đĩa và toàn bộ dữ liệu trên đó đều được giữ nguyên. Văn phòng đang tạm dừng vẫn sẽ giữ nguyên trạng thái tạm dừng ở kích thước mới. Azure từ chối một số chuyển đổi nhất định, và `resize` sẽ kiểm tra trước khi dừng máy: chuyển giữa dòng Intel/AMD và Arm, giữa loại có ổ đĩa tạm cục bộ (local temp disk) và loại không có (chẳng hạn `Standard_B4ms` và `Standard_B4s_v2`), chuyển sang loại không hỗ trợ Trusted Launch hoặc không hỗ trợ Premium SSD (không có chữ `s` sau con số, như `Standard_D8_v5`), hoặc sang loại chỉ nhận ổ đĩa NVMe (hầu hết các dòng v6). Với các trường hợp đó, hãy `destroy` rồi chạy `up` lại. Nếu Azure không thể khởi động VM ở kích thước mới (region lúc đó không còn đủ tài nguyên), `resize` sẽ đưa nó về lại kích thước cũ.
 
-**Arm.** The Arm sizes have a `p` in their name. `up` takes the Cobalt ones, like `Standard_D4ps_v6`, and gives them the Arm build of Ubuntu. It turns down the older Ampere B-series ones (`Standard_B4ps_v2`), which can't run Trusted Launch.
+**Arm.** Các kích thước Arm có chữ `p` trong tên. `up` hỗ trợ dòng Cobalt, chẳng hạn `Standard_D4ps_v6`, và cài bản Ubuntu dành cho Arm. Nó từ chối các dòng Ampere B-series cũ hơn (`Standard_B4ps_v2`) vì không chạy được Trusted Launch.
 
-**The disk.** Premium SSD is billed by tier, and every size from 33 to 64 GiB costs the same (P6), so the default is 64. `up --disk 128` makes a new office's disk the next tier up.
+**Ổ đĩa.** Premium SSD được tính phí theo bậc (tier), và mọi dung lượng từ 33 đến 64 GiB đều có cùng mức giá (P6), nên mặc định là 64. `up --disk 128` sẽ tạo ổ đĩa cho văn phòng mới ở bậc tiếp theo.
 
-**Pausing.** `pause` *deallocates* the VM. Azure stops billing for a deallocated VM, but not for one that's only stopped (shut down from inside, or `az vm stop`), so the script always deallocates. While it's paused, the disk (about $10 a month for P6) and the static IP are all you pay for. `resume` starts it again at the same address, and workers come back asleep: press R at their desk.
+**Tạm dừng.** `pause` sẽ *giải phóng* (deallocate) VM. Azure ngừng tính phí cho VM đã giải phóng, nhưng không ngừng tính phí cho máy chỉ tắt nguồn (tắt từ bên trong hoặc dùng `az vm stop`), nên script luôn giải phóng máy. Trong lúc tạm dừng, bạn chỉ phải trả tiền cho ổ đĩa (khoảng $10 mỗi tháng cho P6) và IP tĩnh. `resume` khởi động máy lại ở cùng địa chỉ cũ, và các worker sẽ quay lại ở trạng thái ngủ: nhấn R tại bàn của chúng để đánh thức.
 
-## Your team
+## Đội ngũ của bạn
 
-Everything in the [AWS reference](aws.md) about teammates works the same, with `deploy/azure.sh` in place of `deploy/aws.sh`. **👥 Invite teammates** in the **☰** menu installs their SSH keys from GitHub, and their keys log in as a locked-down `office` user that can only forward to the office port. From your terminal:
+Mọi hướng dẫn trong [tài liệu tham khảo AWS](aws.md) về đồng đội đều hoạt động y hệt, chỉ thay `deploy/aws.sh` bằng `deploy/azure.sh`. Mục **👥 Invite teammates** trong menu **☰** sẽ cài đặt SSH key của họ từ GitHub, và các key đó đăng nhập dưới tài khoản `office` bị giới hạn quyền, chỉ có thể forward tới cổng của văn phòng. Từ terminal của bạn:
 
 ```bash
 deploy/azure.sh invite octocat        # uses the SSH keys on github.com/octocat
@@ -65,15 +65,15 @@ deploy/azure.sh team                  # who's invited
 deploy/azure.sh revoke 203.0.113.7    # take an IP back off the list
 ```
 
-The office knows it was deployed with `deploy/azure.sh`, so the commands it suggests in **👥 Invite teammates** and on the **🌐 Services** board are the Azure ones. To get every worker's web server on your own computer without a command for each, run [`agent-office tunnel`](tunnel.md) there.
+Văn phòng biết mình được triển khai bằng `deploy/azure.sh`, nên các lệnh gợi ý trong **👥 Invite teammates** và trên bảng **🌐 Services** đều là các lệnh Azure. Để mở mọi web server của worker ngay trên máy tính của bạn mà không cần chạy lệnh riêng cho từng cái, hãy chạy [`agent-office tunnel`](tunnel.md) trên máy bạn.
 
-Accounts work as in the [README](../README.md#add-users). To make an invite link from your terminal:
+Tài khoản hoạt động giống như trong [README](../README.md#add-users). Để tạo một đường dẫn mời từ terminal của bạn:
 
 ```bash
 deploy/azure.sh ssh 'node /opt/agent-office/bin/agent-office.js accounts invite ada --dir "$(cat /etc/agent-office/home)"'
 ```
 
-## Everything else
+## Các lệnh và tùy chọn khác
 
 ```bash
 deploy/azure.sh open                     # tunnel + open the office in your browser
@@ -85,27 +85,27 @@ deploy/azure.sh reset-password           # new password, shown once; signs every
 deploy/azure.sh ssh | logs               # get on the VM / follow the office logs
 ```
 
-**⬆️ Upgrade the office** in the **☰** menu works too.
+Mục **⬆️ Upgrade the office** trong menu **☰** cũng hoạt động tương tự.
 
-Useful options for `up`:
+Các tùy chọn hữu ích cho `up`:
 
-- `--location westeurope` picks the region for a new office (`--region` works too). Without it, `up` uses your Azure CLI's default location (`az config set defaults.location=westeurope`), else `eastus`. An office stays in the region it was created in.
-- `--subscription <id or name>` uses another subscription than the Azure CLI's current one. The office's other commands remember it.
-- `--size` and `--disk` set the VM size and disk size.
-- `--project owner/repo` also clones that repo as the office's first floor.
-- `--allow <ip>` lets more IPs reach SSH from the start.
-- `--name <name>` runs several offices side by side, each in its own resource group, `agent-office-<name>`. Every other command then takes the same `--name`, before or after the command, and the commands the office itself suggests include it.
-- `--claude-token "$(claude setup-token)"`, `--anthropic-api-key`, `--github-token` and `--no-github-token` work as they do on [AWS](aws.md).
+- `--location westeurope` chọn region cho văn phòng mới (`--region` cũng hoạt động). Nếu không chỉ định, `up` sẽ dùng location mặc định của Azure CLI (`az config set defaults.location=westeurope`), hoặc `eastus` nếu chưa đặt. Văn phòng sẽ ở cố định trong region nơi nó được tạo.
+- `--subscription <id or name>` dùng một subscription khác với subscription hiện tại của Azure CLI. Các lệnh khác của văn phòng sẽ tự ghi nhớ tùy chọn này.
+- `--size` và `--disk` thiết lập kích thước VM và dung lượng ổ đĩa.
+- `--project owner/repo` đồng thời clone repo đó làm tầng đầu tiên của văn phòng.
+- `--allow <ip>` cho phép thêm các IP khác truy cập SSH ngay từ đầu.
+- `--name <name>` chạy nhiều văn phòng song song, mỗi văn phòng nằm trong resource group riêng là `agent-office-<name>`. Mọi lệnh khác sau đó đều nhận cùng cờ `--name` ở trước hoặc sau lệnh, và các lệnh do chính văn phòng gợi ý cũng sẽ tự đính kèm cờ này.
+- `--claude-token "$(claude setup-token)"`, `--anthropic-api-key`, `--github-token` và `--no-github-token` hoạt động giống như trên [AWS](aws.md).
 
-**From a second computer.** The SSH key lives on the computer that ran `up`. On another one, signed in to the same subscription (or with `--subscription`), run `deploy/azure.sh connect`: it makes that computer a key, adds it to the VM with `az vm user update`, and lets its IP through the firewall. It changes nothing else, where `up` would also re-provision the VM with that computer's GitHub token and git name. Copying `~/.config/agent-office/azure/<name>/` across works too.
+**Từ máy tính thứ hai.** SSH key nằm trên máy tính đã chạy `up`. Trên một máy khác đã đăng nhập vào cùng subscription (hoặc truyền `--subscription`), hãy chạy `deploy/azure.sh connect`: lệnh này sẽ tạo một key mới cho máy đó, thêm nó vào VM bằng `az vm user update`, và mở tường lửa cho IP của máy. Lệnh này không thay đổi bất cứ thứ gì khác, trong khi `up` sẽ thiết lập lại VM bằng GitHub token và tên git của máy tính đó. Bạn cũng có thể sao chép thư mục `~/.config/agent-office/azure/<name>/` sang máy kia.
 
-**Running `up` again** re-provisions the VM, which is how `--size`, `--project` or a new `--claude-token` get applied. Without `--claude-token` or `--anthropic-api-key`, it keeps the Claude sign-in it was given before.
+**Chạy lại `up`** sẽ thiết lập lại (re-provision) VM — đây là cách áp dụng `--size`, `--project` hoặc một `--claude-token` mới. Nếu không truyền `--claude-token` hay `--anthropic-api-key`, nó sẽ giữ nguyên phiên đăng nhập Claude đã cấp trước đó.
 
-**Settings.** Like on AWS, office settings go in `/etc/agent-office/env` on the VM (`deploy/azure.sh ssh`, then `sudo nano /etc/agent-office/env` and `sudo systemctl restart agent-office`). The VM's clock is UTC, so set `AGENT_OFFICE_CITY="Portland, Oregon"` there for the office's weather, and its holiday calendar, to be yours.
+**Cài đặt.** Giống như trên AWS, cài đặt của văn phòng nằm trong `/etc/agent-office/env` trên VM (`deploy/azure.sh ssh`, sau đó `sudo nano /etc/agent-office/env` và `sudo systemctl restart agent-office`). Đồng hồ của VM chạy theo giờ UTC, nên hãy đặt `AGENT_OFFICE_CITY="Portland, Oregon"` trong đó để thời tiết và lịch nghỉ lễ của văn phòng khớp với nơi bạn ở.
 
-## When Azure says no
+## Khi Azure báo lỗi
 
-- **Quota.** *"Operation could not be completed as it results in exceeding approved … Cores quota"*: your subscription can't run that many vCPUs of that family in the region. Ask for more in the Azure portal under **Quotas → Compute** (for the default size, "Standard DASv5 Family vCPUs"), or run `up` again with another `--size`. To try another region, `destroy` first, since the office's resource group already lives in the first one. Free Trial and student subscriptions get 4 vCPUs per region and can't ask for more: the default size fits, but anything bigger needs a pay-as-you-go subscription.
-- **Size not available.** `up` checks first and stops before creating anything. To list the sizes you can use in a region: `az vm list-skus -l eastus --resource-type virtualMachines --size Standard_B -o table`.
-- **A half-made office.** If `up` stops partway (a quota, a lost connection), run it again: it reuses whatever it already made. `destroy` removes all of it. (Azure may also make a `NetworkWatcherRG` resource group of its own for the region. It's free, and it's not the office's to delete.)
-- **SSH won't connect.** SSH only answers the IPs you allowed. On a new network, `open` says so; `deploy/azure.sh allow me` lets your new IP in.
+- **Hạn mức (Quota).** *"Operation could not be completed as it results in exceeding approved … Cores quota"*: subscription của bạn không thể chạy ngần ấy vCPU thuộc dòng máy đó trong region này. Hãy xin tăng hạn mức trong Azure portal tại **Quotas → Compute** (với kích thước mặc định là "Standard DASv5 Family vCPUs"), hoặc chạy lại `up` với một `--size` khác. Để thử region khác, hãy chạy `destroy` trước, vì resource group của văn phòng đã nằm ở region ban đầu. Các gói Free Trial và sinh viên chỉ có 4 vCPU mỗi region và không thể xin tăng thêm: kích thước mặc định vừa đủ, nhưng bất kỳ loại nào lớn hơn đều cần gói pay-as-you-go.
+- **Kích thước không khả dụng.** `up` sẽ kiểm tra trước và dừng lại trước khi tạo bất kỳ thứ gì. Để liệt kê các kích thước bạn có thể dùng trong một region: `az vm list-skus -l eastus --resource-type virtualMachines --size Standard_B -o table`.
+- **Văn phòng mới tạo dang dở.** Nếu `up` dừng giữa chừng (do hạn mức, mất kết nối), hãy chạy lại: nó sẽ tái sử dụng những gì đã tạo. `destroy` sẽ xóa sạch toàn bộ. (Azure cũng có thể tự tạo một resource group `NetworkWatcherRG` riêng cho region đó. Nó miễn phí và không thuộc quyền xóa của văn phòng.)
+- **Không kết nối được SSH.** SSH chỉ phản hồi các IP bạn đã cho phép. Khi đổi sang mạng mới, `open` sẽ thông báo điều đó; hãy chạy `deploy/azure.sh allow me` để cho phép IP mới của bạn truy cập.

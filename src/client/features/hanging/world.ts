@@ -4,23 +4,23 @@ import { FLOOR, LOFT } from '../../../shared/layout';
 import type { Interactable } from '../../world/types';
 import { toon } from '../../world/toon';
 
-// ---- Pictures -------------------------------------------------------------------------------------
+// ---- Tranh -------------------------------------------------------------------------------------
 
 export interface Picture {
   url: string;
   texture: THREE.CanvasTexture;
-  /** The image's width / height. */
+  /** Tỷ lệ chiều rộng / chiều cao của ảnh. */
   aspect: number;
-  /** An object URL of the full-size image, for showing it in the page. */
+  /** URL đối tượng của ảnh kích thước đầy đủ, dùng để hiển thị trên trang. */
   src: string;
 }
 
-/** A wall picture never needs more pixels than this, and big photos would eat GPU memory. */
+/** Tranh trên tường không cần nhiều điểm ảnh hơn mức này, còn ảnh lớn sẽ ngốn bộ nhớ GPU. */
 const MAX_TEXTURE = 1024;
 const pictures = new Map<string, Promise<Picture>>();
 const holds = new Map<string, number>();
 
-/** The office fetches images for us, so a picture shows up whatever its host allows. */
+/** Văn phòng tải ảnh giúp chúng ta để tranh hiển thị bất kể chính sách của máy chủ chứa ảnh. */
 export function imageUrl(url: string): string {
   return `/api/image?url=${encodeURIComponent(url)}`;
 }
@@ -30,14 +30,14 @@ async function fetchPicture(url: string): Promise<Picture> {
   try {
     res = await fetch(imageUrl(url));
   } catch {
-    throw new Error("Couldn't reach the office to load that image");
+    throw new Error("Không thể kết nối với văn phòng để tải ảnh đó");
   }
   if (!res.ok) {
-    let error = `The office couldn't load that image (${res.status})`;
+    let error = `Văn phòng không thể tải ảnh đó (${res.status})`;
     try {
       error = (await res.json()).error ?? error;
     } catch {
-      // not JSON
+      // không phải JSON
     }
     throw new Error(error);
   }
@@ -46,7 +46,7 @@ async function fetchPicture(url: string): Promise<Picture> {
     const img = new Image();
     img.src = src;
     await img.decode();
-    // An SVG without a size reports 0×0.
+    // SVG không có kích thước sẽ báo 0×0.
     const iw = img.naturalWidth || MAX_TEXTURE;
     const ih = img.naturalHeight || MAX_TEXTURE;
     const k = Math.min(1, MAX_TEXTURE / Math.max(iw, ih));
@@ -60,11 +60,11 @@ async function fetchPicture(url: string): Promise<Picture> {
     return { url, texture, aspect: iw / ih, src };
   } catch {
     URL.revokeObjectURL(src);
-    throw new Error("Your browser can't show that image");
+    throw new Error("Trình duyệt của bạn không thể hiển thị ảnh đó");
   }
 }
 
-/** Loads an image once for everything that shows it. Failures aren't kept, so asking again retries. */
+/** Tải ảnh một lần cho mọi nơi hiển thị ảnh. Không lưu kết quả lỗi, nên yêu cầu lại sẽ thử tải lại. */
 export function loadPicture(url: string): Promise<Picture> {
   let p = pictures.get(url);
   if (!p) {
@@ -78,7 +78,7 @@ export function loadPicture(url: string): Promise<Picture> {
   return p;
 }
 
-/** Keeps a picture loaded while something besides the walls shows it. Call the result to let go. */
+/** Giữ ảnh đã tải khi còn nơi khác ngoài tường hiển thị ảnh. Gọi hàm trả về để ngừng giữ ảnh. */
 export function holdPicture(url: string): () => void {
   holds.set(url, (holds.get(url) ?? 0) + 1);
   let held = true;
@@ -91,7 +91,7 @@ export function holdPicture(url: string): () => void {
   };
 }
 
-/** Frees the pictures nothing shows anymore. */
+/** Giải phóng các ảnh không còn được hiển thị ở đâu. */
 function prunePictures(onWalls: Set<string>) {
   for (const [url, p] of pictures) {
     if (onWalls.has(url) || holds.has(url)) continue;
@@ -125,17 +125,17 @@ function notice(text: string, bg: string, fg: string): THREE.CanvasTexture {
 
 let loadingTex: THREE.CanvasTexture | null = null;
 let brokenTex: THREE.CanvasTexture | null = null;
-const loadingTexture = () => (loadingTex ??= notice('🖼️ Loading…', '#e9ecef', '#7a6f65'));
-export const brokenTexture = () => (brokenTex ??= notice('⚠️ Image unavailable', '#ffd6e0', '#2b2d42'));
+const loadingTexture = () => (loadingTex ??= notice('🖼️ Đang tải…', '#e9ecef', '#7a6f65'));
+export const brokenTexture = () => (brokenTex ??= notice('⚠️ Ảnh không khả dụng', '#ffd6e0', '#2b2d42'));
 
-// ---- Frames ---------------------------------------------------------------------------------------
+// ---- Khung ---------------------------------------------------------------------------------------
 
-/** How far the frame stands off the wall; the picture sits recessed inside it. */
+/** Độ nhô của khung khỏi tường; tranh nằm lùi vào bên trong khung. */
 const FRAME_DEPTH = 0.06;
 
 type PictureMesh = THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 
-/** A flat material the cartoon outline pass leaves alone. */
+/** Vật liệu phẳng không bị tác động bởi lượt vẽ đường viền hoạt hình. */
 function flat(params: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial(params);
   m.userData.outlineParameters = { visible: false };
@@ -152,7 +152,7 @@ function frameGeometry(w: number, h: number): THREE.ExtrudeGeometry {
   return new THREE.ExtrudeGeometry(shape, { depth: FRAME_DEPTH, bevelEnabled: false });
 }
 
-/** A framed w×h picture facing +z, its back against z = 0. It shows "Loading…" until given a texture. */
+/** Tranh có khung kích thước w×h hướng về +z, mặt sau tại z = 0. Hiển thị "Đang tải…" cho đến khi có texture. */
 function buildFrame(w: number, h: number, frame: number): { group: THREE.Group; picture: PictureMesh } {
   const group = new THREE.Group();
   const border = new THREE.Mesh(frameGeometry(w, h), toon((FRAMES[frame] ?? FRAMES[0]).color));
@@ -164,14 +164,14 @@ function buildFrame(w: number, h: number, frame: number): { group: THREE.Group; 
   return { group, picture };
 }
 
-/** Shows an image of `aspect` on a picture, cropped to fill it (like CSS object-fit: cover). */
+/** Hiển thị ảnh có tỷ lệ `aspect` trên tranh, cắt để lấp đầy tranh (như CSS object-fit: cover). */
 function showTexture(picture: PictureMesh, texture: THREE.Texture, aspect: number) {
   const { width, height } = picture.geometry.parameters;
   const shape = width / height;
   const fx = aspect > shape ? shape / aspect : 1;
   const fy = aspect > shape ? 1 : aspect / shape;
   const uv = picture.geometry.attributes.uv;
-  // A one-segment plane's corners, in order: top left, top right, bottom left, bottom right.
+  // Các góc của mặt phẳng một phân đoạn theo thứ tự: trên trái, trên phải, dưới trái, dưới phải.
   [
     [0, 1],
     [1, 1],
@@ -188,7 +188,7 @@ function disposeFrame(group: THREE.Group) {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     m.geometry.dispose();
-    // Frame borders use shared toon materials; only the picture's material is its own.
+    // Viền khung dùng chung vật liệu toon; chỉ vật liệu của tranh là riêng.
     if (m.material instanceof THREE.MeshBasicMaterial) m.material.dispose();
   });
 }
@@ -201,17 +201,17 @@ function placeOnWall(group: THREE.Object3D, wall: WallId, u: number, y: number, 
 
 interface FrameView {
   d: Decoration;
-  /** What the frame was built for; a change means building it again. */
+  /** Thông số dùng để tạo khung; khi thay đổi cần tạo lại khung. */
   key: string;
   group: THREE.Group;
   picture: PictureMesh;
   it: Interactable;
 }
 
-/** The pictures on the walls. Put `group` in the office so looking at a picture targets it. */
+/** Các bức tranh trên tường. Đặt `group` vào văn phòng để khi nhìn vào tranh sẽ nhắm đúng tranh đó. */
 export class Gallery {
   readonly group = new THREE.Group();
-  /** For walking up to a picture in third person. */
+  /** Dùng để đi đến gần tranh ở góc nhìn thứ ba. */
   readonly interactables: Interactable[] = [];
   private frames = new Map<string, FrameView>();
   private hidden: string | null = null;
@@ -245,13 +245,13 @@ export class Gallery {
     prunePictures(new Set(items.map((d) => d.url)));
   }
 
-  /** Hides a picture while it's being moved; null puts it back. */
+  /** Ẩn tranh trong khi di chuyển; null hiện lại tranh. */
   hide(id: string | null) {
     this.hidden = id;
     this.refresh();
   }
 
-  /** The frames' outlines, except the one with id `except`. */
+  /** Đường bao các khung, trừ khung có id `except`. */
   rects(except?: string): WallRect[] {
     const out: WallRect[] = [];
     for (const v of this.frames.values()) if (v.d.id !== except) out.push(frameRect(v.d));
@@ -285,9 +285,9 @@ export class Gallery {
   }
 }
 
-// ---- Hanging one ------------------------------------------------------------------------------------
+// ---- Treo tranh ------------------------------------------------------------------------------------
 
-/** The picture you're about to hang, following your aim, with a green (fits) or red (blocked) glow. */
+/** Bức tranh bạn sắp treo, đi theo hướng ngắm, với quầng sáng xanh lá (vừa chỗ) hoặc đỏ (bị cản). */
 export class Ghost {
   readonly group = new THREE.Group();
   private halo: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -313,7 +313,7 @@ export class Ghost {
     }
     this.halo.scale.set(at.w + 2 * FRAME_BORDER + 0.16, at.h + 2 * FRAME_BORDER + 0.16, 1);
     this.halo.material.color.set(at.ok ? '#06d6a0' : '#ef476f');
-    // Where it can't hang it floats out in front, so a board or the TV doesn't hide it.
+    // Tại vị trí không treo được, tranh nổi ra phía trước để không bị bảng hoặc TV che khuất.
     placeOnWall(this.group, at.wall, at.u, at.y, at.ok ? 0.005 : 0.32);
     this.group.visible = true;
   }
@@ -322,7 +322,7 @@ export class Ghost {
     this.group.visible = false;
   }
 
-  /** Lets go of the picture it showed. */
+  /** Giải phóng bức tranh đã hiển thị. */
   clear() {
     this.hide();
     this.clearBody();
@@ -337,13 +337,13 @@ export class Ghost {
   }
 }
 
-/** Where a ray from inside the room first meets a wall, within `maxDist` meters (the whole room by default). */
+/** Vị trí tia từ trong phòng chạm tường đầu tiên, trong phạm vi `maxDist` mét (mặc định là cả phòng). */
 export function aimAtWall(ray: THREE.Ray, maxDist = 60): { wall: WallId; u: number; y: number } | null {
   const o = ray.origin;
   const d = ray.direction;
-  // Only from inside: out on the balcony or down on the street, the walls face the other way.
+  // Chỉ xét từ bên trong: ở ban công hoặc dưới đường, các bức tường quay mặt về phía ngược lại.
   if (o.x < FLOOR.minX || o.x > FLOOR.maxX || o.z < FLOOR.minZ || o.z > FLOOR.maxZ || o.y < 0) return null;
-  // The loft's floor hides whatever is past it, from above or below.
+  // Sàn tầng lửng che mọi thứ phía bên kia, dù nhìn từ trên hay dưới.
   if (d.y !== 0) {
     const t = (LOFT.y - 0.12 - o.y) / d.y;
     const x = o.x + d.x * t;

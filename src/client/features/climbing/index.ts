@@ -1,6 +1,6 @@
 /**
- * The ladder and the fire poles between floors: up or down the ladder through the hatches, down a pole
- * (a twirl round it on the bottom floor), and what that does to your view on the way.
+ * Thang và các cột trượt cứu hỏa giữa các tầng: leo lên xuống thang qua cửa sập, trượt xuống cột
+ * (xoay một vòng quanh cột ở tầng dưới cùng), và hiệu ứng lên góc nhìn của bạn dọc đường.
  */
 import * as THREE from 'three';
 import { LADDER, POLE, POLES, WALL_HEIGHT } from '../../../shared/layout';
@@ -13,7 +13,7 @@ import { DESK_KEYS } from '../../interaction';
 import { store } from '../../state';
 import { $, h, toast } from '../../ui/dom';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác do mô-đun này định nghĩa (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     ladder: true;
@@ -22,17 +22,17 @@ declare module '../../world/types' {
 }
 
 export interface ClimbingDeps {
-  /** Through the ceiling up the ladder, or through the floor down one (see travel in core/travel.ts). */
+  /** Xuyên qua trần khi leo lên thang, hoặc xuyên qua sàn khi leo xuống (xem travel trong core/travel.ts). */
   travel(floorId: string, how: Grip, at: Arrival): void;
-  /** Up off whatever you're sitting on (see features/seating). */
+  /** Đứng dậy khỏi chỗ bạn đang ngồi (xem features/seating). */
   standUp(): void;
-  /** Stops a walk over to someone, if you're on one. */
+  /** Dừng việc đang đi bộ tới chỗ ai đó, nếu có. */
   stopWalking(): void;
 }
 
 export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
   const { office } = ctx;
-  /** The floor above yours (1) or below it (-1), if there is one. */
+  /** Tầng ngay trên (1) hoặc ngay dưới (-1) tầng hiện tại, nếu có. */
   function floorThere(way: Way): FloorInfo | undefined {
     const floors = builtFloors();
     const i = floors.findIndex((f) => f.id === store.floor);
@@ -53,7 +53,7 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
       else if (kind === 'twirl') sound.twirl();
       else if (kind === 'bonk') {
         sound.bonk();
-        toast(`🔝 ${store.currentFloor()?.name ?? 'This'} is the top floor — the hatch won't budge`);
+        toast(`🔝 ${store.currentFloor()?.name ?? 'Đây'} là tầng cao nhất — cửa sập không nhúc nhích`);
       } else if (kind === 'land') {
         sound.poleLanding(speed);
         landed(speed);
@@ -64,11 +64,11 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
   ctx.activities.add({
     id: 'climber',
     active: () => climber.active,
-    // Off the ladder or the pole for anything but walking over to someone (that waits till you're off, see walkTick).
+    // Rời khỏi thang hoặc cột với mọi hành động trừ việc đi tới chỗ ai đó (việc đó sẽ đợi đến khi bạn xuống hẳn, xem walkTick).
     stop: (why) => {
       if (why !== 'walk') climber.abort();
     },
-    // On the ladder, E gets you off it (and nothing else is in reach); W, S and Space climb.
+    // Khi ở trên thang, E giúp bạn xuống (và không tương tác được gì khác); W, S và Space để leo.
     key: (e) => {
       if (e.code !== 'KeyE' && e.code !== 'KeyF' && !(e.code in DESK_KEYS)) return false;
       if (e.code === 'KeyE') climber.letGo();
@@ -76,7 +76,7 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
     },
     hint: (el) => renderClimbHint(el),
   });
-  /** Down the pole onto the mat: the view shakes, dust flies, and there's the floor you're on now. */
+  /** Trượt xuống cột đáp lên đệm: góc nhìn rung nhẹ, bụi bay lên, và hiện thông báo tầng bạn vừa tới. */
   function landed(speed: number) {
     ctx.shake(Math.min(1, speed / 7), true);
     const at = new THREE.Vector3();
@@ -88,24 +88,24 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
       ctx.smoke.exhale(at, dir.set(Math.sin(a), 0.15, Math.cos(a)).normalize());
     }
     const f = store.currentFloor();
-    toast(`🚒 Wheee! Down to ${f?.name ?? 'the floor below'}`);
+    toast(`🚒 Vù! Đã xuống ${f?.name ?? 'tầng dưới'}`);
   }
   office.stack.onHatch = (where, open) => ctx.sound.hatch({ x: LADDER.x + 0.3, y: where === 'floor' ? 0 : WALL_HEIGHT, z: LADDER.z }, open);
-  // Speed lines round the edge of the screen, sliding down a pole.
+  // Các vệt tốc độ quanh viền màn hình khi trượt xuống cột.
   const whoosh = h('div', { id: 'whoosh' });
   $('app').append(whoosh);
 
-  /** E at the ladder: onto it, facing the wall. */
+  /** Nhấn E ở thang: bám lên thang, mặt hướng vào tường. */
   function grabLadder() {
     if (ctx.trip() || climber.active) return;
-    if (!floorThere(1) && !floorThere(-1)) return toast('No other floors yet — add a project in the elevator', 'warn');
+    if (!floorThere(1) && !floorThere(-1)) return toast('Chưa có tầng nào khác — hãy thêm dự án trong thang máy', 'warn');
     if (ctx.player.seat) deps.standUp();
     ctx.activities.stopAll('start');
     deps.stopWalking();
     climber.grabLadder();
   }
 
-  /** E at a fire pole: down it, if there's a floor below; else (on the bottom floor) a spin round it. */
+  /** Nhấn E ở cột cứu hỏa: trượt xuống nếu có tầng bên dưới; nếu không (ở tầng dưới cùng) thì xoay một vòng quanh cột. */
   function usePole(i: number) {
     const spot = POLES[i];
     if (ctx.trip() || climber.active || !spot) return;
@@ -115,10 +115,10 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
     if (office.stack.polesGoDown()) climber.slide(spot);
     else climber.twirl(spot);
   }
-  // Before the cars get a go at you (see their 'moved' tick): a car only shoves you down at the street, never at a pole's hole up on a floor.
+  // Chạy trước khi xe cộ xử lý va chạm (xem tick 'moved' của chúng): xe chỉ húc bạn ngoài phố, không bao giờ ở lỗ cột trên tầng.
   ctx.ticks.add('moved', () => {
     const player = ctx.player;
-    // Walked into a pole's hole: you grab the pole on your way down it.
+    // Bước vào lỗ cột trượt: bạn bám lấy cột trên đường trượt xuống.
     const hole = ctx.inOffice() && office.stack.polesGoDown() ? office.stack.poles().find((s) => Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < POLE.hole - 0.15) : undefined;
     if (hole && !climber.active && !ctx.trip() && !player.seat && player.enabled && player.pos.y > -1.35 && player.pos.y < 0.6) climber.slide(hole);
   });
@@ -129,7 +129,7 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
       const up = floorThere(1)?.name;
       const down = floorThere(-1)?.name;
       const where = [up && `⬆ ${up}`, down && `⬇ ${down}`].filter(Boolean).join(' · ');
-      return { k: where, parts: [hintTitle('🪜 Ladder'), aside(where || 'no other floors yet'), key('E', 'Climb on')] };
+      return { k: where, parts: [hintTitle('🪜 Thang'), aside(where || 'chưa có tầng nào khác'), key('E', 'Leo lên')] };
     },
     use: onE(() => grabLadder()),
   });
@@ -137,18 +137,18 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
     reach: 4,
     hint: () => {
       if (office.stack.polesGoDown()) {
-        const down = floorThere(-1)?.name ?? 'the floor below';
-        return { k: `down|${down}`, parts: [hintTitle('🚒 Fire pole'), aside(`down to ${down}`), key('E', 'Slide down!')] };
+        const down = floorThere(-1)?.name ?? 'tầng dưới';
+        return { k: `down|${down}`, parts: [hintTitle('🚒 Cột cứu hỏa'), aside(`xuống ${down}`), key('E', 'Trượt xuống!')] };
       }
-      const up = floorThere(1)?.name ?? 'upstairs';
-      return { k: `landing|${up}`, parts: [hintTitle('🚒 Fire pole'), aside(`comes down from ${up}`), key('E', 'Twirl')] };
+      const up = floorThere(1)?.name ?? 'tầng trên';
+      return { k: `landing|${up}`, parts: [hintTitle('🚒 Cột cứu hỏa'), aside(`từ ${up} xuống`), key('E', 'Xoay vòng')] };
     },
     use: onE((it) => {
       if (it.pole !== undefined) usePole(it.pole);
     }),
   });
 
-  /** On the ladder: which way it goes from here, and how to get off. Down a pole: just hold on. */
+  /** Khi ở trên thang: cho biết có thể đi hướng nào và cách xuống. Khi trượt cột: chỉ việc bám chặt. */
   function renderClimbHint(el: HTMLElement) {
     const title = (text: string) => h('span.title', {}, text);
     const l = climber.ladder;
@@ -161,22 +161,22 @@ export function installClimbing(ctx: Ctx, deps: ClimbingDeps) {
       const busy = l.waiting || l.auto;
       k = `ladder|${up}|${down}|${atFloor}|${busy}`;
       parts = busy
-        ? [title('🪜 Climbing…')]
-        : [title('🪜 On the ladder'), up ? key('W', `Up to ${up}`) : aside('top floor'), key('S', down ? `Down to ${down}` : atFloor ? 'Step off' : 'Down'), key('E', atFloor ? 'Step off' : 'Let go')];
+        ? [title('🪜 Đang leo…')]
+        : [title('🪜 Đang trên thang'), up ? key('W', `Lên ${up}`) : aside('tầng cao nhất'), key('S', down ? `Xuống ${down}` : atFloor ? 'Bước xuống' : 'Xuống'), key('E', atFloor ? 'Bước xuống' : 'Buông tay')];
     } else {
       const how = climber.sliding;
       k = `pole|${how}`;
-      parts = [title(how === 'twirl' ? '🚒 Wheee!' : '🚒 Wheeeeeee!')];
+      parts = [title(how === 'twirl' ? '🚒 Vù!' : '🚒 Vùuuuuu!')];
     }
     ctx.hint.draw(el, k, () => parts);
   }
 
-  /** How fast you're sliding down a pole, 0 to 1: none when the system asks for less motion. */
+  /** Tốc độ trượt xuống cột, từ 0 đến 1: bằng 0 khi hệ thống bật giảm chuyển động. */
   const rush = () => (ctx.reduceMotion.matches ? 0 : climber.rush);
   ctx.view.add({
-    // On the ladder or a pole, you're drawn holding on to it (and the hatches open for you).
+    // Khi ở trên thang hoặc cột, nhân vật được vẽ đang bám vào đó (và các cửa sập sẽ mở ra cho bạn).
     grip: () => climber.grip,
-    // Down a pole: the view widens and the edges streak past.
+    // Khi trượt xuống cột: góc nhìn mở rộng và các viền màn hình có vệt tốc độ lướt qua.
     fov: (fov) => fov + rush() * 16,
     update: () => {
       const r = rush();

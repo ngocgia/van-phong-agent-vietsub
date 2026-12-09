@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Nothing flat (a sign, a screen, a board's face) and nothing unlit under `obj` gets the toon outline. */
+/** Mọi thứ phẳng (biển báo, màn hình, mặt bảng) và mọi thứ không chiếu sáng dưới `obj` đều không có viền toon. */
 export const noOutline = (obj: THREE.Object3D) =>
   obj.traverse((o) => {
     const m = o as THREE.Mesh;

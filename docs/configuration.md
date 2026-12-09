@@ -1,14 +1,14 @@
-# Configuration
+# Cấu hình
 
-Back to the [README](../README.md).
+Quay lại [README](../README.md).
 
-## Where the office keeps things
+## Nơi văn phòng lưu trữ dữ liệu
 
-The office keeps its data in `~/agent-office` (`--home` or `AGENT_OFFICE_HOME` to move it) and clones projects next to it, as `~/agent-office/<owner>/<repo>`. To clone them somewhere else, like `~/Workspace`, an admin picks the **Workspace folder** in ⚙️ Settings → **🏢 Building** (or start with `--projects` or `AGENT_OFFICE_PROJECTS`). Floors you already have stay where they are, and a checkout of the same repository that's already in the new folder is used as it is. The building's map is in `~/agent-office/.agent-office/map.json`, and maps of your own go in `~/agent-office/.agent-office/maps/` (see [Maps](maps.md)). The list of floors is `~/agent-office/.agent-office/floors.json`, and each account's own Claude and GitHub sign-ins are in `~/agent-office/.agent-office/homes/<account>/` (revoking the account deletes them). Each floor keeps its workers, queue, pictures and worktrees in its own checkout's `.agent-office/`.
+Văn phòng lưu dữ liệu của mình tại `~/agent-office` (dùng `--home` hoặc `AGENT_OFFICE_HOME` để chuyển sang chỗ khác) và clone các dự án ngay bên cạnh đó, theo dạng `~/agent-office/<owner>/<repo>`. Để clone chúng sang nơi khác, chẳng hạn `~/Workspace`, quản trị viên chọn **Workspace folder** trong ⚙️ Settings → **🏢 Building** (hoặc khởi chạy với `--projects` hay `AGENT_OFFICE_PROJECTS`). Các tầng bạn đã có vẫn giữ nguyên vị trí, và một bản checkout của cùng repository đã có sẵn trong thư mục mới sẽ được dùng nguyên trạng. Bản đồ của tòa nhà nằm ở `~/agent-office/.agent-office/map.json`, còn các bản đồ tự tạo của bạn đặt trong `~/agent-office/.agent-office/maps/` (xem [Bản đồ](maps.md)). Danh sách tầng là `~/agent-office/.agent-office/floors.json`, và thông tin đăng nhập Claude cùng GitHub riêng của từng tài khoản nằm trong `~/agent-office/.agent-office/homes/<account>/` (thu hồi tài khoản sẽ xóa chúng). Mỗi tầng lưu các worker, hàng đợi, tranh ảnh và worktree trong thư mục `.agent-office/` của chính bản checkout đó.
 
-Already have a checkout? Pick its repository anyway: a checkout of it that's already where the workspace folder would clone it is used as it is. You can still start the office in a project, `agent-office ~/code/my-project`: that project becomes a floor, and the office keeps its data in `~/code/my-project/.agent-office` as it did before there were floors. An office that already ran in a project carries on in it when you start `agent-office` there again. An admin can take that project off the building in the elevator like any other floor.
+Đã có sẵn một bản checkout? Cứ chọn repository của nó bình thường: một bản checkout đã nằm đúng chỗ mà thư mục workspace sẽ clone vào thì sẽ được dùng nguyên trạng. Bạn vẫn có thể khởi chạy văn phòng ngay trong một dự án bằng `agent-office ~/code/my-project`: dự án đó sẽ trở thành một tầng, và văn phòng lưu dữ liệu trong `~/code/my-project/.agent-office` giống như trước khi có tính năng nhiều tầng. Một văn phòng từng chạy trong dự án nào thì sẽ tiếp tục chạy ở đó khi bạn chạy lại `agent-office` tại đấy. Quản trị viên có thể gỡ dự án đó khỏi tòa nhà trong thang máy như bất kỳ tầng nào khác.
 
-## Command line
+## Dòng lệnh
 
 ```
 agent-office [dir] [options]

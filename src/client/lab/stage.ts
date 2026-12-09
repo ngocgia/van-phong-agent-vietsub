@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { toon } from '../world/toon';
 
-// What every lab page shows its models on: lit and outlined like the office (see main.ts), on a floor
-// with a half-meter grid, to judge sizes and whether feet slide.
+// Sân khấu mà mọi trang thử nghiệm hiển thị mô hình: ánh sáng và viền giống văn phòng (xem main.ts), trên mặt sàn
+// có lưới nửa mét để đánh giá kích thước và xem chân có bị trượt không.
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -12,11 +12,11 @@ export interface Stage {
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   floor: THREE.Mesh;
-  /** Draws one frame. */
+  /** Vẽ một khung hình. */
   render(): void;
 }
 
-/** `showFloor` false leaves only the grid, to see what goes under the floor. */
+/** `showFloor` là false sẽ chỉ giữ lại lưới để xem phần nằm dưới mặt sàn. */
 export function stage(canvas: HTMLCanvasElement, showFloor = true): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -55,7 +55,7 @@ export function stage(canvas: HTMLCanvasElement, showFloor = true): Stage {
   return { renderer, effect, scene, camera, sun, floor, render: () => effect.render(scene, camera) };
 }
 
-/** Sets window.__ready, which the screenshot helper (shot.mjs) waits for and prints. */
+/** Gán window.__ready để công cụ chụp màn hình (shot.mjs) chờ và in ra. */
 export function ready(facts: Record<string, unknown>) {
   (window as unknown as { __ready: unknown }).__ready = facts;
 }

@@ -33,7 +33,7 @@ export function installJukebox(ctx: Ctx, deps: JukeboxDeps) {
     hint: () => {
       const j = store.jukebox;
       const what = j.on ? trackTitle(j) : '';
-      return { k: `${j.on}|${what}`, parts: [hintTitle('🎵 Jukebox'), aside(j.on ? `♪ ${clip(what, 40)}` : 'off'), key('E', j.on ? 'Change the song' : 'Put on a song')] };
+      return { k: `${j.on}|${what}`, parts: [hintTitle('🎵 Máy phát nhạc'), aside(j.on ? `♪ ${clip(what, 40)}` : 'đã tắt'), key('E', j.on ? 'Đổi bài hát' : 'Phát một bài hát')] };
     },
     use: onE(() => showJukebox()),
   });

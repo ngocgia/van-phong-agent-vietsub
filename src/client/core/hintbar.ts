@@ -1,6 +1,6 @@
 /**
- * The hint bar (what you're facing and what its keys do, or what you're in the middle of) and the
- * crosshair, drawn each frame by the aim tick (see input/pointer.ts), only when they change.
+ * Thanh gợi ý (thứ bạn đang đối diện và công dụng các phím của nó, hoặc việc bạn đang làm dở) và
+ * tâm ngắm, được vẽ mỗi khung hình bởi tick aim (xem input/pointer.ts), chỉ khi chúng thay đổi.
  */
 import { $, modalOpen } from '../ui/dom';
 import type { Ctx } from './context';
@@ -13,7 +13,7 @@ export function installHintBar(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'po
 
   function renderHint() {
     const el = $('hint');
-    // Whatever you're in the middle of has the hint bar to itself: the picture you're hanging, the ladder, the tee…
+    // Bất cứ việc gì bạn đang làm dở đều chiếm riêng thanh gợi ý: bức tranh bạn đang treo, cái thang, bệ phát bóng…
     const doing = modalOpen() ? undefined : ctx.activities.current((a) => !!a.hint);
     if (doing) return doing.hint!(el);
     const target = parts.pointer.target();
@@ -21,7 +21,7 @@ export function installHintBar(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'po
     const { hoops } = parts;
     const withBall = hoops.holding();
     if ((!target && !carrying && !withBall) || modalOpen()) {
-      // Still up after a redraw was asked for (hintKey cleared) just as you walked away from it, too.
+      // Cũng ẩn đi nếu vẫn còn hiện sau khi yêu cầu vẽ lại (hintKey bị xóa) đúng lúc bạn vừa đi khỏi đó.
       if (core.hintKey || !el.classList.contains('hidden')) {
         el.classList.add('hidden');
         core.hintKey = '';
@@ -29,11 +29,11 @@ export function installHintBar(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'po
       return;
     }
     const hint = withBall ? hoops.ballHint() : carrying ? parts.cards.carryHint(carrying, target) : ctx.interactions.hint(target!);
-    // On the throne, whoever's in line: the herald's a key away, and how to get up.
+    // Khi ngồi trên ngai vàng, bất kể ai đang xếp hàng: người truyền tin chỉ cách một phím, cùng cách đứng dậy.
     const throne = parts.place.onThrone() && !carrying && !withBall;
     if (throne) {
       if (ctx.world().herald && target?.kind !== 'herald') hint.parts.push(key('K', ctx.plan().herald!.name));
-      if (target?.kind !== 'seat') hint.parts.push(key('W A S D', 'Get up'));
+      if (target?.kind !== 'seat') hint.parts.push(key('W A S D', 'Đứng dậy'));
     }
     const k = `${withBall ? 'ball!' : `${target?.kind}${target?.deskId ?? ''}`}|${carrying?.issue ?? ''}|${throne}|${hint.k}`;
     if (k === core.hintKey) return;
@@ -56,7 +56,7 @@ export function installHintBar(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'po
     el.classList.toggle('hidden', !show);
     el.classList.toggle('on', !!target);
     el.classList.toggle('free', free);
-    el.querySelector('.look-hint')!.textContent = relookOnKey ? 'Press a key or click to look around' : 'Click to look around';
+    el.querySelector('.look-hint')!.textContent = relookOnKey ? 'Nhấn phím bất kỳ hoặc nhấp chuột để nhìn xung quanh' : 'Nhấp chuột để nhìn xung quanh';
   }
 
   return { renderHint, renderCrosshair };

@@ -4,39 +4,39 @@ import type { Duplex } from 'node:stream';
 import type { Office } from './office.js';
 import { LOOPBACK_NAME, SERVICE_HEADER, type Forward } from './wire.js';
 
-// The listening half of `agent-office tunnel`: for every web server a worker runs, the same port
-// on this computer. What arrives there goes to the office with this client's session and the port
-// it's for, and the office relays it to the worker's server (relay.ts), WebSockets included. So
-// http://localhost:5173 here is the worker's localhost:5173, for a browser, curl or anything else.
+// Phần lắng nghe của `agent-office tunnel`: với mỗi máy chủ web do nhân viên chạy, mở cùng cổng
+// trên máy này. Dữ liệu tới đó được gửi tới văn phòng cùng phiên của máy khách và cổng
+// đích, rồi văn phòng chuyển tiếp tới máy chủ của nhân viên (relay.ts), kể cả WebSockets. Vì vậy
+// http://localhost:5173 tại đây là localhost:5173 của nhân viên, cho trình duyệt, curl hay công cụ khác.
 
-/** Both of this computer's own addresses, as `ssh -L` listens on: a browser may try either for "localhost". */
+/** Cả hai địa chỉ của máy này mà `ssh -L` lắng nghe: trình duyệt có thể thử một trong hai cho "localhost". */
 const ADDRESSES = ['127.0.0.1', '::1'];
 
 /**
- * How long a port stays open once its server is off the office's list. A dev server restarting, or
- * the office missing it for one look on a busy machine, isn't the worker stopping it; meanwhile the
- * office answers for it with its "not running" page.
+ * Thời gian giữ cổng mở sau khi máy chủ biến mất khỏi danh sách của văn phòng. Máy chủ phát triển khởi động lại, hoặc
+ * văn phòng bỏ sót trong một lần kiểm tra trên máy bận, không có nghĩa là nhân viên đã dừng nó; trong lúc đó
+ * văn phòng phản hồi thay bằng trang "không chạy".
  */
 const LINGER_MS = 10_000;
 
-/** What the client says as ports open and close. */
+/** Thông báo của máy khách khi mở và đóng cổng. */
 export interface ForwardEvents {
-  /** localhost:<port> now reaches the worker's server. */
+  /** localhost:<port> hiện đã kết nối tới máy chủ của nhân viên. */
   opened(f: Forward): void;
-  /** The worker's server stopped, and so did localhost:<port>. */
+  /** Máy chủ của nhân viên đã dừng, localhost:<port> cũng đã đóng. */
   closed(f: Forward): void;
-  /** The port can't be opened here: something on this computer has it, or it's one only root may open. It's tried again on every sync. */
+  /** Không thể mở cổng tại đây: cổng đã bị chiếm trên máy này hoặc chỉ root mới mở được. Thử lại mỗi lần đồng bộ. */
   busy(f: Forward, why: 'taken' | 'denied'): void;
 }
 
 interface Open {
   forward: Forward;
   servers: http.Server[];
-  /** When the office's list stopped having it, while it doesn't. */
+  /** Thời điểm mục này biến mất khỏi danh sách của văn phòng, nếu vẫn chưa xuất hiện lại. */
   goneAt?: number;
 }
 
-/** Whether something on this computer answers on the port, on either address. */
+/** Có ứng dụng nào trên máy này phản hồi ở cổng đó, trên một trong hai địa chỉ hay không. */
 async function taken(port: number): Promise<boolean> {
   const answers = (host: string) =>
     new Promise<boolean>((resolve) => {
@@ -66,24 +66,24 @@ function refuse(res: http.ServerResponse, status: number, text: string) {
 
 export class Forwarder {
   private open = new Map<number, Open>();
-  /** Ports that can't be opened on this computer, already said so. */
+  /** Các cổng không thể mở trên máy này và đã được thông báo. */
   private busy = new Set<number>();
   private closed = false;
 
   constructor(
     private office: Office,
     private events: ForwardEvents,
-    /** Ports never to listen on: the one the office itself is reached on. */
+    /** Các cổng không bao giờ lắng nghe: cổng dùng để truy cập chính văn phòng. */
     private skip: ReadonlySet<number> = new Set(),
     private linger = LINGER_MS,
   ) {}
 
-  /** The ports open right now. */
+  /** Các cổng đang mở. */
   ports(): number[] {
     return [...this.open.keys()].sort((a, b) => a - b);
   }
 
-  /** Listens on exactly these servers' ports: opens the new ones, closes the ones that stopped a while ago. */
+  /** Chỉ lắng nghe trên cổng của các máy chủ này: mở cổng mới, đóng cổng đã dừng một thời gian. */
   async sync(items: Forward[], now = Date.now()) {
     const wanted = new Map(items.filter((f) => !this.skip.has(f.port)).map((f) => [f.port, f]));
     for (const [port, o] of this.open) {
@@ -133,21 +133,21 @@ export class Forwarder {
     }
   }
 
-  /** Servers listening on the port, or why it can't be opened on this computer. */
+  /** Các máy chủ lắng nghe trên cổng, hoặc lý do không thể mở cổng trên máy này. */
   private async listen(port: number): Promise<http.Server[] | 'taken' | 'denied'> {
-    // Asked first: a port taken on every address (0.0.0.0) can still be bound on one of them, and
-    // then whatever was there stops getting its own visitors.
+    // Kiểm tra trước: cổng bị chiếm trên mọi địa chỉ (0.0.0.0) vẫn có thể được gắn trên một địa chỉ, và
+    // khi đó ứng dụng đang dùng cổng sẽ không còn nhận được lượt truy cập của nó.
     if (await taken(port)) return 'taken';
     const servers: http.Server[] = [];
     for (const host of ADDRESSES) {
       const server = http.createServer((req, res) => this.relay(port, req, res));
-      // A long upload or a stream is the worker's server's business, as it would be without the tunnel.
+      // Việc tải lên lâu hoặc truyền luồng do máy chủ của nhân viên xử lý, giống như khi không có đường hầm.
       server.requestTimeout = 0;
       server.on('upgrade', (req, socket, head) => this.upgrade(port, req, socket, head));
       server.on('clientError', (_err, socket) => socket.destroy());
       const err = await listen(server, port, host);
       if (!err) servers.push(server);
-      // A computer without IPv6 has no ::1 to listen on, which is fine. Anything else: not ours.
+      // Máy không có IPv6 thì không có ::1 để lắng nghe, điều này bình thường. Lỗi khác: không thể dùng cổng.
       else if (err.code === 'EADDRINUSE' || err.code === 'EACCES' || host === ADDRESSES[0]) {
         for (const s of servers) s.close();
         return err.code === 'EACCES' ? 'denied' : 'taken';
@@ -157,39 +157,39 @@ export class Forwarder {
   }
 
   /**
-   * What the office gets: the request as it came, plus this client's session and the port. Only a
-   * name for this computer is let through as the Host, so a page elsewhere can't point a name of
-   * its own at the port and read a worker's server through it.
+   * Văn phòng nhận được: yêu cầu nguyên gốc, kèm phiên của máy khách và cổng. Chỉ tên của
+   * máy này được chấp nhận làm Host, để trang ở nơi khác không thể trỏ tên riêng của nó
+   * tới cổng rồi đọc dữ liệu từ máy chủ của nhân viên qua đó.
    */
   private headers(port: number, req: http.IncomingMessage): http.OutgoingHttpHeaders | undefined {
     if (!LOOPBACK_NAME.test(req.headers.host ?? '')) return undefined;
     const headers: http.OutgoingHttpHeaders = { ...req.headers, [SERVICE_HEADER]: String(port), cookie: this.office.cookie(req.headers.cookie) };
-    // An office at an address of its own is asked for by that name; it gives the worker's server
-    // localhost:<port> again. Through an SSH tunnel the Host stays what the browser sent.
+    // Văn phòng có địa chỉ riêng được truy cập bằng tên đó; nó chuyển lại localhost:<port>
+    // cho máy chủ của nhân viên. Qua đường hầm SSH, Host vẫn giữ nguyên giá trị trình duyệt gửi.
     if (!this.office.local) headers.host = this.office.host;
     return headers;
   }
 
   private relay(port: number, req: http.IncomingMessage, res: http.ServerResponse) {
     const headers = this.headers(port, req);
-    if (!headers) return refuse(res, 421, `This is localhost:${port}, forwarded by agent-office tunnel. Open it as http://localhost:${port}.`);
+    if (!headers) return refuse(res, 421, `Đây là localhost:${port}, được chuyển tiếp bởi agent-office tunnel. Hãy mở bằng http://localhost:${port}.`);
     const up = this.office.request(req.method, req.url, headers, (ur) => {
       res.writeHead(ur.statusCode ?? 502, ur.statusMessage, ur.headers);
       ur.pipe(res);
-      // Cut off halfway (the tunnel dropped): the browser hears so, instead of waiting for the rest.
+      // Ngắt giữa chừng (đường hầm mất kết nối): báo cho trình duyệt biết để khỏi chờ phần còn lại.
       ur.on('close', () => {
         if (!ur.complete) res.destroy();
       });
     });
     up.on('error', () => {
-      if (!res.headersSent) refuse(res, 502, `agent-office tunnel couldn't reach the office at ${this.office.origin}. It keeps trying — reload in a moment.`);
+      if (!res.headersSent) refuse(res, 502, `agent-office tunnel không thể kết nối tới văn phòng tại ${this.office.origin}. Công cụ vẫn đang thử lại — hãy tải lại sau giây lát.`);
       else res.destroy();
     });
     res.on('close', () => up.destroy());
     req.pipe(up);
   }
 
-  /** WebSockets (hot reload and the like): replay the handshake to the office, then splice the sockets. */
+  /** WebSockets (tải lại nóng và tương tự): gửi lại bước bắt tay tới văn phòng rồi nối các socket. */
   private upgrade(port: number, req: http.IncomingMessage, socket: Duplex, head: Buffer) {
     socket.on('error', () => socket.destroy());
     const headers = this.headers(port, req);

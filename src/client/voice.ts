@@ -18,8 +18,8 @@ interface Conn {
 type Signal = { description?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit | null };
 
 /**
- * Mesh WebRTC for voice + screen share. Signaling rides the office WebSocket.
- * Uses the "perfect negotiation" pattern so either side can add tracks at any time.
+ * WebRTC dạng lưới cho thoại + chia sẻ màn hình. Tín hiệu kết nối đi qua WebSocket của văn phòng.
+ * Dùng mẫu "perfect negotiation" để hai bên có thể thêm track bất cứ lúc nào.
  */
 export class Voice {
   readonly conns = new Map<string, Conn>();
@@ -29,15 +29,15 @@ export class Voice {
   private localAnalyser: AnalyserNode | null = null;
   private listeners = new Set<() => void>();
   private failListeners = new Set<(peerId: string) => void>();
-  /** Asking for the mic, so a second join waits for the first instead of asking again. */
+  /** Đang xin quyền micro, nên lần tham gia thứ hai sẽ chờ lần đầu thay vì hỏi lại. */
   private joining: Promise<string | null> | null = null;
-  /** Push to talk is held down: letting go mutes you. */
+  /** Đang giữ nút nhấn-để-nói: thả ra sẽ tắt tiếng. */
   private talking = false;
   muted = false;
   localLevel = 0;
 
   constructor(private net: Net) {
-    // Often enough for mouths to keep up with syllables.
+    // Đủ thường xuyên để chuyển động miệng khớp với âm tiết.
     setInterval(() => this.sampleLevels(), 40);
   }
 
@@ -57,7 +57,7 @@ export class Voice {
     this.listeners.add(fn);
   }
 
-  /** A peer's call couldn't connect at all: neither direct nor through a TURN relay. */
+  /** Cuộc gọi tới một người dùng không thể kết nối: cả trực tiếp lẫn qua máy chủ chuyển tiếp TURN. */
   onFailed(fn: (peerId: string) => void) {
     this.failListeners.add(fn);
   }
@@ -67,7 +67,7 @@ export class Voice {
     this.net.send({ t: 'voice', voice: this.inVoice, muted: this.muted, sharing: this.sharing });
   }
 
-  /** Remote screen shares currently being received, keyed by peer id. */
+  /** Các màn hình chia sẻ từ xa đang nhận, lập chỉ mục theo id của người dùng. */
   remoteScreens(): Map<string, MediaStream> {
     const out = new Map<string, MediaStream>();
     for (const [id, c] of this.conns) {
@@ -81,7 +81,7 @@ export class Voice {
     return peerId === store.you ? this.localLevel : (this.conns.get(peerId)?.level ?? 0);
   }
 
-  /** `muted` joins with the mic off, for push to talk. */
+  /** `muted` tham gia ở trạng thái tắt micro, dùng cho chế độ nhấn-để-nói. */
   joinVoice(muted = false): Promise<string | null> {
     if (this.mic) return Promise.resolve(null);
     this.joining ??= this.join(muted).finally(() => (this.joining = null));
@@ -89,11 +89,11 @@ export class Voice {
   }
 
   private async join(muted: boolean): Promise<string | null> {
-    if (!window.isSecureContext) return 'Voice needs HTTPS (or localhost). Ask whoever runs the office to enable TLS.';
+    if (!window.isSecureContext) return 'Thoại cần HTTPS (hoặc localhost). Hãy nhờ người vận hành văn phòng bật TLS.';
     try {
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (err) {
-      return `Microphone unavailable: ${(err as Error).message}`;
+      return `Không thể sử dụng micro: ${(err as Error).message}`;
     }
     this.muted = muted;
     this.talking = false;
@@ -118,7 +118,7 @@ export class Voice {
         try {
           c.pc.removeTrack(c.micSender);
         } catch {
-          // connection closed
+          // kết nối đã đóng
         }
         c.micSender = undefined;
       }
@@ -144,7 +144,7 @@ export class Voice {
     this.changed();
   }
 
-  /** Push to talk: the mic is on while it's held down, and muted once you let go (see stopTalking). */
+  /** Nhấn-để-nói: bật micro khi đang giữ phím, và tắt tiếng ngay khi thả ra (xem stopTalking). */
   startTalking() {
     if (!this.mic || this.talking) return;
     this.setMuted(false);
@@ -157,11 +157,11 @@ export class Voice {
 
   async startShare(): Promise<string | null> {
     if (this.screen) return null;
-    if (!window.isSecureContext || !navigator.mediaDevices?.getDisplayMedia) return 'Screen sharing needs HTTPS (or localhost).';
+    if (!window.isSecureContext || !navigator.mediaDevices?.getDisplayMedia) return 'Chia sẻ màn hình cần HTTPS (hoặc localhost).';
     try {
       this.screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 15 }, audio: false });
     } catch (err) {
-      return (err as Error).name === 'NotAllowedError' ? null : `Could not share: ${(err as Error).message}`;
+      return (err as Error).name === 'NotAllowedError' ? null : `Không thể chia sẻ: ${(err as Error).message}`;
     }
     const track = this.screen.getVideoTracks()[0];
     track.contentHint = 'detail';
@@ -178,7 +178,7 @@ export class Voice {
         try {
           c.pc.removeTrack(c.screenSender);
         } catch {
-          // closed
+          // đã đóng
         }
         c.screenSender = undefined;
       }
@@ -188,9 +188,9 @@ export class Voice {
     this.changed();
   }
 
-  /** Called whenever the set of peers changes. */
+  /** Được gọi mỗi khi danh sách người kết nối thay đổi. */
   syncPeers() {
-    // Nobody on the 2D view has voice (see PeerInfo.lite), so there's nothing to connect to.
+    // Không ai ở chế độ xem 2D dùng thoại (xem PeerInfo.lite), nên không có gì để kết nối.
     for (const [id, p] of store.peers) if (id !== store.you && !p.lite && !this.conns.has(id)) this.connect(id);
     for (const id of [...this.conns.keys()]) if (!store.peers.has(id) || store.peers.get(id)!.lite) this.drop(id);
   }
@@ -199,7 +199,7 @@ export class Voice {
     for (const id of [...this.conns.keys()]) this.drop(id);
   }
 
-  /** Proximity voice: louder when you're close, never fully silent. */
+  /** Thoại theo khoảng cách: to hơn khi ở gần, không bao giờ tắt hẳn. */
   setVolume(peerId: string, volume: number) {
     const c = this.conns.get(peerId);
     if (c) c.audio.volume = Math.max(0, Math.min(1, volume));
@@ -276,7 +276,7 @@ export class Voice {
         c.audioStream = stream;
         audio.srcObject = stream;
         void audio.play().catch(() => {
-          // Autoplay blocked until the user interacts; retry on the next click.
+          // Tự động phát bị chặn cho đến khi người dùng tương tác; thử lại ở lần nhấp chuột tiếp theo.
           window.addEventListener('pointerdown', () => void audio.play().catch(() => {}), { once: true });
         });
         this.ensureAudioCtx();
@@ -287,7 +287,7 @@ export class Voice {
             c.analyser.fftSize = 1024;
             src.connect(c.analyser);
           } catch {
-            // analyser is optional
+            // bộ phân tích âm thanh là tùy chọn
           }
         }
       } else {
@@ -298,7 +298,7 @@ export class Voice {
       this.listeners.forEach((fn) => fn());
     };
 
-    // Share whatever we're already sending.
+    // Chia sẻ bất cứ luồng nào chúng ta đang gửi sẵn.
     if (this.mic) c.micSender = pc.addTrack(this.mic.getAudioTracks()[0], this.mic);
     if (this.screen) c.screenSender = pc.addTrack(this.screen.getVideoTracks()[0], this.screen);
     return c;

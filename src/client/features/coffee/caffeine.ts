@@ -1,29 +1,29 @@
 /**
- * Coffee from the kitchen machine: a minute of quicker walking and higher jumps. Keep drinking
- * before the last cup wears off and you get the jitters for a few seconds.
- * Times are seconds, on whichever clock the caller passes in as `now`.
+ * Cà phê từ máy pha trong bếp: đi nhanh hơn và nhảy cao hơn trong một phút. Tiếp tục uống
+ * trước khi cốc trước hết tác dụng sẽ khiến bạn bị run trong vài giây.
+ * Thời gian tính bằng giây, theo đồng hồ mà bên gọi truyền vào qua `now`.
  */
 
-/** How long one cup keeps you going. */
+/** Thời gian tác dụng của một cốc. */
 export const BUZZ_SECONDS = 60;
-/** Walking and running speed while buzzed, as a multiple of normal. */
+/** Tốc độ đi và chạy khi cà phê còn tác dụng, tính theo hệ số so với bình thường. */
 const SPEED = 1.4;
-/** Jump speed while buzzed: about 45% higher jumps. */
+/** Tốc độ nhảy khi cà phê còn tác dụng: nhảy cao hơn khoảng 45%. */
 const JUMP = 1.2;
-/** The boost eases off over the last few seconds instead of stopping dead. */
+/** Hiệu ứng tăng sức giảm dần trong vài giây cuối thay vì dừng đột ngột. */
 const FADE_SECONDS = 4;
-/** The cup in a row that brings on the jitters. */
+/** Số cốc uống liên tiếp gây run. */
 const JITTERY_CUP = 3;
 const JITTER_SECONDS = 4;
 
 export class Caffeine {
-  /** When the current buzz wears off. */
+  /** Thời điểm tác dụng cà phê hiện tại kết thúc. */
   private until = 0;
   private jitterUntil = 0;
-  /** Cups in a row, each drunk before the one before it wore off. */
+  /** Số cốc uống liên tiếp, mỗi cốc được uống trước khi cốc trước hết tác dụng. */
   cups = 0;
 
-  /** Drinks a cup, which tops the buzz back up to a full minute. Returns whether it brought on the jitters. */
+  /** Uống một cốc, kéo dài tác dụng cà phê trở lại trọn một phút. Trả về liệu có gây run hay không. */
   drink(now: number): boolean {
     this.cups = this.buzzed(now) ? this.cups + 1 : 1;
     this.until = now + BUZZ_SECONDS;
@@ -36,22 +36,22 @@ export class Caffeine {
     return now < this.until;
   }
 
-  /** Seconds of buzz left. */
+  /** Số giây tác dụng cà phê còn lại. */
   left(now: number): number {
     return Math.max(0, this.until - now);
   }
 
-  /** Walking and running speed, as a multiple of normal. */
+  /** Tốc độ đi và chạy, tính theo hệ số so với bình thường. */
   speed(now: number): number {
     return 1 + (SPEED - 1) * this.strength(now);
   }
 
-  /** Jump speed, as a multiple of normal. */
+  /** Tốc độ nhảy, tính theo hệ số so với bình thường. */
   jump(now: number): number {
     return 1 + (JUMP - 1) * this.strength(now);
   }
 
-  /** 0 (steady) to 1 (the jitters), settling down over the last second. */
+  /** Từ 0 (ổn định) đến 1 (run), giảm dần trong giây cuối. */
   jitter(now: number): number {
     return Math.min(1, Math.max(0, this.jitterUntil - now));
   }

@@ -5,12 +5,12 @@ import { tilingCanvasTexture } from '../texture';
 import { mergeByColor, mesh, toon } from '../toon';
 import { G, box, flat, flatMesh, type ScenicKit } from './kit';
 
-/** The farm on the way out of town: its fields, the hay, the cows in their pasture, the barn and the silo, and the windmill. Returns the windmill's sails, to turn. */
+/** Nông trại trên đường ra khỏi thị trấn: đồng ruộng, cỏ khô, bò trên đồng cỏ, nhà kho, tháp chứa ngũ cốc và cối xay gió. Trả về cánh cối xay để quay. */
 export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
   const { root, rand, parts, colliders, night, cullable, around, trunk, taken, silo, mill } = kit;
   {
     const f = parts.farm;
-    // Fields of crops in rows, and a fence round the pasture.
+    // Ruộng trồng cây theo hàng và hàng rào bao quanh đồng cỏ.
     const rows = (a: string, b: string) =>
       tilingCanvasTexture(64, 64, (g) => {
         g.fillStyle = a;
@@ -31,7 +31,7 @@ export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
       cullable(m, b.minX, b.maxX, b.minZ, b.maxZ);
       taken.push({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, r: Math.hypot(w, d) / 2 });
     });
-    // Hay bales rolled up in the wheat.
+    // Các cuộn cỏ khô giữa ruộng lúa mì.
     const hay = toon('#e9c46a');
     const wheat = FARM.fields[0];
     for (let k = 0; k < 14; k++) {
@@ -60,7 +60,7 @@ export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
     fence(P.maxX, P.maxZ, P.minX, P.maxZ);
     fence(P.minX, P.maxZ, P.minX, P.minZ + 5);
     taken.push({ x: (P.minX + P.maxX) / 2, z: (P.minZ + P.maxZ) / 2, r: 22 });
-    // Cows, grazing.
+    // Những con bò đang gặm cỏ.
     const white = toon('#f8f9fa');
     const black = toon('#22223b');
     const pink = toon('#ffb4a2');
@@ -90,7 +90,7 @@ export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
       f.add(cow);
       colliders.push({ minX: x - 1, maxX: x + 1, minZ: z - 1, maxZ: z + 1, bottom: G, top: G + 1.6 });
     }
-    // The barn: red, a gable roof, white trim and a big X-braced door facing the road.
+    // Nhà kho: màu đỏ, mái chữ A, viền trắng và cửa lớn có giằng chữ X hướng ra đường.
     const barn = new THREE.Group();
     barn.add(mesh(box(10, 5.5, 14), toon('#b23a48'), 0, 2.75, 0));
     const gable = new THREE.Shape();
@@ -124,7 +124,7 @@ export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
     night.halos.push({ at: lampAt, size: 1.4, color: '#ffd89a', ground: true });
     colliders.push({ minX: FARM.barn.x - 7, maxX: FARM.barn.x + 7, minZ: FARM.barn.z - 7, maxZ: FARM.barn.z + 7, bottom: G, top: G + 9 });
     taken.push({ x: FARM.barn.x, z: FARM.barn.z, r: 11 });
-    // The silo beside it.
+    // Tháp chứa ngũ cốc bên cạnh.
     const S = FARM.silo;
     silo.add(mesh(new THREE.CylinderGeometry(3, 3, 13, 16), toon('#cfd2d6'), S.x, G + 6.5, S.z));
     for (const y of [3, 6.5, 10]) silo.add(mesh(new THREE.CylinderGeometry(3.05, 3.05, 0.25, 16), toon('#8d99ae'), S.x, G + y, S.z, false));
@@ -132,7 +132,7 @@ export function buildFarm(kit: ScenicKit): { sails: THREE.Group } {
     colliders.push({ minX: S.x - 3, maxX: S.x + 3, minZ: S.z - 3, maxZ: S.z + 3, bottom: G, top: G + 16 });
     taken.push({ x: S.x, z: S.z, r: 6 });
   }
-  // The windmill, north of the street, its sails turning (see update).
+  // Cối xay gió phía bắc đường phố, với các cánh đang quay (xem update).
   let sails = new THREE.Group();
   {
     const W = FARM.windmill;

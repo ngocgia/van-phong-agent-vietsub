@@ -1,4 +1,4 @@
-// The balcony and the roof: the golf tee, the dart board and the axe lane, the gong and the DJ's air horn.
+// Ban công và sân thượng: điểm phát bóng golf, bảng phi tiêu và làn ném rìu, cồng và còi hơi của DJ.
 import type { RooftopClientMsg } from '../../../shared/protocol.js';
 import { ROOF } from '../../../shared/rooftop.js';
 import { tossOk, type BarGame } from '../../../shared/bargames.js';
@@ -6,7 +6,7 @@ import { throttle } from '../../office/client.js';
 import { num } from '../../office/input.js';
 import type { HandlerMap } from './types.js';
 
-/** The quickest anyone throws one dart after another, or one axe (ms): a page's own wait is longer. */
+/** Khoảng thời gian tối thiểu giữa hai lần phóng phi tiêu hoặc ném rìu (ms): thời gian chờ trên trang còn dài hơn. */
 const TOSS_EVERY: Record<BarGame, number> = { darts: 250, axe: 700 };
 
 export const rooftopHandlers = {
@@ -16,7 +16,7 @@ export const rooftopHandlers = {
     ctx.toNeighbors(c, { t: 'golf', id: c.id, yaw, loft, power });
   },
   toss(ctx, c, msg) {
-    // Only at the line they stepped up to, and no quicker than anyone throws.
+    // Chỉ cho ném tại vạch đã bước tới, và không nhanh hơn tốc độ ném thực tế.
     const toss: { game: unknown; u: unknown; v: unknown; n: unknown } = { game: msg.game, u: msg.u, v: msg.v, n: msg.n };
     if (!tossOk(toss) || c.peer.throwing !== toss.game || !throttle(c, 'toss', TOSS_EVERY[toss.game])) return;
     ctx.toNeighbors(c, { t: 'toss', id: c.id, game: toss.game, u: toss.u, v: toss.v, n: toss.n, stick: msg.stick === true });

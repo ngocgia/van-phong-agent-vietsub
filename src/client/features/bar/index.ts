@@ -1,6 +1,6 @@
 /**
- * The rooftop bar: drinks from the bartender, how they go to your head (a glass in hand, hiccups, the
- * world swaying and the frame drawn through the drunk vision), and the DJ's air horn.
+ * Quầy bar sân thượng: đồ uống từ người pha chế, tác dụng khi ngấm (ly trong tay, tiếng nấc,
+ * thế giới chao đảo và khung hình qua hiệu ứng say), cùng còi hơi của DJ.
  */
 import { DRINK_BY_ID, type Drink, type DrinkId } from '../../../shared/rooftop';
 import { Booze, type Stage as Feeling } from './booze';
@@ -13,7 +13,7 @@ import { toast } from '../../ui/dom';
 import { DrunkVision } from './drunk';
 import type { Rooftop } from '../rooftop/world';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     bar: true;
@@ -22,18 +22,18 @@ declare module '../../world/types' {
 }
 
 export interface BarDeps {
-  /** The roof, once it's built (see features/rooftop). */
+  /** Sân thượng sau khi được dựng (xem features/rooftop). */
   roof(): Rooftop | null;
-  /** How far into the DJ's set it is (see features/rooftop). */
+  /** Thời gian đã phát trong buổi nhạc DJ (xem features/rooftop). */
   djAt(): number;
-  /** Plays the reach on your hands and your character, and shows it to everyone else. */
+  /** Phát hoạt ảnh vươn tay cho tay và nhân vật của bạn, đồng thời hiển thị cho mọi người. */
   reach(): void;
 }
 
 export function installBar(ctx: Ctx, deps: BarDeps) {
-  /** Drinks from the bar, and how they make the world look (see booze.ts, drunk.ts). */
+  /** Đồ uống từ quầy bar và tác động lên cảnh vật (xem booze.ts, drunk.ts). */
   const booze = new Booze();
-  /** What they do to you (see player/effects.ts): how drunk you are, as drinking has it each frame. */
+  /** Tác động lên bạn (xem player/effects.ts): độ say do drinking cập nhật mỗi khung hình. */
   const tipsy = ctx.player.effects.add();
   const drunkVision = new DrunkVision(ctx.renderer);
   let warmDrunkVisionQueued = false;
@@ -47,27 +47,27 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
     if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 700 });
     else setTimeout(warm, 0);
   };
-  // The first drunk frame should not also pay for a render target allocation and shader compile.
+  // Khung hình say đầu tiên không nên phải tốn thêm chi phí cấp phát đích kết xuất và biên dịch bộ đổ bóng.
   requestAnimationFrame(() => queueDrunkVisionWarmup());
 
-  /** What the bartender says as they slide it over. */
+  /** Lời người pha chế nói khi đẩy ly sang. */
   const CHEERS: Record<string, string> = {
-    beer: 'Cheers! 🍻',
+    beer: 'Cạn ly! 🍻',
     wine: 'Salud!',
-    martini: 'Shaken, not stirred',
+    martini: 'Lắc, không khuấy',
     maitai: 'Aloha!',
-    shot: 'Salt, shot, lime… whoa',
-    mojito: 'Fresh and minty',
-    water: 'Good call. Stay hydrated',
+    shot: 'Muối, rượu, chanh… ôi chao',
+    mojito: 'Tươi mát vị bạc hà',
+    water: 'Chọn hay đấy. Nhớ uống đủ nước',
   };
 
-  /** E at the bar: the menu. */
+  /** Nhấn E tại quầy bar: mở thực đơn. */
   function showBar() {
     queueDrunkVisionWarmup();
     openBar({ cutOff: booze.cutOff(performance.now() / 1000), order: orderDrink });
   }
 
-  /** The bartender comes over and pours it (a water, if you've had enough), and slides it across to you. */
+  /** Người pha chế đến rót đồ uống (nước nếu bạn đã uống đủ), rồi đẩy ly về phía bạn. */
   function orderDrink(d: Drink) {
     const r = deps.roof();
     if (!r || !ctx.upTop()) return;
@@ -76,24 +76,24 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
     r.serve(ctx.player.pos.z);
     ctx.sound.pour(r.pourAt);
     queueDrunkVisionWarmup();
-    if (cut) toast("🙅 The bartender slides you a water instead: you've had enough", 'warn');
+    if (cut) toast("🙅 Người pha chế đưa bạn nước thay thế: bạn đã uống đủ rồi", 'warn');
     setTimeout(() => {
       if (!ctx.upTop()) return;
       drunkVision.prepare();
       booze.drink(drink, performance.now() / 1000);
       deps.reach();
       if (ctx.player.view === 'first') ctx.hands.sip();
-      if (!cut) toast(`${drink.emoji} ${drink.name}. ${CHEERS[drink.id] ?? 'Enjoy!'}`);
+      if (!cut) toast(`${drink.emoji} ${drink.name}. ${CHEERS[drink.id] ?? 'Mời bạn thưởng thức!'}`);
     }, 1500);
   }
 
   ctx.messages.on('horn', (msg) => {
     if (!ctx.upTop()) return;
     ctx.sound.horn();
-    if (msg.by !== store.profile.name) toast(`📯 ${msg.by} blew the air horn!`);
+    if (msg.by !== store.profile.name) toast(`📯 ${msg.by} đã bấm còi hơi!`);
   });
   let lastHorn = 0;
-  /** E at the DJ booth: the air horn, for everyone on the roof. */
+  /** Nhấn E tại bàn DJ: bấm còi hơi cho mọi người trên sân thượng nghe. */
   function blowHorn() {
     const now = performance.now();
     if (now - lastHorn < 1500) return;
@@ -105,7 +105,7 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
     reach: 3.5,
     hint: () => {
       const cut = booze.cutOff(performance.now() / 1000);
-      return { k: String(cut), parts: [hintTitle('🍸 Sky Bar'), aside(cut ? "you've had enough" : 'drinks on the house'), key('E', cut ? 'Ask for water' : 'Order a drink')] };
+      return { k: String(cut), parts: [hintTitle('🍸 Bar sân thượng'), aside(cut ? "bạn đã uống đủ rồi" : 'đồ uống miễn phí'), key('E', cut ? 'Xin nước' : 'Gọi đồ uống')] };
     },
     use: onE(() => showBar()),
   });
@@ -114,20 +114,20 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
     hint: () => {
       const f = djFrame(deps.djAt());
       const what = f.part === 'drop' ? '🔥 the drop' : f.part === 'build' ? 'building up…' : f.part === 'breakdown' ? 'the breakdown' : 'mixing in the next track';
-      return { k: what, parts: [hintTitle('🎧 DJ Merge Conflict'), aside(`drum & bass · ${what}`), key('E', '📯 Air horn!')] };
+      return { k: what, parts: [hintTitle('🎧 DJ Merge Conflict'), aside(`drum & bass · ${what}`), key('E', '📯 Còi hơi!')] };
     },
     use: onE(() => blowHorn()),
   });
 
-  /** How it's going to your head, the last time it changed, and when the next hiccup comes. */
+  /** Mức độ ngấm rượu, lần thay đổi gần nhất và thời điểm nấc tiếp theo. */
   let feeling: Feeling = 0;
   let nextHiccup = 0;
   let nextSip = 0;
-  /** The drink in your hand everyone else was last told about. */
+  /** Đồ uống trong tay bạn được thông báo cho mọi người gần nhất. */
   let shownDrink: DrinkId | null = null;
-  const FEELINGS = ['😌 You feel sober again', '🥴 You’re feeling a little tipsy', '🌀 Whoa… is the city spinning?', '🤪 You’re wasted. Maybe have some water'];
+  const FEELINGS = ['😌 Bạn thấy tỉnh táo trở lại', '🥴 Bạn thấy hơi ngà ngà', '🌀 Ôi chao… thành phố đang quay à?', '🤪 Bạn say bí tỉ rồi. Uống chút nước nhé'];
 
-  /** Every frame: how drunk you are, the glass in your hand, hiccups and the odd sip. */
+  /** Mỗi khung hình: độ say, ly trong tay, tiếng nấc và thỉnh thoảng nhấp một ngụm. */
   function drinking(now: number) {
     const secs = now / 1000;
     const amount = booze.amount(secs);
@@ -160,18 +160,18 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
     }
     return amount;
   }
-  /** How drunk you are this frame (see drinking), for the drunk vision the frame's drawn through. */
+  /** Độ say ở khung hình này (xem drinking), dùng cho hiệu ứng say khi vẽ khung hình. */
   let drunkNow = 0;
   ctx.ticks.add('pre', ({ now }) => {
-    // Drinks from the rooftop bar: a glass in hand, and the world swaying.
+    // Đồ uống từ quầy bar sân thượng: ly trong tay và thế giới chao đảo.
     drunkNow = drinking(now);
   });
 
-  /** Last frame went through the drunk vision. */
+  /** Khung hình trước đã qua hiệu ứng say. */
   let drunkVisionOn = false;
   ctx.view.add({
     filter: {
-      // A few drinks in, the frame goes to the screen through the drunk vision (see drunk.ts).
+      // Sau vài ly, khung hình lên màn hình qua hiệu ứng say (xem drunk.ts).
       begin: () => {
         const blurry = drunkNow > 0.01;
         if (blurry) drunkVision.begin();
@@ -186,7 +186,7 @@ export function installBar(ctx: Ctx, deps: BarDeps) {
   return {
     booze,
     showBar,
-    /** The drink in your hand, as everyone else was last told (see drinking). */
+    /** Đồ uống trong tay bạn theo thông báo gần nhất cho mọi người (xem drinking). */
     shownDrink: () => shownDrink,
   };
 }

@@ -6,7 +6,7 @@ const FONT = 'Nunito, ui-rounded, system-ui, sans-serif';
 const INK = '#1b1d2e';
 const MUTED = '#9aa0b8';
 
-/** Green while there's room, amber when it's getting full, red from where hiring gets a warning. */
+/** Màu xanh khi còn chỗ, màu vàng cam khi sắp đầy, màu đỏ từ ngưỡng tuyển thêm có cảnh báo. */
 export function loadColor(pct: number): string {
   return pct >= 90 ? '#ef476f' : pct >= 70 ? '#ffd166' : '#06d6a0';
 }
@@ -17,8 +17,8 @@ export function fmtGb(bytes: number): string {
 }
 
 /**
- * The machine monitor on the west wall: how busy the CPU and memory are, with the last few minutes
- * of each, and how many workers the office runs of the most it takes.
+ * Màn hình giám sát máy trên tường tây: mức bận của CPU và bộ nhớ, kèm lịch sử vài phút gần nhất
+ * của từng chỉ số, và số nhân viên văn phòng đang chạy trên giới hạn tối đa.
  */
 export class MachineTexture {
   readonly texture: THREE.CanvasTexture;
@@ -27,7 +27,7 @@ export class MachineTexture {
   private drawn = '';
 
   constructor() {
-    // The screen's own shape (MACHINE_MONITOR is 2.3 × 1.3 m).
+    // Tỷ lệ riêng của màn hình (MACHINE_MONITOR kích thước 2.3 × 1.3 m).
     this.canvas.width = 920;
     this.canvas.height = 520;
     this.ctx = this.canvas.getContext('2d')!;
@@ -47,13 +47,13 @@ export class MachineTexture {
     g.fillRect(0, 0, W, H);
     g.textBaseline = 'alphabetic';
 
-    // Header: what this is, and whether there's room for another worker.
+    // Tiêu đề: đây là gì, và liệu còn chỗ cho nhân viên mới không.
     g.textAlign = 'left';
     g.fillStyle = '#ffffff';
     g.font = `900 40px ${FONT}`;
-    g.fillText('🖥️ This machine', 30, 62);
+    g.fillText('🖥️ Máy này', 30, 62);
     const full = officeFull(s);
-    const status = !s.memTotal ? ['…', MUTED] : s.pressure ? ['⚠️ Under pressure', '#ef476f'] : full ? ['🚫 Office full', '#ffd166'] : ['✅ Room to hire', '#06d6a0'];
+    const status = !s.memTotal ? ['…', MUTED] : s.pressure ? ['⚠️ Đang quá tải', '#ef476f'] : full ? ['🚫 Văn phòng đầy', '#ffd166'] : ['✅ Còn chỗ tuyển', '#06d6a0'];
     g.font = `800 30px ${FONT}`;
     const tw = g.measureText(status[0]).width;
     g.fillStyle = status[1];
@@ -64,15 +64,15 @@ export class MachineTexture {
     g.fillText(status[0], W - 30 - (tw + 32) / 2, 60);
 
     const memPct = s.memTotal ? Math.round((s.memUsed / s.memTotal) * 100) : 0;
-    this.panel(30, 100, 415, 'CPU', s.cpu, s.cores ? `${s.cores} core${s.cores === 1 ? '' : 's'}` : '', s.history.map(([c]) => c));
-    this.panel(475, 100, 415, 'Memory', memPct, s.memTotal ? `${fmtGb(s.memUsed)} of ${fmtGb(s.memTotal)}` : '', s.history.map(([, m]) => m));
+    this.panel(30, 100, 415, 'CPU', s.cpu, s.cores ? `${s.cores} nhân` : '', s.history.map(([c]) => c));
+    this.panel(475, 100, 415, 'Bộ nhớ', memPct, s.memTotal ? `${fmtGb(s.memUsed)} / ${fmtGb(s.memTotal)}` : '', s.history.map(([, m]) => m));
 
-    // Footer: the workers, one pip each, against the limit.
+    // Chân trang: các nhân viên, mỗi ô một người, so với giới hạn.
     const y = 440;
     g.textAlign = 'left';
     g.font = `800 32px ${FONT}`;
     g.fillStyle = '#ffffff';
-    const label = s.limit === undefined ? `👷 ${s.workers} worker${s.workers === 1 ? '' : 's'} · no limit` : `👷 ${s.workers} of ${s.limit} workers`;
+    const label = s.limit === undefined ? `👷 ${s.workers} nhân viên · không giới hạn` : `👷 ${s.workers} / ${s.limit} nhân viên`;
     g.fillText(label, 30, y + 12);
     if (s.limit !== undefined) {
       const x0 = 30 + g.measureText(label).width + 28;
@@ -87,7 +87,7 @@ export class MachineTexture {
     this.texture.needsUpdate = true;
   }
 
-  /** One gauge: its name, the percent now, a line under it, and the last few minutes as a filled graph. */
+  /** Một đồng hồ đo: tên chỉ số, phần trăm hiện tại, dòng phụ bên dưới và biểu đồ miền vài phút gần nhất. */
   private panel(x: number, y: number, w: number, name: string, pct: number, sub: string, history: number[]) {
     const g = this.ctx;
     const color = loadColor(pct);
@@ -104,12 +104,12 @@ export class MachineTexture {
     g.fillStyle = MUTED;
     g.font = `700 24px ${FONT}`;
     g.fillText(sub, x + 20, y + 160);
-    // The graph: 0-100%, the newest reading on the right.
+    // Biểu đồ: 0-100%, giá trị mới nhất ở bên phải.
     const gx = x + 20;
     const gy = y + 180;
     const gw = w - 40;
     const gh = 100;
-    // The 90% line: past it, hiring comes with a warning.
+    // Đường 90%: vượt ngưỡng này, việc tuyển thêm sẽ kèm cảnh báo.
     g.strokeStyle = '#3a3d55';
     g.lineWidth = 2;
     g.beginPath();

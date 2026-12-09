@@ -1,12 +1,12 @@
 /**
- * The office TV: the screen someone on the floor is sharing, or its idle card while nobody is. What's
- * shared, and watching it full screen, is features/voice's.
+ * TV văn phòng: hiển thị màn hình ai đó trên tầng đang chia sẻ, hoặc thẻ chờ khi không có ai chia sẻ. Nội dung
+ * được chia sẻ và việc xem toàn màn hình do features/voice phụ trách.
  */
 import * as THREE from 'three';
 import type { Ctx } from '../../core/context';
 import { hintTitle, key, onE } from '../../core/hint';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     tv: true;
@@ -14,14 +14,14 @@ declare module '../../world/types' {
 }
 
 export interface TvDeps {
-  /** The screens shared on this floor, by who's sharing them (see features/voice). */
+  /** Các màn hình được chia sẻ trên tầng này, theo người chia sẻ (xem features/voice). */
   shares(): [string, MediaStream][];
-  /** Watches what's on the TV full screen, or shares your screen when nobody's sharing (see features/voice). */
+  /** Xem nội dung trên TV ở chế độ toàn màn hình, hoặc chia sẻ màn hình của bạn khi chưa có ai chia sẻ (xem features/voice). */
   watch(): void;
 }
 
 export function installTv(ctx: Ctx, deps: TvDeps) {
-  // TV
+  // Ti vi
   const tvVideo = document.createElement('video');
   tvVideo.muted = true;
   tvVideo.playsInline = true;
@@ -41,9 +41,9 @@ export function installTv(ctx: Ctx, deps: TvDeps) {
     g.fillStyle = '#fff';
     g.textAlign = 'center';
     g.font = '900 88px Nunito, ui-rounded, system-ui, sans-serif';
-    g.fillText('📺 Office TV', 640, 330);
+    g.fillText('📺 TV văn phòng', 640, 330);
     g.font = '700 44px Nunito, ui-rounded, system-ui, sans-serif';
-    g.fillText('Click “Share screen” to put something up here', 640, 420);
+    g.fillText('Nhấp “Chia sẻ màn hình” để hiển thị nội dung ở đây', 640, 420);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
@@ -56,13 +56,13 @@ export function installTv(ctx: Ctx, deps: TvDeps) {
     reach: 10,
     hint: () => {
       const any = deps.shares().length > 0;
-      return { k: String(any), parts: [hintTitle('📺 Office TV'), key('E', any ? 'Watch full screen' : 'Share your screen')] };
+      return { k: String(any), parts: [hintTitle('📺 TV văn phòng'), key('E', any ? 'Xem toàn màn hình' : 'Chia sẻ màn hình của bạn')] };
     },
     use: onE(() => deps.watch()),
   });
 
   let tvStream: MediaStream | null = null;
-  /** Puts `stream` up on the TV, or the idle card when there's none. */
+  /** Hiển thị `stream` trên TV, hoặc thẻ chờ khi không có luồng nào. */
   function show(stream: MediaStream | null) {
     if (stream !== tvStream) {
       tvStream = stream;

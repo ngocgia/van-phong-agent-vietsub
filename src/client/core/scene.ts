@@ -1,6 +1,6 @@
 /**
- * What the office is drawn on and with: the renderer on its canvas, the scene and its lights, the
- * camera, the office building, the sky and the holiday decorations.
+ * Những gì văn phòng được vẽ lên và vẽ bằng: renderer trên canvas của nó, scene và các nguồn sáng,
+ * camera, tòa nhà văn phòng, bầu trời và đồ trang trí ngày lễ.
  */
 import * as THREE from 'three';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
@@ -12,26 +12,26 @@ import { HAZE_MAX, Sky } from '../world/sky';
 import type { Ctx } from './context';
 import { noOutline } from './outline';
 
-/** How far the camera sees in the office: as far as the haze ever is, from the top floor. */
+/** Camera nhìn xa bao nhiêu trong văn phòng: xa bằng khoảng cách sương mù tối đa, từ tầng cao nhất. */
 export const FAR = HAZE_MAX + 20;
-/** How wide the camera sees (degrees), unless what you're doing has it otherwise (see ctx.view). */
+/** Camera nhìn rộng bao nhiêu (độ), trừ khi việc bạn đang làm quy định khác (xem ctx.view). */
 export const FOV = 55;
 
-/** The renderer, the scene with its lights and camera, and what's always in it (see createScene). */
+/** Renderer, scene cùng ánh sáng và camera của nó, và những gì luôn có trong đó (xem createScene). */
 export interface Stage {
   readonly canvas: HTMLCanvasElement;
   readonly renderer: THREE.WebGLRenderer;
-  /** Draws the scene with the toon outline (see drawFrame in core/loop.ts). */
+  /** Vẽ scene với viền hoạt hình toon (xem drawFrame trong core/loop.ts). */
   readonly effect: OutlineEffect;
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly hemi: THREE.HemisphereLight;
   readonly ambient: THREE.AmbientLight;
-  /** The sun by day and the moon by night; the sky moves it (world/sky.ts). */
+  /** Mặt trời ban ngày và mặt trăng ban đêm; bầu trời di chuyển nó (world/sky.ts). */
   readonly sun: THREE.DirectionalLight;
   readonly office: Office;
   readonly sky: Sky;
-  /** Halloween or Christmas decorations, up while the building's dressed up for one (see dressUp in features/workers/views.ts). */
+  /** Đồ trang trí Halloween hoặc Giáng sinh, hiện ra khi tòa nhà được trang hoàng cho dịp lễ (xem dressUp trong features/workers/views.ts). */
   readonly holiday: Holiday;
 }
 
@@ -44,13 +44,13 @@ export function makeRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer | n
   }
 }
 
-/** No WebGL here (switched off, or no graphics for it): on to the 2D view, which does without. */
+/** Không có WebGL ở đây (bị tắt, hoặc không có đồ họa hỗ trợ): chuyển sang giao diện 2D, không cần WebGL. */
 export function noWebGL(): Promise<never> {
   location.replace('/lite?why=webgl');
   return new Promise(() => {});
 }
 
-/** Sets up the renderer on `canvas`, and builds the scene: its lights, the camera, the office, the sky. */
+/** Thiết lập renderer trên `canvas` và dựng scene: ánh sáng, camera, văn phòng, bầu trời. */
 export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer): Stage {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -59,7 +59,7 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
   const effect = new OutlineEffect(renderer, { defaultThickness: 0.0032, defaultColor: [0.17, 0.18, 0.26] });
 
   const scene = new THREE.Scene();
-  // The sky's color and the fog change with the time of day and the weather (world/sky.ts).
+  // Màu bầu trời và sương mù thay đổi theo thời gian trong ngày và thời tiết (world/sky.ts).
   scene.background = new THREE.Color('#bfe3ff');
   scene.fog = new THREE.Fog('#bfe3ff', 40, 90);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, FAR);
@@ -67,12 +67,12 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
   const hemi = new THREE.HemisphereLight('#fff5e6', '#c9a27a', 1.5);
   const ambient = new THREE.AmbientLight('#ffffff', 0.5);
   scene.add(hemi, ambient);
-  // The sun by day and the moon by night; the sky moves it (world/sky.ts).
+  // Mặt trời ban ngày và mặt trăng ban đêm; bầu trời di chuyển nó (world/sky.ts).
   const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
   sun.position.set(-8, 18, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  // Wide enough for the office, the garage under it and the balcony and lot out front, from wherever the sun is.
+  // Đủ rộng cho văn phòng, nhà xe bên dưới, ban công và bãi đỗ phía trước, bất kể mặt trời ở đâu.
   Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 30, bottom: -30, near: 1, far: 100 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.03;
@@ -81,7 +81,7 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
   const office = buildOffice();
   scene.add(office.group);
   const sky = new Sky(scene, { sun, hemi, ambient }, office.night, () => store.officeNow());
-  // Halloween or Christmas decorations, up while the building's dressed up for one (see dressUp).
+  // Đồ trang trí Halloween hoặc Giáng sinh, hiện ra khi tòa nhà được trang hoàng cho dịp lễ (xem dressUp).
   const holiday = new Holiday(office);
   scene.add(holiday.group);
 
@@ -90,14 +90,14 @@ export function createScene(canvas: HTMLCanvasElement, renderer: THREE.WebGLRend
   return { canvas, renderer, effect, scene, camera, hemi, ambient, sun, office, sky, holiday };
 }
 
-/** The sky follows the office's weather and time of day, and its thunder is heard. */
+/** Bầu trời theo sát thời tiết và thời gian trong ngày của văn phòng, và có thể nghe tiếng sấm. */
 export function installSky(ctx: Ctx) {
   const { sky } = ctx;
   store.on('sky', () => store.sky && sky.set(store.sky));
   sky.onThunder = (delay, loud) => ctx.sound.thunder(delay, loud);
 }
 
-/** The canvas and the camera (and your hands' own camera) fit the window, and keep fitting it. */
+/** Canvas và camera (cùng camera riêng cho đôi tay của bạn) vừa với cửa sổ và luôn tự điều chỉnh theo. */
 export function fitWindow(ctx: Ctx) {
   function resize() {
     const w = window.innerWidth;

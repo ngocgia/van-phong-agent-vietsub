@@ -148,7 +148,7 @@ export class Reviewed {
 
 // ---- Drawing a file's diff ------------------------------------------------------------------------
 
-export const STATUS_WORD: Record<DiffFile['status'], string> = { A: 'added', D: 'deleted', M: 'modified', R: 'renamed' };
+export const STATUS_WORD: Record<DiffFile['status'], string> = { A: 'đã thêm', D: 'đã xóa', M: 'đã sửa', R: 'đã đổi tên' };
 
 /** Lock files and build output: collapsed until asked for, like GitHub does. */
 export function looksGenerated(path: string): boolean {
@@ -193,11 +193,11 @@ export function repliesOf(comments: GhReviewComment[]): Map<number, GhReviewComm
 export function renderFileDiff(f: DiffFile, comments: GhReviewComment[], itemUrl: string): HTMLElement {
   const out = h('div.pd-lines');
   if (f.binary) {
-    out.append(h('div.pd-note', {}, 'Binary file — not shown.'));
+    out.append(h('div.pd-note', {}, 'Tệp nhị phân — không hiển thị.'));
     return out;
   }
   if (!f.lines.length) {
-    out.append(h('div.pd-note', {}, f.status === 'R' ? 'Renamed without changes.' : 'No changes to show (file mode or empty file).'));
+    out.append(h('div.pd-note', {}, f.status === 'R' ? 'Đã đổi tên nhưng không có thay đổi.' : 'Không có thay đổi để hiển thị (chế độ tệp hoặc tệp trống).'));
     return out;
   }
   const threads = threadsByLine(comments, f.path);

@@ -2,38 +2,38 @@ import * as THREE from 'three';
 import { LADDER, POLE, STOREY, WALL_HEIGHT, type PoleSpot } from '../../../shared/layout';
 import type { PlayerController } from '../../player';
 
-// Getting between the floors without the elevator: up and down the ladder by the west wall, and down
-// a fire pole. Either one takes hold of you (PlayerController.rig) until you're off it again.
+// Di chuyển giữa các tầng mà không dùng thang máy: leo lên xuống thang cạnh tường phía tây, và trượt xuống
+// cột cứu hỏa. Cả hai đều giữ quyền điều khiển bạn (PlayerController.rig) cho tới khi bạn rời khỏi chúng.
 
-/** Up the floor above (+1) or down to the one below (-1). */
+/** Lên tầng phía trên (+1) hoặc xuống tầng phía dưới (-1). */
 export type Way = 1 | -1;
-/** What you're holding on to. */
+/** Thứ bạn đang bám vào. */
 export type Grip = 'ladder' | 'pole';
 
-/** How fast you go up and down the ladder, in meters a second. */
+/** Tốc độ leo lên và xuống thang, tính bằng mét trên giây. */
 const CLIMB = 1.9;
-/** Up this far on the ladder your head's through the hatch: on up to the floor above. */
+/** Leo lên tới mức này đầu bạn đã chui qua cửa sập: chuyển lên tầng trên. */
 const LADDER_TOP = WALL_HEIGHT - 1.15;
-/** Down this far you're through the floor (your eyes just under it): on down to the floor below. */
+/** Leo xuống tới mức này bạn đã xuyên qua sàn (tầm mắt ngay dưới sàn): chuyển xuống tầng dưới. */
 const LADDER_BOTTOM = -1.5;
-/** Where you stand once you're off the ladder: on the floor in front of its hatch. */
+/** Vị trí bạn đứng sau khi bước khỏi thang: trên sàn ngay trước cửa sập của thang. */
 const OFF_X = LADDER.hatch.maxX + 0.4;
-/** Stepping off takes this long, in seconds. */
+/** Thời gian bước khỏi thang, tính bằng giây. */
 const STEP_OFF = 0.45;
-/** Down a pole's hole this far, your eyes go under the floor: on to the floor below. */
+/** Trượt xuống lỗ cột tới mức này, tầm mắt đi xuống dưới sàn: chuyển sang tầng dưới. */
 const POLE_BOTTOM = -1.5;
-/** Sliding down: gravity, less what your hands take off it. */
+/** Trượt xuống: trọng lực trừ đi lực ghì của đôi tay. */
 const SLIDE_G = 12;
 const SLIDE_MAX = 6.5;
-/** How fast you come out of the ceiling onto the floor below: the dark in between takes some of it off. */
+/** Tốc độ khi bạn chui ra từ trần xuống tầng dưới: khoảng tối ở giữa làm giảm bớt một phần tốc độ. */
 const SLIDE_IN = 3.5;
-/** A twirl round a pole that doesn't go anywhere (on the bottom floor). */
+/** Xoay một vòng quanh cột không dẫn đi đâu cả (ở tầng dưới cùng). */
 const TWIRL = 1.15;
-/** Swinging off a pole onto a floor it goes on down through: how long, and how far out from it you end up (past the railing). */
+/** Đu người rời khỏi cột lên một tầng mà cột vẫn xuyên tiếp xuống dưới: mất bao lâu và bạn đáp cách cột bao xa (ra ngoài lan can). */
 const SWING_OFF = 0.55;
 const OFF_POLE = POLE.rail + 0.4;
 
-/** Where you arrive on the other floor: the same spot in the office, on the other side of the ceiling. */
+/** Vị trí bạn tới trên tầng kia: cùng tọa độ trong văn phòng, ở phía bên kia trần nhà. */
 export interface Arrival {
   x: number;
   y: number;
@@ -42,26 +42,26 @@ export interface Arrival {
 }
 
 export interface ClimbHooks {
-  /** The name of the floor that way, if there's one. */
+  /** Tên của tầng theo hướng đó, nếu có. */
   floorThere(way: Way): string | undefined;
-  /** Go there, arriving at `at`; `arrived` or `abort` follows. */
+  /** Đi tới tầng đó, đáp tại `at`; sau đó sẽ gọi `arrived` hoặc `abort`. */
   travel(way: Way, how: Grip, at: Arrival): void;
-  /** Something to hear: a rung under your hands, the rush of a slide, a landing (how fast), the top of the ladder. */
+  /** Âm thanh phát ra: bậc thang dưới tay, tiếng gió trượt xuống, cú đáp (kèm tốc độ), chạm đỉnh thang. */
   sound(kind: 'grab' | 'rung' | 'slide' | 'land' | 'bonk' | 'twirl', speed?: number): void;
-  /** You're off the ladder or the pole, back on your feet. */
+  /** Bạn đã rời khỏi thang hoặc cột, đứng trở lại trên mặt sàn. */
   done(how: Grip, landed: boolean): void;
 }
 
 type State =
   | {
       kind: 'ladder';
-      /** Carrying on by itself the rest of the way, after a floor change: up (1) or down (-1) to the floor. */
+      /** Tự động leo tiếp nốt quãng đường sau khi đổi tầng: lên (1) hoặc xuống (-1) tới mặt sàn. */
       auto: 0 | Way;
-      /** Waiting on the floor you're going to (the lights are down). */
+      /** Đang chờ tầng sắp tới tải xong (màn hình tối tạm). */
       waiting: boolean;
-      /** The rung your hands were on last, for its clank. */
+      /** Bậc thang gần nhất tay bạn chạm vào, để phát tiếng leng keng. */
       rung: number;
-      /** Stepping off: seconds in, from where, and which way you end up facing. */
+      /** Bước xuống thang: số giây đã trôi, điểm xuất phát, và hướng mặt cuối cùng. */
       off: { t: number; x: number; y: number; yaw: number; toYaw: number; facing: number } | null;
       bonked: boolean;
     }
@@ -69,20 +69,20 @@ type State =
       kind: 'pole';
       spot: PoleSpot;
       stage: 'hop' | 'slide' | 'wait' | 'twirl' | 'off';
-      /** Where you are round the pole (0 = +z of it) and how fast you're going down. */
+      /** Góc vị trí quanh cột (0 = phía +z của cột) và tốc độ trượt xuống. */
       angle: number;
       v: number;
       t: number;
       from: { x: number; y: number; z: number };
-      /** Come down through the ceiling onto the floor below: the next stop is the mat, or off the pole beside its hole. */
+      /** Đã xuyên qua trần xuống tầng dưới: điểm dừng tiếp theo là tấm đệm, hoặc rời khỏi cột ngay cạnh lỗ cột. */
       through: boolean;
-      /** Swinging off: where round the pole you started from. */
+      /** Đu người rời cột: góc quanh cột lúc bắt đầu. */
       offFrom?: number;
     };
 
 export class Climber {
   private state: State | null = null;
-  /** How fast you're sliding, 0–1, for the speed lines and the wider view. */
+  /** Mức độ nhanh khi trượt, từ 0–1, dùng cho các vệt tốc độ và mở rộng góc nhìn. */
   rush = 0;
 
   constructor(
@@ -98,19 +98,19 @@ export class Climber {
     return this.state?.kind ?? null;
   }
 
-  /** On the ladder, and where: how far up it you are, which way you can go, and whether you're between floors. */
+  /** Trạng thái trên thang và vị trí: độ cao hiện tại, hướng có thể đi, và liệu bạn có đang chuyển giữa các tầng không. */
   get ladder(): { y: number; waiting: boolean; auto: boolean } | null {
     const s = this.state;
     return s?.kind === 'ladder' ? { y: this.player.pos.y, waiting: s.waiting, auto: s.auto !== 0 || !!s.off } : null;
   }
 
-  /** Sliding (or twirling) down a pole. */
+  /** Đang trượt (hoặc xoay vòng) trên cột. */
   get sliding(): 'slide' | 'twirl' | null {
     const s = this.state;
     return s?.kind === 'pole' ? (s.stage === 'twirl' ? 'twirl' : 'slide') : null;
   }
 
-  /** Takes hold of the ladder, from the floor in front of it or wherever you are up it. */
+  /** Bám lấy thang, từ mặt sàn phía trước hoặc từ bất kỳ độ cao nào bạn đang ở. */
   grabLadder() {
     if (this.state) return;
     const p = this.player;
@@ -118,7 +118,7 @@ export class Climber {
     this.state = { kind: 'ladder', auto: 0, waiting: false, rung: Math.round(p.pos.y / 0.3), off: null, bonked: false };
     p.facing = -Math.PI / 2;
     if (p.view === 'first') {
-      // Face the rungs, looking up them.
+      // Quay mặt vào các bậc thang, ngước nhìn lên trên.
       p.camYaw = Math.PI / 2;
       p.lookPitch = 0.45;
     }
@@ -127,7 +127,7 @@ export class Climber {
     this.hooks.sound('grab');
   }
 
-  /** Grabs the pole and slides down it, through its hole to the floor below. */
+  /** Bám vào cột và trượt xuống, xuyên qua lỗ cột tới tầng dưới. */
   slide(spot: PoleSpot) {
     if (this.state) return;
     const p = this.player;
@@ -138,7 +138,7 @@ export class Climber {
     this.hooks.sound('grab');
   }
 
-  /** Swings once round a pole that goes nowhere from here (the bottom floor's). */
+  /** Xoay một vòng quanh cột không dẫn đi đâu từ đây (cột ở tầng dưới cùng). */
   twirl(spot: PoleSpot) {
     if (this.state) return;
     const p = this.player;
@@ -148,28 +148,28 @@ export class Climber {
     this.hooks.sound('twirl');
   }
 
-  /** E on the ladder: off it at the floor, or let go and drop from wherever you are. */
+  /** Nhấn E khi đang trên thang: bước xuống nếu ở sát sàn, hoặc buông tay thả rơi từ độ cao hiện tại. */
   letGo() {
     const s = this.state;
     if (s?.kind !== 'ladder' || s.waiting || s.auto || s.off) return;
     const p = this.player;
-    if (p.pos.y < -0.05) return; // down the hatch: nothing to land on but the next floor
+    if (p.pos.y < -0.05) return; // đã tụt xuống cửa sập: không có gì để đáp ngoài tầng tiếp theo
     if (p.pos.y < 0.4) {
       this.stepOff(s);
       return;
     }
-    // Drop off it: a little way out from the wall, and down you go.
+    // Thả rơi khỏi thang: tách ra khỏi tường một chút rồi rơi xuống.
     p.pos.x = LADDER.x + 0.3;
     this.release('ladder', false);
   }
 
-  /** Now on the floor you were going to: carry on the rest of the way. */
+  /** Đã sang tầng cần tới: tiếp tục nốt quãng đường còn lại. */
   arrived() {
     const s = this.state;
     if (!s) return;
     const p = this.player;
     if (s.kind === 'ladder' && s.waiting) {
-      // Your head was up in the hatch (or your feet down the one below): now that's this floor's.
+      // Đầu bạn vừa ở trong cửa sập phía trên (hoặc chân ở cửa sập bên dưới): giờ chuyển sang hệ tọa độ của tầng này.
       const way: Way = p.pos.y > 1 ? 1 : -1;
       p.pos.y += way > 0 ? -STOREY : STOREY;
       s.waiting = false;
@@ -183,7 +183,7 @@ export class Climber {
     }
   }
 
-  /** The other floor never came: back onto this one's floor, off whatever you were on. */
+  /** Tầng kia không tới được: quay lại mặt sàn tầng này, rời khỏi thang hoặc cột đang bám. */
   abort() {
     const s = this.state;
     if (!s) return;
@@ -205,7 +205,7 @@ export class Climber {
 
   private stepOff(s: Extract<State, { kind: 'ladder' }>) {
     const p = this.player;
-    // Back off the ladder and turn round to the room.
+    // Lùi khỏi thang và xoay người hướng ra phòng.
     const toYaw = -Math.PI / 2;
     let yaw = p.camYaw;
     yaw = toYaw + Math.atan2(Math.sin(yaw - toYaw), Math.cos(yaw - toYaw));
@@ -236,12 +236,12 @@ export class Climber {
       }
       return;
     }
-    // Onto the rungs, facing the wall.
+    // Áp sát vào các bậc thang, mặt hướng vào tường.
     p.pos.x += (LADDER.x - p.pos.x) * Math.min(1, dt * 12);
     p.pos.z += (LADDER.z - p.pos.z) * Math.min(1, dt * 12);
     p.facing = -Math.PI / 2;
     if (!s.auto && !s.waiting && p.pos.y >= 0 && p.holding('Space')) {
-      // Jump off, back from the wall.
+      // Nhảy bật ra khỏi thang, lùi cách tường.
       p.pos.x = LADDER.x + 0.3;
       this.release('ladder', false);
       p.vy = 3.5;
@@ -254,13 +254,13 @@ export class Climber {
     const up = this.hooks.floorThere(1);
     const down = this.hooks.floorThere(-1);
     let y = p.pos.y + dir * CLIMB * dt;
-    // At the floor: off, unless you're on your way down through it.
+    // Chạm mặt sàn: bước khỏi thang, trừ khi bạn đang trên đường leo xuống xuyên qua sàn.
     if (dir < 0 && y <= 0 && p.pos.y >= 0 && (s.auto === -1 || !down)) {
       p.pos.y = 0;
       this.stepOff(s);
       return;
     }
-    // Climbing up out of the hatch onto a new floor: step off onto it.
+    // Leo lên khỏi cửa sập sang tầng mới: bước ra mặt sàn.
     if (dir > 0 && s.auto === 1 && y >= 0) {
       p.pos.y = 0;
       this.stepOff(s);
@@ -319,7 +319,7 @@ export class Climber {
       return;
     }
     if (s.stage === 'hop') {
-      // A hop onto the pole: in to it, and up a little.
+      // Nhảy bám vào cột: áp sát vào cột và nhấc người lên một chút.
       const k = Math.min(1, s.t / 0.28);
       const r0 = Math.hypot(s.from.x - spot.x, s.from.z - spot.z);
       place(THREE.MathUtils.lerp(r0, POLE.grip, k));
@@ -332,12 +332,12 @@ export class Climber {
       return;
     }
     if (s.stage === 'wait') {
-      // In the dark under the floor, holding on, while the floor below comes.
+      // Đang ở khoảng tối dưới sàn, vẫn bám cột trong lúc tầng dưới đang tải.
       this.face(s.angle, dt, -0.4);
       return;
     }
     if (s.stage === 'off') {
-      // Round to the railing's gap, then out through it onto the floor with a little hop.
+      // Xoay tới khe hở của lan can, rồi nhảy nhẹ qua đó đáp xuống sàn.
       const k = Math.min(1, s.t / SWING_OFF);
       const ease = (x: number) => x * x * (3 - 2 * x);
       const turn = ease(Math.min(1, k / 0.6));
@@ -346,7 +346,7 @@ export class Climber {
       s.angle = a0 + Math.atan2(Math.sin(spot.open - a0), Math.cos(spot.open - a0)) * turn;
       place(THREE.MathUtils.lerp(POLE.grip, OFF_POLE, out));
       p.pos.y = Math.sin(Math.PI * k) * 0.25;
-      // From facing round the pole to facing out, away from it.
+      // Chuyển từ hướng nhìn vòng quanh cột sang nhìn thẳng ra ngoài, rời xa cột.
       const along = s.angle + Math.PI / 2;
       p.facing = along + Math.atan2(Math.sin(spot.open - along), Math.cos(spot.open - along)) * out;
       if (p.view === 'first') {
@@ -363,7 +363,7 @@ export class Climber {
       }
       return;
     }
-    // Down you go, faster and faster, spinning round the pole; squeeze to slow down near the bottom.
+    // Trượt thẳng xuống, ngày càng nhanh và xoay quanh cột; siết tay giảm tốc khi gần chạm đáy.
     const braking = s.through && p.pos.y < 1;
     if (braking) s.v = Math.max(2, s.v - 26 * dt);
     else s.v = Math.min(SLIDE_MAX, s.v + SLIDE_G * dt);
@@ -383,14 +383,14 @@ export class Climber {
     if (p.pos.y <= 0 && s.through) {
       p.pos.y = 0;
       if (this.hooks.floorThere(-1)) {
-        // No mat here: the pole goes on down through a hole in this floor. Off it, beside the hole.
+        // Ở đây không có đệm: cột tiếp tục xuyên qua lỗ trên tầng này. Rời khỏi cột ngay cạnh miệng lỗ.
         s.stage = 'off';
         s.t = 0;
         s.offFrom = s.angle;
         return;
       }
       const speed = s.v;
-      // Knees bend as you land.
+      // Chùng gối khi tiếp đất.
       p.stepOffset = -0.35;
       this.hooks.sound('land', speed);
       this.release('pole', true);
@@ -398,8 +398,8 @@ export class Climber {
   }
 
   /**
-   * Swinging round the pole: you face the way you're going, the pole on your left. In first person
-   * you look a little toward it (so it's in view, hands on it) and down a little.
+   * Xoay quanh cột: bạn quay mặt theo hướng di chuyển, cột nằm bên trái. Ở góc nhìn thứ nhất,
+   * bạn liếc nhẹ về phía cột (để thấy cột và tay đang bám) đồng thời hơi cúi xuống.
    */
   private face(angle: number, dt: number, pitch: number) {
     const p = this.player;
@@ -414,8 +414,8 @@ export class Climber {
 }
 
 /**
- * Whether someone at `p` is holding on to the ladder or a pole (someone else, going by where they
- * are): up off the floor, right where your hands would be.
+ * Kiểm tra xem người ở vị trí `p` có đang bám thang hay cột không (dùng cho người khác dựa theo tọa độ
+ * của họ): nhấc khỏi mặt sàn, đúng ngay vị trí tay sẽ bám.
  */
 export function gripOf(p: { x: number; y: number; z: number }, poles: readonly PoleSpot[], ground: number): Grip | null {
   if (Math.abs(p.y - ground) < 0.05) return null;

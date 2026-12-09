@@ -13,18 +13,18 @@ export interface InteractionState {
   carrying: boolean;
 }
 
-/** Whether a desk key has an action at the interaction currently in reach. */
+/** Phím thao tác tại bàn có hành động tương ứng với đối tượng hiện nằm trong tầm tương tác hay không. */
 export function interactionAvailable(it: Interactable | null, key: DeskKey, state: InteractionState): boolean {
   if (!it) return false;
 
-  // A carried issue can be handed to any desk, queued, returned/swapped, or taken into a meeting.
+  // Vấn đề đang mang có thể được giao cho bất kỳ bàn nào, đưa vào hàng đợi, trả lại/đổi, hoặc mang vào cuộc họp.
   if (key === 'E' && state.carrying && (it.kind === 'desk' || it.kind === 'queue' || it.kind === 'issues' || it.kind === 'meeting')) {
     return it.kind !== 'desk' || !!it.deskId;
   }
 
   if (it.kind === 'desk') {
     if (!it.deskId) return false;
-    // Any desk can have a sign hung over it, whoever sits there (not a bean bag or a meeting chair).
+    // Bàn nào cũng có thể treo biển phía trên, bất kể ai ngồi đó (không áp dụng cho ghế lười hoặc ghế họp).
     if (key === 'L') return canLabel(it.deskId);
     if (!state.worker && state.room) return key === 'E';
     if (key === 'B') return !state.worker;

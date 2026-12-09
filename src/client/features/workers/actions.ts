@@ -1,8 +1,8 @@
 /**
- * What you do with workers: hire one at a desk (with a task, or a shell), prompt it, wake it, send it
- * home, fix a worktree deleted outside the office, open its pull requests; ask a board agent; stand
- * at a desk; and what the hint bar says at a desk or a board agent's kiosk. Also what the boards'
- * buttons do with a worker.
+ * Các thao tác với nhân viên: tuyển tại bàn (kèm nhiệm vụ hoặc shell), gửi yêu cầu, đánh thức, cho
+ * về, sửa worktree bị xóa bên ngoài văn phòng, mở yêu cầu hợp nhất; hỏi agent ở bảng; đứng
+ * tại bàn; và nội dung thanh gợi ý tại bàn hoặc kiốt của agent ở bảng. Cả cách các nút
+ * trên bảng thao tác với nhân viên.
  */
 import { STATION_AGENT, deskSeat, type DeskDef } from '../../../shared/layout';
 import { canLabel } from '../../../shared/floorplan';
@@ -29,7 +29,7 @@ import { openRepoPulls, workerRepos } from '../../ui/repos';
 import { openTerminal } from '../../ui/terminal';
 import { hiringPaused, usageLabel, usageTitle } from '../../ui/usage';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     desk: true;
@@ -39,7 +39,7 @@ declare module '../../world/types' {
 
 export type WorkerActionsParts = Pick<Parts, 'worlds' | 'seating' | 'walking' | 'waiting' | 'meeting' | 'cards'>;
 
-/** Registers the worktree answer (worker.worktree), and defines what's done at a desk and at a board agent. */
+/** Đăng ký phản hồi worktree (worker.worktree) và định nghĩa thao tác tại bàn và với agent ở bảng. */
 export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerActionsParts) {
   const { player, net, me, settings } = ctx;
   const { plan, inOffice } = parts.worlds;
@@ -47,7 +47,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
   const openWorkerChanges = (id: string, repo?: string) => parts.waiting.openWorkerChanges(id, repo);
 
   function freeDesk(): string | null {
-    // Prefer the empty desk nearest to you; when they're all taken, the bean bag that's out.
+    // Ưu tiên bàn trống gần bạn nhất; khi hết bàn thì chọn ghế lười đã xuất hiện.
     let best: string | null = null;
     let bestD = Infinity;
     for (const d of plan().desks) {
@@ -62,24 +62,24 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     return best ?? firstFreeSeat() ?? null;
   }
 
-  /** The first seat nobody's at, in the map's order: the desks (as far as the floor's built out), then the overflow seats. */
+  /** Chỗ trống đầu tiên theo thứ tự bản đồ: các bàn (tới phần tầng đã xây), rồi các chỗ ngồi bổ sung. */
   function firstFreeSeat(): string | undefined {
     return [...plan().desks, ...plan().overflow].find((d) => seatBuilt(d.id) && !store.workerAtDesk(d.id))?.id;
   }
 
   let askedToNotify = false;
 
-  /** The office is at its worker limit: says so, and says yes (the office would refuse the hire anyway). */
+  /** Văn phòng đã chạm giới hạn nhân viên: thông báo và trả về đúng (văn phòng cũng sẽ từ chối tuyển). */
   function officeIsFull(): boolean {
     const m = store.machine;
     if (!officeFull(m)) return false;
-    toast(`🚫 The office is at its limit of ${m.limit} worker${m.limit === 1 ? '' : 's'} — send one home before hiring another`, 'warn');
+    toast(`🚫 Văn phòng đã đạt giới hạn ${m.limit} nhân viên${m.limit === 1 ? '' : ''} — cho một người về trước khi tuyển thêm`, 'warn');
     return true;
   }
 
   function hire(deskId: string, prompt?: string, worktree = false, provider?: AgentProvider, model?: string, effort?: AgentEffort, issue?: number, repos?: string[], via?: 'herald') {
     net.send({ t: 'worker.spawn', deskId, prompt, worktree, provider, model, effort, issue, repos: repos?.length ? repos : undefined, via });
-    // The moment notifications start to matter: ask once (it has to come from a key press or click).
+    // Khi thông báo bắt đầu cần thiết: hỏi một lần (phải bắt nguồn từ thao tác nhấn phím hoặc nhấp chuột).
     if (settings.notify && notifyPermission() === 'default' && !askedToNotify) {
       askedToNotify = true;
       void askNotifyPermission();
@@ -97,10 +97,10 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     if (!w) {
       if (officeIsFull()) return;
       openPrompt({
-        title: `✨ New task at ${desk.label}`,
-        subtitle: 'A fresh worker will sit down and start on this right away.',
+        title: `✨ Nhiệm vụ mới tại ${desk.label}`,
+        subtitle: 'Nhân viên mới sẽ ngồi xuống và bắt đầu việc này ngay.',
         warning: pressureNote(store.machine),
-        submitLabel: 'Hire & start',
+        submitLabel: 'Tuyển và bắt đầu',
         providerOption: true,
         worktreeOption: !!store.project?.branch,
         repoOptions: repoChoices(),
@@ -109,33 +109,33 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     } else if (w.lost) {
       fixLostWorktree(w);
     } else if (isAsleep(w.status)) {
-      toast(`${w.name} is asleep — press R to resume first`, 'warn');
+      toast(`${w.name} đang ngủ — nhấn R để tiếp tục trước`, 'warn');
     } else if (w.kind === 'shell') {
       openPrompt({
-        title: `🐚 Run in ${w.name}`,
+        title: `🐚 Chạy trong ${w.name}`,
         placeholder: 'npm run dev',
-        submitLabel: 'Run ▶',
+        submitLabel: 'Chạy ▶',
         onSubmit: (text) => net.send({ t: 'worker.prompt', workerId: w.id, prompt: text }),
       });
     } else {
       openPrompt({
-        title: `💬 Prompt ${w.name}`,
-        subtitle: w.status === 'working' ? `${w.name} is busy — your message will be queued in their input box.` : undefined,
+        title: `💬 Gửi yêu cầu cho ${w.name}`,
+        subtitle: w.status === 'working' ? `${w.name} đang bận — tin nhắn của bạn sẽ được xếp hàng trong ô nhập của họ.` : undefined,
         onSubmit: (text) => net.send({ t: 'worker.prompt', workerId: w.id, prompt: text }),
       });
     }
   }
 
-  /** Direct hire from an empty desk, with an optional first prompt and provider choice. */
+  /** Tuyển trực tiếp tại bàn trống, có thể kèm yêu cầu đầu tiên và lựa chọn nhà cung cấp. */
   function hireAtDesk(deskId: string) {
     const desk = plan().byId.get(deskId)!;
     if (officeIsFull()) return;
     openPrompt({
-      title: `✨ Hire a worker at ${desk.label}`,
-      subtitle: 'You can start with an empty prompt and send work later.',
+      title: `✨ Tuyển nhân viên tại ${desk.label}`,
+      subtitle: 'Bạn có thể để trống yêu cầu ban đầu và giao việc sau.',
       warning: pressureNote(store.machine),
-      placeholder: 'Optional first task…',
-      submitLabel: 'Hire & start',
+      placeholder: 'Nhiệm vụ đầu tiên (không bắt buộc)…',
+      submitLabel: 'Tuyển và bắt đầu',
       allowEmpty: true,
       providerOption: true,
       worktreeOption: !!store.project?.branch,
@@ -148,60 +148,60 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
   function killWorker(id: string) {
     const w = store.workers.get(id);
     if (!w) return;
-    const where = plan().byId.get(w.deskId)?.label ?? 'the desk';
-    const session = w.kind === 'shell' ? 'shared shell' : `${providerLabel(w.provider, store.project)} session`;
+    const where = plan().byId.get(w.deskId)?.label ?? 'bàn';
+    const session = w.kind === 'shell' ? 'shell dùng chung' : `phiên ${providerLabel(w.provider, store.project)}`;
     if (w.meeting) {
-      // The meeting's worktree is the whole table's: it's tidied away once they've all gone.
+      // Worktree của cuộc họp thuộc cả bàn: chỉ dọn khi mọi người đã rời đi.
       const m = store.meeting.current;
       const on = m?.id === w.meeting && m.status === 'running';
-      confirmDialog(`Send ${w.name} home?`, on ? `${w.name} is in the meeting on “${m.title}”, which stops without it.` : `${w.name} leaves the meeting room.`, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
+      confirmDialog(`Cho ${w.name} về?`, on ? `${w.name} đang họp về “${m.title}”; cuộc họp sẽ dừng nếu thiếu người này.` : `${w.name} rời phòng họp.`, 'Cho về', () => net.send({ t: 'worker.kill', workerId: id }));
       return;
     }
     if (w.worktree) {
-      // A worker with its own worktree: choose what becomes of the worktree and its branch.
+      // Nhân viên có worktree riêng: chọn cách xử lý worktree và nhánh của nó.
       sendHomeDialog({
         workerId: id,
         name: w.name,
         where,
         worktree: w.worktree,
-        repos: w.repos?.length ? [w.worktree.path.split('/').pop() ?? 'its own', ...w.repos.map((r) => r.name)] : undefined,
+        repos: w.repos?.length ? [w.worktree.path.split('/').pop() ?? 'riêng', ...w.repos.map((r) => r.name)] : undefined,
         ask: () => net.send({ t: 'worker.worktree', workerId: id }),
         onConfirm: (cleanup) => net.send({ t: 'worker.kill', workerId: id, cleanup }),
       });
       return;
     }
     const body = plan().byId.get(w.deskId)?.station
-      ? `This stops its ${session} for everyone, and it forgets what it was asked. The next prompt at the ${where} starts a fresh one.`
-      : `This stops the ${session} at ${where} for everyone and frees the desk.`;
-    confirmDialog(`Send ${w.name} home?`, body, 'Send home', () => net.send({ t: 'worker.kill', workerId: id }));
+      ? `Thao tác này dừng ${session} cho mọi người và xóa nội dung yêu cầu trước đó. Yêu cầu tiếp theo tại ${where} sẽ bắt đầu một phiên mới.`
+      : `Thao tác này dừng ${session} tại ${where} cho mọi người và giải phóng bàn.`;
+    confirmDialog(`Cho ${w.name} về?`, body, 'Cho về', () => net.send({ t: 'worker.kill', workerId: id }));
   }
 
-  /** E at a board agent: type it a request. It's hired with it when nobody is there yet. */
+  /** Nhấn E tại agent ở bảng: nhập yêu cầu. Nếu chưa có ai thì tuyển agent với yêu cầu đó. */
   function askStation(deskId: string) {
     const kind = plan().byId.get(deskId)?.station;
     if (!kind) return;
     const w = store.workerAtDesk(deskId);
     const name = STATION_AGENT[kind].name;
     const info = STATION_INFO[kind];
-    // A prompt typed into a question it's asking would answer it.
+    // Nhập yêu cầu khi agent đang đặt câu hỏi sẽ trả lời câu hỏi đó.
     if (w?.status === 'needs_input') {
-      toast(`The ${name} is waiting on an answer — here's its terminal`, 'warn');
+      toast(`${name} đang chờ câu trả lời — đây là cửa sổ dòng lệnh của agent`, 'warn');
       return openWorkerTerminal(w.id);
     }
-    // Nobody there yet: asking hires the agent.
+    // Chưa có ai: gửi yêu cầu sẽ tuyển agent.
     if (!w && officeIsFull()) return;
     const subtitle = !w
-      ? `${info.does}, in a terminal of my own: press O at the kiosk to watch.`
+      ? `${info.does}, trong cửa sổ dòng lệnh riêng: nhấn O tại kiốt để xem.`
       : isAsleep(w.status)
-        ? `The ${name} is asleep: this wakes it up, and it carries on where it left off.`
+        ? `${name} đang ngủ: thao tác này đánh thức agent và tiếp tục công việc đang dở.`
         : isBusy(w.status)
-          ? `The ${name} is busy. Your prompt waits in its input box until it's done.`
+          ? `${name} đang bận. Yêu cầu của bạn sẽ chờ trong ô nhập của agent cho tới khi xong.`
           : undefined;
     openPrompt({
-      title: `${info.icon} Ask the ${name}`,
+      title: `${info.icon} Hỏi ${name}`,
       subtitle,
-      placeholder: `e.g. ${info.example}`,
-      submitLabel: 'Send ✨',
+      placeholder: `Ví dụ: ${info.example}`,
+      submitLabel: 'Gửi ✨',
       warning: w ? undefined : pressureNote(store.machine),
       onSubmit: (text) => net.send({ t: 'station.prompt', deskId, prompt: text }),
     });
@@ -209,14 +209,14 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
 
   function resumeWorker(w: WorkerInfo) {
     if (w.lost) return fixLostWorktree(w);
-    if (!w.sessionId && w.kind !== 'shell') toast(`${w.name} has no saved Claude session — starting a fresh one`, 'warn');
+    if (!w.sessionId && w.kind !== 'shell') toast(`${w.name} không có phiên Claude đã lưu — đang bắt đầu phiên mới`, 'warn');
     net.send({ t: 'worker.resume', workerId: w.id });
   }
 
   /**
-   * Anything done with a worker whose worktree was deleted outside agent-office (see WorkerInfo.lost):
-   * it can't work there, so this says so and offers to put the folder back, everyone's at once when
-   * more are lost, or to send it home.
+   * Mọi thao tác với nhân viên có worktree bị xóa bên ngoài agent-office (xem WorkerInfo.lost):
+   * không thể làm việc ở đó, nên thông báo và đề nghị khôi phục thư mục, khôi phục tất cả nếu
+   * có nhiều worktree bị mất, hoặc cho nhân viên về.
    */
   function fixLostWorktree(w: WorkerInfo) {
     if (!w.lost || !w.worktree) return;
@@ -229,19 +229,19 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       others: others.map((o) => o.name),
       openTerminal: isAsleep(w.status) ? undefined : () => openTerminal(net, w.id, () => openWorkerChanges(w.id)),
       rebuild: (all) => {
-        toast(all ? `Rebuilding ${others.length + 1} worktrees…` : `Rebuilding ${w.name}'s worktree…`);
+        toast(all ? `Đang tạo lại ${others.length + 1} worktree…` : `Đang tạo lại worktree của ${w.name}…`);
         net.send({ t: 'worker.rebuild', workerId: w.id, all });
       },
       sendHome: () => killWorker(w.id),
     });
   }
 
-  /** Whether a worker's branch can become a PR: it has its own worktree, still there, and isn't mid-turn. */
+  /** Nhánh của nhân viên có thể tạo PR khi có worktree riêng vẫn tồn tại và không đang xử lý lượt. */
   function prReady(w: WorkerInfo) {
     return !!w.worktree && !w.lost && !isBusy(w.status);
   }
 
-  /** O at a desk: see the worker's pull request, or push its branch and open one. */
+  /** Nhấn O tại bàn: xem yêu cầu hợp nhất của nhân viên hoặc đẩy nhánh và mở yêu cầu mới. */
   function pullRequestFor(w: WorkerInfo) {
     if (w.repos?.length) return pullRequestsFor(w);
     if (w.pr) {
@@ -250,26 +250,26 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       else window.open(w.pr.url, '_blank', 'noopener');
       return;
     }
-    if (!w.worktree) return toast(`${w.name} works in the main checkout — only workers with their own worktree can open a PR`, 'warn');
+    if (!w.worktree) return toast(`${w.name} làm việc trong bản sao làm việc chính — chỉ nhân viên có worktree riêng mới có thể mở PR`, 'warn');
     if (w.lost) return fixLostWorktree(w);
     if (w.prOpening) return;
-    if (!prReady(w)) return toast(`${w.name} is still ${STATUS_LABEL[w.status]} — wait until it's done`, 'warn');
-    toast(`Pushing ${w.worktree.branch} and opening a pull request…`);
+    if (!prReady(w)) return toast(`${w.name} vẫn ${STATUS_LABEL[w.status]} — hãy chờ hoàn tất`, 'warn');
+    toast(`Đang đẩy ${w.worktree.branch} và mở yêu cầu hợp nhất…`);
     net.send({ t: 'worker.pr', workerId: w.id });
   }
 
   /**
-   * O at the desk of a worker across repositories: with no pull request yet, the office opens one in
-   * each repository it committed to (and lists them all in each one). Once it has one, O shows each
-   * repository's, with a button for the ones still missing.
+   * Nhấn O tại bàn của nhân viên làm trên nhiều kho mã: nếu chưa có yêu cầu hợp nhất, văn phòng mở một yêu cầu trong
+   * mỗi kho mã nhân viên đã tạo commit (và liệt kê tất cả trong từng yêu cầu). Khi đã có, O hiện yêu cầu của từng
+   * kho mã, kèm nút cho những kho còn thiếu.
    */
   function pullRequestsFor(w: WorkerInfo) {
     const open = () => {
       const now = store.workers.get(w.id);
       if (!now || now.prOpening) return;
       if (now.lost) return fixLostWorktree(now);
-      if (!prReady(now)) return toast(`${now.name} is still ${STATUS_LABEL[now.status]} — wait until it's done`, 'warn');
-      toast(`Pushing ${now.worktree?.branch ?? 'its branch'} in each of ${now.name}'s repositories and opening pull requests…`);
+      if (!prReady(now)) return toast(`${now.name} vẫn ${STATUS_LABEL[now.status]} — hãy chờ hoàn tất`, 'warn');
+      toast(`Đang đẩy ${now.worktree?.branch ?? 'nhánh của nhân viên'} trong từng kho mã của ${now.name} và mở yêu cầu hợp nhất…`);
       net.send({ t: 'worker.pr', workerId: now.id });
     };
     if (!workerRepos(w).some((r) => r.pr)) return open();
@@ -284,30 +284,30 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     });
   }
 
-  /** Puts you in front of a desk, looking at it: the PR board's "Go to desk". */
+  /** Đưa bạn tới trước bàn, nhìn vào bàn: nút "Tới bàn" trên bảng PR. */
   function goToDesk(deskId: string) {
     const desk = plan().byId.get(deskId);
     if (!desk) return;
     closeAllModals();
     standAt(desk);
     const w = store.workerAtDesk(deskId);
-    toast(w ? `You're at ${desk.label}, ${w.name}'s desk` : `You're at ${desk.label}`);
+    toast(w ? `Bạn đang ở ${desk.label}, bàn của ${w.name}` : `Bạn đang ở ${desk.label}`);
   }
 
-  /** Behind the worker, looking over their shoulder at the laptop (or in front of a board agent's kiosk). */
+  /** Đứng sau nhân viên, nhìn qua vai vào máy tính xách tay (hoặc trước kiốt của agent ở bảng). */
   function standAt(desk: DeskDef) {
     const { seating } = parts;
     if (player.seat) seating.standUp();
-    // The car first (the activities' own order has it last).
+    // Dừng xe trước (thứ tự riêng của các hoạt động đặt xe cuối cùng).
     ctx.activities.stop('driver', 'desk');
     ctx.activities.stopAll('desk');
     parts.walking.stopWalkingTo();
-    // In line for the throne: in front of it, where it stands.
+    // Đang xếp hàng trước ngai vàng: tới phía trước, nơi nhân viên đứng.
     const w = store.workerAtDesk(desk.id);
     const court = parts.worlds.court();
     const inLine = w && court ? court.spotOf(w.id) : -1;
     if (inLine >= 0) {
-      // At the front: up on the throne, if it's free, where E is for them.
+      // Ở đầu hàng: lên ngai vàng nếu trống, nơi phím E tương tác với họ.
       const throne = inLine === 0 && plan().throne ? seating.freePlace(plan().throne!) : null;
       if (throne) {
         player.pos.set(throne.x, throne.y, throne.z);
@@ -318,7 +318,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
         player.lookPitch = -0.2;
         return;
       }
-      // Else beside it in line, turned to it.
+      // Nếu không thì đứng cạnh trong hàng, quay về phía họ.
       const at = plan().lineup[inLine];
       const x = at.x + Math.cos(at.rotY) * 1.3;
       const z = at.z - Math.sin(at.rotY) * 1.3;
@@ -330,7 +330,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       return;
     }
     let spot = deskSeat(desk, desk.station ? -1.6 : desk.beanbag ? 1.6 : 2.4);
-    // On a map of its own, the office's distances can land in a pillar: the nearest open floor to it.
+    // Trên bản đồ riêng, khoảng cách của văn phòng có thể đưa vào cột: chọn sàn trống gần nhất.
     const world = ctx.world();
     if (!inOffice() && (!player.fits(spot.x, spot.z, 0) || !world.nav.walkable(spot.x, spot.z))) {
       const [x, z] = world.nav.nearestWalkable([spot.x, spot.z]);
@@ -345,10 +345,10 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
 
   function deskHint(deskId: string): Hint {
     const w = store.workerAtDesk(deskId);
-    if (!w && plan().byId.get(deskId)?.room) return { k: 'room', parts: [h('span.title', {}, `🤝 ${plan().byId.get(deskId)!.label} · free`), key('E', 'Call a meeting')] };
-    // The sign over it, if it has one, and L to hang one (or change it).
+    if (!w && plan().byId.get(deskId)?.room) return { k: 'room', parts: [h('span.title', {}, `🤝 ${plan().byId.get(deskId)!.label} · trống`), key('E', 'Gọi họp')] };
+    // Biển phía trên nếu có, và phím L để treo biển (hoặc sửa).
     const sign = store.floorPlan.labels[deskId]?.text;
-    const labelKey = canLabel(deskId) ? key('L', sign ? 'Sign' : 'Label') : '';
+    const labelKey = canLabel(deskId) ? key('L', sign ? 'Biển' : 'Nhãn') : '';
     const deskName = `${sign ? `🪧 ${sign} · ` : ''}${plan().byId.get(deskId)!.label}`;
     if (!w) {
       const paused = hiringPaused();
@@ -357,13 +357,13 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       return {
         k: `${paused}|${full}|${m.workers}|${m.limit}|${!!m.pressure}|${sign}`,
         parts: [
-          h('span.title', {}, `${deskName} · empty`),
+          h('span.title', {}, `${deskName} · trống`),
           ...(full
-            ? [h('span.cost', {}, `🚫 Office full · ${m.workers} of ${m.limit} workers`)]
+            ? [h('span.cost', {}, `🚫 Văn phòng đã đầy · ${m.workers} trên ${m.limit} nhân viên`)]
             : [
-                m.pressure ? h('span.cost', { title: `This machine is under pressure: ${m.pressure}` }, '⚠️ Machine under pressure') : '',
-                ...(paused ? [h('span.cost', {}, '💸 Budget spent — hiring resumes tomorrow')] : [key('E', 'Hire a worker'), key('P', 'Hire with a task')]),
-                key('B', 'Shell'),
+                m.pressure ? h('span.cost', { title: `Máy này đang quá tải: ${m.pressure}` }, '⚠️ Máy đang quá tải') : '',
+                ...(paused ? [h('span.cost', {}, '💸 Đã hết ngân sách — ngày mai mới tuyển tiếp')] : [key('E', 'Tuyển nhân viên'), key('P', 'Tuyển kèm nhiệm vụ')]),
+                key('B', 'Dòng lệnh'),
               ]),
           labelKey,
         ],
@@ -373,10 +373,10 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       return {
         k: `lost|${w.id}|${w.lost.branch}|${sign}`,
         parts: [
-          h('span.title', {}, `${sign ? `🪧 ${sign} · ` : ''}${w.name} · 🌿 worktree deleted`),
-          aside('deleted outside agent-office'),
-          key('E', 'Fix it'),
-          key('X', 'Send home'),
+          h('span.title', {}, `${sign ? `🪧 ${sign} · ` : ''}${w.name} · 🌿 worktree đã bị xóa`),
+          aside('bị xóa bên ngoài agent-office'),
+          key('E', 'Sửa lỗi'),
+          key('X', 'Cho về'),
           labelKey,
         ],
       };
@@ -391,23 +391,23 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
         h('span.title', {}, `${sign ? `🪧 ${sign} · ` : ''}${w.name} · ${STATUS_LABEL[w.status]}`),
         doing ? aside(doing) : '',
         spent ? h('span.cost', { title: usageTitle(w.usage!, workerProvider) }, spent) : '',
-        key('E', 'Open terminal'),
-        key('C', 'Changes'),
-        isAsleep(w.status) ? key('R', shell ? 'Restart' : 'Resume') : key('P', shell ? 'Run command' : 'Prompt'),
-        w.repos?.length ? reposKey(w) : w.pr ? key('O', `PR #${w.pr.number}`) : w.prOpening ? aside('⏳ Opening PR…') : prReady(w) ? key('O', 'Open PR') : '',
-        key('X', 'Send home'),
+        key('E', 'Mở cửa sổ dòng lệnh'),
+        key('C', 'Thay đổi'),
+        isAsleep(w.status) ? key('R', shell ? 'Khởi động lại' : 'Tiếp tục') : key('P', shell ? 'Chạy lệnh' : 'Gửi yêu cầu'),
+        w.repos?.length ? reposKey(w) : w.pr ? key('O', `PR #${w.pr.number}`) : w.prOpening ? aside('⏳ Đang mở PR…') : prReady(w) ? key('O', 'Mở PR') : '',
+        key('X', 'Cho về'),
         labelKey,
       ],
     };
   }
 
-  /** The O in the desk hint of a worker across repositories: its pull requests so far, or opening them. */
+  /** Phím O trong gợi ý tại bàn của nhân viên làm trên nhiều kho mã: các yêu cầu hợp nhất đã có hoặc đang mở. */
   function reposKey(w: WorkerInfo) {
     const repos = workerRepos(w);
     const prs = repos.filter((r) => r.pr).length;
-    if (w.prOpening) return aside('⏳ Opening PRs…');
-    if (prs) return key('O', `${prs} of ${repos.length} PRs`);
-    return prReady(w) ? key('O', `Open PRs (${repos.length} repos)`) : '';
+    if (w.prOpening) return aside('⏳ Đang mở các PR…');
+    if (prs) return key('O', `${prs} trên ${repos.length} PR`);
+    return prReady(w) ? key('O', `Mở PR (${repos.length} kho mã)`) : '';
   }
 
   function stationHint(deskId: string): Hint {
@@ -423,7 +423,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
         parts: [
           h('span.title', {}, `${info.icon} ${STATION_AGENT[kind].name}`),
           aside(info.offer.replace(/^Ask me /, '')),
-          full ? h('span.cost', {}, `🚫 Office full · ${m.workers} of ${m.limit} workers`) : key('E', 'Prompt'),
+          full ? h('span.cost', {}, `🚫 Văn phòng đã đầy · ${m.workers} trên ${m.limit} nhân viên`) : key('E', 'Gửi yêu cầu'),
         ],
       };
     }
@@ -436,9 +436,9 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
         h('span.title', {}, `${info.icon} ${w.name} · ${STATUS_LABEL[w.status]}`),
         doing ? aside(doing) : '',
         spent ? h('span.cost', { title: usageTitle(w.usage!, provider) }, spent) : '',
-        key('E', isAsleep(w.status) ? 'Wake with a prompt' : 'Prompt'),
-        key('O', 'Terminal'),
-        key('X', 'Send home'),
+        key('E', isAsleep(w.status) ? 'Đánh thức bằng yêu cầu' : 'Gửi yêu cầu'),
+        key('O', 'Cửa sổ dòng lệnh'),
+        key('X', 'Cho về'),
       ],
     };
   }
@@ -450,7 +450,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
       if (!it.deskId) return;
       if (key === 'L') return openDeskLabel(net, it.deskId);
       const w = store.workerAtDesk(it.deskId);
-      // Nobody is hired at the meeting table: a meeting seats its own workers there.
+      // Không tuyển ai tại bàn họp: cuộc họp tự bố trí nhân viên tại đó.
       if (!w && plan().byId.get(it.deskId)?.room) return key === 'E' ? parts.meeting.showMeeting() : undefined;
       if (key === 'B' && !w) return openShell(it.deskId);
       if (key === 'P') return promptAtDesk(it.deskId);
@@ -473,12 +473,12 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     },
   });
 
-  /** A prompt from the boards goes to a new worker at a free desk, or to one already at a desk. With `issue`, that worker takes the issue. */
+  /** Yêu cầu từ bảng được gửi tới nhân viên mới tại bàn trống hoặc người đã ngồi tại bàn. Nếu có `issue`, nhân viên đó nhận issue. */
   function sendToWorker(title: string, text: { context?: string; initial?: string }, issue?: number) {
     const desk = freeDesk();
     const awake = [...store.workers.values()].filter((w) => w.kind === 'agent' && !isAsleep(w.status));
     if (!desk && !awake.length) {
-      toast('Every desk and bean bag is taken — send a worker home first', 'warn');
+      toast('Tất cả bàn và ghế lười đều có người — hãy cho một nhân viên về trước', 'warn');
       return;
     }
     openAsk({
@@ -496,7 +496,7 @@ export function installWorkerActions(ctx: Ctx, core: CoreState, parts: WorkerAct
     });
   }
 
-  /** What the boards' buttons do: hand an issue to a worker, queue it, call a meeting about it, go to a desk, take its card. */
+  /** Thao tác của các nút trên bảng: giao issue cho nhân viên, xếp hàng, gọi họp về issue, tới bàn, lấy thẻ. */
   function boardActions() {
     return {
       queue: (prompt: string, title: string, issue: number, provider?: AgentProvider, model?: string, effort?: AgentEffort) => net.send({ t: 'queue.add', prompt, title, issue, provider, model, effort }),

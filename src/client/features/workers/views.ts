@@ -1,8 +1,8 @@
 /**
- * The workers as you see them: at their desks with their laptops (or up and about in the castle),
- * walking in to a meeting, packing up when they're sent home (or marched down to the dungeon), how
- * worn out they look, and the seats: which are free, the bean bags, the back office built out. Also
- * the building dressed up for a holiday, and what the workers have spent.
+ * Nhân viên như bạn thấy: ngồi tại bàn với máy tính xách tay (hoặc đi lại trong lâu đài),
+ * đi vào cuộc họp, thu dọn khi được cho về (hoặc bị áp giải xuống ngục), vẻ
+ * mệt mỏi của họ, cùng các chỗ ngồi: chỗ trống, ghế lười, khu văn phòng phía sau được mở rộng. Cả
+ * tòa nhà được trang trí dịp lễ và chi phí nhân viên đã dùng.
  */
 import * as THREE from 'three';
 import { FLOOR, WING, beanbagsOut, deskBuilt, vacantSeats, wingMinZ, wingRowZ } from '../../../shared/layout';
@@ -33,7 +33,7 @@ import { Laptop } from './laptop';
 import { Arrivals, Departures } from './leaving';
 import { Sendoffs } from './sendhome';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     expand: true;
@@ -48,17 +48,17 @@ export interface WorkerView {
   acked: boolean;
 }
 
-/** How close (meters) you stop a worker jumping, and how far you go before it starts again. */
+/** Khoảng cách (mét) khiến nhân viên ngừng nhảy và khoảng cách để họ nhảy lại. */
 const HOLD_NEAR = 4;
 const HOLD_LEAVE = 5;
-/** How long a worker sent out from the herald has to turn up before its seat's forgotten. */
+/** Thời gian chờ nhân viên do sứ giả cử đi xuất hiện trước khi bỏ giữ chỗ. */
 const HERALD_WAIT = 30_000;
 
 export type WorkerViewsParts = Pick<Parts, 'stage' | 'worlds' | 'travel' | 'rooftop' | 'cabinet' | 'notifier' | 'waiting' | 'dog' | 'peers'>;
 
 /**
- * Registers what follows the workers, the jail, the floor plan, the meeting, the pull requests and
- * the queue, the theme, and what's been spent (see the order below), and the workers' own tick.
+ * Đăng ký các phần theo dõi nhân viên, nhà ngục, sơ đồ tầng, cuộc họp, yêu cầu hợp nhất và
+ * hàng đợi, chủ đề, chi phí đã dùng (xem thứ tự bên dưới), cùng nhịp cập nhật của nhân viên.
  */
 export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViewsParts) {
   const { scene, sound, player, camera, office, sky, confetti, hands, me, net } = ctx;
@@ -66,9 +66,9 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
   const { plan, groundHere, officeWing, inOffice } = parts.worlds;
 
   const workerViews = new Map<string, WorkerView>();
-  /** Workers a `worker.remove` is taking out of the store right now. They walk out of the building; a worker that's gone because you changed floors just vanishes. */
+  /** Nhân viên đang được `worker.remove` xóa khỏi kho trạng thái. Họ đi ra khỏi tòa nhà; nhân viên biến mất do bạn đổi tầng thì biến mất ngay. */
   const sentHome = new Set<string>();
-  // Workers sent home, packing up and walking out with a box of their things.
+  // Nhân viên được cho về, thu dọn và đi ra với hộp đựng đồ đạc.
   const departures = new Departures(
     scene,
     groundHere,
@@ -76,16 +76,16 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     () => arrangeSeats(),
     () => ctx.world().ways,
   );
-  /** How someone the office has kept is dressed: the map's outfit, and as worn out as it had got working. */
+  /** Diện mạo của người được văn phòng giữ lại: trang phục của bản đồ và vẻ mệt mỏi do làm việc. */
   const dressKept = (model: Worker, p: { workedMs?: number }) => {
     model.setOutfit(plan().agents.outfit === 'peasant' ? 'peasant' : null);
     model.setAge(agedBy(p.workedMs ?? 0));
   };
-  // Workers locked up in the dungeon, on a map that has one, wasting away in their cells.
+  // Nhân viên bị giam trong ngục, trên bản đồ có ngục, héo mòn trong phòng giam.
   const jail = new Jail(() => store.jail, () => store.officeNow(), dressKept);
-  // Or, on a station, the same ones adrift outside its airlock.
+  // Hoặc trên trạm, chính những người đó trôi dạt ngoài khoang khóa khí.
   const adrift = new Drifters(() => store.jail, () => store.officeNow(), dressKept);
-  // Workers sent home on a map with a script for it (the castle's Kingsguard marching them down to the dungeon, the station's Security to the airlock).
+  // Nhân viên được cho về trên bản đồ có kịch bản riêng (cận vệ hoàng gia áp giải xuống ngục trong lâu đài, an ninh đưa tới khoang khóa khí trên trạm).
   const sendoffs = new Sendoffs(
     scene,
     groundHere,
@@ -95,16 +95,16 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     jail,
     adrift,
   );
-  // Workers called to a meeting, walking in from the elevator (or the doors) to the meeting table.
+  // Nhân viên được gọi họp, đi từ thang máy (hoặc cửa) tới bàn họp.
   const arrivals = new Arrivals(
     scene,
     groundHere,
     (x, y, z) => sound.stepAt(x, z, y),
     () => ctx.world().ways,
   );
-  /** Set while a floor's workers arrive with it (a welcome, an elevator ride): they're in their seats already. */
+  /** Được đặt khi nhân viên đến cùng tầng (lời chào, chuyến thang máy): họ đã ngồi sẵn. */
   let seatedAlready = false;
-  /** A floor arriving (a welcome, a floor.enter): nobody's still leaving or coming in, and its workers are seated already. */
+  /** Khi đến một tầng (lời chào, floor.enter): không ai còn đang đi ra hay đi vào, nhân viên đã ngồi sẵn. */
   function seatedOnArrival() {
     departures.clear();
     sendoffs.clear();
@@ -127,13 +127,13 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
         model.setOutfit(plan().agents.outfit === 'peasant' ? 'peasant' : null);
         model.setAge(ageOf(w));
         desk.seatAnchor.add(model.root);
-        // Its globe floats beside the laptop (or the kiosk's counter), out from behind the card over
-        // its head and the back of its chair, so it shows from across the room.
+        // Quả địa cầu lơ lửng cạnh máy tính xách tay (hoặc quầy kiốt), tránh bị che bởi thẻ trên
+        // đầu và lưng ghế để có thể nhìn thấy từ phía bên kia phòng.
         const beside = desk.def.station ? new THREE.Vector3(0.62, 0.9, 0) : new THREE.Vector3(0.64, 0.5, -0.1);
         model.setPropSpot(model.root.worldToLocal(desk.laptopAnchor.localToWorld(beside)));
-        // Called to a meeting just now: out of the elevator and over to the table, one after another.
+        // Vừa được gọi họp: lần lượt ra khỏi thang máy và tới bàn.
         if (desk.def.room && !seatedAlready) arrivals.add(model, desk);
-        // In the castle, a worker at the tables gets up and walks about (see Court): a new one runs in to its seat.
+        // Trong lâu đài, nhân viên tại bàn đứng dậy đi lại (xem Court): người mới chạy vào chỗ ngồi.
         else if (court && inCourt(w)) court.add(w.id, model, desk, seatedAlready ? undefined : cameFrom(w));
         const laptop = new Laptop(world.device);
         desk.laptopAnchor.add(laptop.root);
@@ -143,14 +143,14 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
         workerViews.set(w.id, v);
       }
       if (v.status !== w.status || v.acked !== w.acked) {
-        // It just finished or started waiting on you (not already so when this page first saw it): ding (one that needs you has an alarm of its own, see features/needsyou), and notify if you're away.
+        // Vừa hoàn thành hoặc bắt đầu chờ bạn (không phải trạng thái sẵn có khi trang nhận được): phát tiếng chuông (người cần bạn có báo động riêng, xem features/needsyou) và thông báo nếu bạn đi vắng.
         if (waitingOnSomeone(w) && v.status !== '' && w.status !== v.status) {
           if (w.status === 'done') sound.ding('done');
           parts.notifier.alert(w);
-          // Playing at the arcade: one of yours stops the game.
+          // Đang chơi máy trò chơi: một nhân viên của bạn khiến trò chơi dừng lại.
           if (w.status === 'needs_input' && yours(w)) parts.cabinet.needsYou(w);
         }
-        // Finished what it was on: a little spin and a puff of confetti.
+        // Hoàn thành việc đang làm: xoay nhẹ và tung một chùm hoa giấy.
         if (w.status === 'done' && (v.status === 'working' || v.status === 'needs_input')) {
           v.model.celebrate();
           burstOver(w.deskId, 40);
@@ -166,19 +166,19 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
       const engineBadge = w.kind === 'agent' ? modelBadge(w.provider, w.model, w.effort, w.usage?.model) : undefined;
       v.model.setTask(meetingCard(w) ?? (w.task && w.kind === 'agent' ? { ...w.task, name: `${providerLabel(w.provider, store.project)}${engineBadge ? ` · ${engineBadge}` : ''} · ${w.task.name}` } : w.task));
       const deskDef = plan().byId.get(w.deskId);
-      // Keys clack while it types, not while it reads, watches its tests or browses.
+      // Phím kêu khi gõ, không kêu khi đọc, theo dõi kiểm thử hay duyệt web.
       if (deskDef) sound.setTyping(w.id, deskDef.x, deskDef.z, w.status === 'working' && (!w.action || w.action === 'edit'));
-      const again = w.kind === 'shell' ? 'restart' : 'resume';
-      v.laptop.setPlaceholder(w.lost ? `🌿 ${w.name}'s worktree was deleted — press E to fix it` : w.status === 'offline' ? `💤 ${w.name} is asleep — press R to ${again}` : w.status === 'exited' ? `${w.name} exited` : 'booting…');
+      const again = w.kind === 'shell' ? 'khởi động lại' : 'tiếp tục';
+      v.laptop.setPlaceholder(w.lost ? `🌿 Worktree của ${w.name} đã bị xóa — nhấn E để sửa` : w.status === 'offline' ? `💤 ${w.name} đang ngủ — nhấn R để ${again}` : w.status === 'exited' ? `${w.name} đã thoát` : 'đang khởi động…');
     }
     for (const [id, v] of workerViews) {
       if (store.workers.has(id)) continue;
       arrivals.forget(v.model);
       const desk = world.desks.get(v.deskId);
-      // Up and about in the castle: it sets off from where it's standing.
+      // Đang đi lại trong lâu đài: khởi hành từ vị trí đang đứng.
       const up = court?.release(id);
-      // Sent home: it packs up and walks out, and the seat shows as free once it's up (see departures), or
-      // on a map with its own way of seeing workers off, that (the castle's dungeon, for one it locks up).
+      // Được cho về: thu dọn rồi đi ra, chỗ ngồi hiện trống khi đứng dậy (xem departures), hoặc
+      // dùng cách tiễn riêng của bản đồ (như đưa vào ngục trong lâu đài khi bị giam).
       const send = plan().sendHome;
       if (desk && sentHome.has(id) && send && (!send.keeps || store.jail.prisoners.some((p) => p.id === id))) sendoffs.add(id, v.model, v.laptop, desk, up);
       else if (desk && sentHome.has(id)) departures.add(v.model, v.laptop, desk, up);
@@ -192,7 +192,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
       workerViews.delete(id);
     }
     arrangeSeats();
-    // Whoever's waiting on someone lines up for the throne, the one who's waited longest first.
+    // Người đang chờ ai đó xếp hàng trước ngai vàng, người chờ lâu nhất đứng đầu.
     court?.line(waitingInOrder(store.workers.values()).filter(inCourt).map((w) => w.id));
     renderWorkers((id) => parts.waiting.openWorkerTerminal(id));
     parts.waiting.renderWaiting();
@@ -200,15 +200,15 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     renderTitle();
   }
 
-  /** A worker that sits at the tables (not a board agent or at the meeting table): it gets up and lines up for the throne. */
+  /** Nhân viên ngồi ở các bàn (không phải agent ở bảng hay tại bàn họp): đứng dậy xếp hàng trước ngai vàng. */
   function inCourt(w: WorkerInfo): boolean {
     const d = plan().byId.get(w.deskId);
     return w.kind === 'agent' && !!d && !d.station && !d.room && !w.meeting;
   }
 
   /**
-   * The seat a worker sent out from the herald goes to: the first free one, not counting one you've
-   * just sent someone else to (it isn't taken until the office says so).
+   * Chỗ ngồi cho nhân viên do sứ giả cử đi: chỗ trống đầu tiên, không tính chỗ bạn
+   * vừa cử người khác tới (chỗ chỉ được tính là có người khi văn phòng xác nhận).
    */
   function heraldSeat(): string | undefined {
     const now = performance.now();
@@ -216,46 +216,46 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     return [...plan().desks, ...plan().overflow].find((d) => !store.workerAtDesk(d.id) && !heraldHires.has(d.id))?.id;
   }
 
-  /** Seats you've just sent a worker out to from the herald (see hireFromHerald), so a second goes elsewhere. */
+  /** Các chỗ vừa được bạn cử nhân viên từ sứ giả tới (xem hireFromHerald), để người tiếp theo tới chỗ khác. */
   const heraldHires = new Map<string, { floor: string | null; at: number }>();
 
-  /** Where a worker just hired comes in from, running to its seat: the herald, the doors (off the queue), or nowhere (it's just there). */
+  /** Nơi nhân viên mới tuyển chạy tới chỗ ngồi từ đó: sứ giả, cửa (từ hàng đợi), hoặc không đâu cả (đã ở đó). */
   function cameFrom(w: WorkerInfo): [number, number] | undefined {
     heraldHires.delete(w.deskId);
-    // Sent out by the herald (by anyone: the office says so): from beside him.
+    // Được sứ giả cử đi (bởi bất kỳ ai: văn phòng xác nhận): từ bên cạnh ông ấy.
     const h = plan().herald;
     if (w.via === 'herald' && h) return [h.x + Math.sin(h.rotY) * 1.1, h.z + Math.cos(h.rotY) * 1.1];
     if (w.createdBy.endsWith('(queue)')) return [plan().door.x, plan().door.z];
     return undefined;
   }
 
-  /** How worn out a worker looks on this map, 0–1: how long it has worked, of the map's ageMinutes. */
+  /** Mức mệt mỏi của nhân viên trên bản đồ này, 0–1: thời gian đã làm so với ageMinutes của bản đồ. */
   function ageOf(w: WorkerInfo): number {
     return agedBy((w.workedMs ?? 0) + (w.workingSince !== undefined && w.status === 'working' ? Math.max(0, store.officeNow() - w.workingSince) : 0));
   }
 
-  /** How worn out `worked` ms of work makes a worker look on this map, 0–1. */
+  /** Mức mệt mỏi do `worked` mili giây làm việc gây ra cho nhân viên trên bản đồ này, 0–1. */
   function agedBy(worked: number): number {
     const full = plan().agents.ageMinutes;
     return full ? Math.min(1, worked / (full * 60_000)) : 0;
   }
 
-  /** Whoever the floor has kept: locked up in its dungeon, in their cells, or adrift outside its airlock. */
+  /** Những người tầng này giữ lại: bị giam trong phòng ngục hoặc trôi dạt ngoài khoang khóa khí. */
   function syncJail() {
     jail.sync(ctx.world().dungeon, plan().sendHome);
     adrift.sync(ctx.world().airlock, plan().sendHome);
   }
   store.on('jail', syncJail);
 
-  /** Hired by you (at a desk, or through the queue), or last given something to do by you. */
+  /** Được bạn tuyển (tại bàn hoặc qua hàng đợi), hoặc được bạn giao việc gần nhất. */
   function yours(w: WorkerInfo): boolean {
     const name = store.peers.get(store.you)?.name ?? store.profile.name;
     return w.createdBy === name || w.createdBy === `${name} (queue)` || w.lastInput?.by === name;
   }
 
   /**
-   * The card over a worker at the meeting table: its role, the round, and whether it has the floor
-   * (working on its part) or is listening while the others work on theirs.
+   * Thẻ trên đầu nhân viên tại bàn họp: vai trò, vòng và liệu họ đang phát biểu
+   * (làm phần việc của mình) hay đang lắng nghe trong lúc người khác làm phần của họ.
    */
   function meetingCard(w: WorkerInfo): WorkerTask | undefined {
     const m = store.meeting.current;
@@ -264,33 +264,33 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     if (i < 0) return undefined;
     const role = m.seats[i].role;
     const p = MEETING_PATTERNS[m.pattern];
-    if (m.status !== 'running') return { name: `${role} · ${p.icon} ${p.label}`, summary: m.status === 'done' ? `✅ The meeting wrote ${m.output}` : `⛔ Stopped: ${m.reason ?? 'stopped'}` };
+    if (m.status !== 'running') return { name: `${role} · ${p.icon} ${p.label}`, summary: m.status === 'done' ? `✅ Cuộc họp đã ghi ${m.output}` : `⛔ Đã dừng: ${m.reason ?? 'đã dừng'}` };
     const t = m.turns.find((x) => x.seat === i);
-    if (!t || t.state === 'done') return { name: `👂 ${role} · round ${m.round} of ${m.rounds}`, summary: t ? 'Part written: listening' : 'Listening' };
-    return { name: `💬 ${role} · round ${m.round} of ${m.rounds}`, summary: t.state === 'working' ? t.doing : `${t.doing} (up next)` };
+    if (!t || t.state === 'done') return { name: `👂 ${role} · vòng ${m.round} trên ${m.rounds}`, summary: t ? 'Đã viết xong phần việc: đang lắng nghe' : 'Đang lắng nghe' };
+    return { name: `💬 ${role} · vòng ${m.round} trên ${m.rounds}`, summary: t.state === 'working' ? t.doing : `${t.doing} (lượt tiếp theo)` };
   }
 
   /**
-   * A seat or kiosk shows it's free (its '+', or the board agent waiting there) only while nobody's at
-   * it, and once every desk is taken, bean bags come out for the workers who don't fit.
+   * Chỗ ngồi hoặc kiốt chỉ hiện trống (dấu cộng hoặc agent ở bảng chờ tại đó) khi chưa có ai ở
+   * đó; khi mọi bàn đều có người, ghế lười xuất hiện cho nhân viên không còn chỗ.
    */
   function arrangeSeats() {
     const world = ctx.world();
-    // Someone sent home still counts until they get up, so a bean bag stays out under them.
+    // Người được cho về vẫn chiếm chỗ cho tới khi đứng dậy, nên ghế lười vẫn ở dưới họ.
     const free = vacantSeats(store.workers.values(), (id) => departures.seated(id) || sendoffs.seated(id));
     for (const [id, desk] of world.desks) desk.vacancy.visible = free.has(id) && seatBuilt(id);
     const appeared = world.setBeanbags(beanbagsOut((id) => !free.has(id), store.floorPlan.wing));
-    // One came out right where you're standing (on the office floor, not down in the garage): you end up on top of it.
+    // Ghế xuất hiện đúng nơi bạn đứng (trên sàn văn phòng, không phải dưới gara): bạn được đưa lên trên ghế.
     const p = player.pos;
     for (const c of appeared) if (p.y > -0.1 && p.y < c.top && p.x > c.minX - 0.3 && p.x < c.maxX + 0.3 && p.z > c.minZ - 0.3 && p.z < c.maxZ + 0.3) p.y = c.top;
   }
   store.on('workers', syncWorkers);
   const workerPos = new THREE.Vector3();
-  /** When (performance.now()) the workers' looks were last brought up to how long they've worked. */
+  /** Thời điểm (performance.now()) cập nhật diện mạo nhân viên theo thời gian đã làm gần nhất. */
   let agedAt = 0;
   ctx.ticks.add('others', ({ dt, t, now }) => {
     const camPos = camera.position;
-    // How worn out each looks, as they work on (every second or so is plenty).
+    // Vẻ mệt mỏi của từng người khi tiếp tục làm việc (khoảng mỗi giây là đủ).
     const aging = !!plan().agents.ageMinutes && now - agedAt > 1000;
     if (aging) agedAt = now;
     for (const [id, v] of workerViews) {
@@ -299,11 +299,11 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
         const w = store.workers.get(id);
         if (w) v.model.setAge(ageOf(w));
       }
-      // A jumping worker holds still while you're near enough to read its card, and jumps again once you walk away.
+      // Nhân viên đang nhảy sẽ đứng yên khi bạn đủ gần để đọc thẻ, rồi nhảy lại khi bạn đi xa.
       const d = v.model.root.getWorldPosition(workerPos).distanceTo(player.pos);
       v.model.held = d < (v.model.held ? HOLD_LEAVE : HOLD_NEAR);
       v.model.update(dt, t);
-      // A board agent's kiosk has no laptop to paint (see buildKiosk).
+      // Kiốt của agent ở bảng không có máy tính xách tay để vẽ (xem buildKiosk).
       if (!desk.station) v.laptop.update(dt, store.screens.get(id), Math.hypot(desk.x - camPos.x, desk.z - camPos.z));
     }
     for (const a of parts.worlds.idleAgents()) if (a.view.vacancy.visible) a.model.update(dt, t);
@@ -317,12 +317,12 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     parts.worlds.court()?.update(dt);
   });
 
-  /** The floor plan last shown, to tell someone knocking through from arriving on a floor already built out (or back on the office's map). */
+  /** Sơ đồ tầng hiển thị gần nhất, để phân biệt việc đập tường mở rộng với việc đến tầng đã mở rộng (hoặc trở lại bản đồ văn phòng). */
   let shownPlan: { floor: string | null; map: string; wing: number } = { floor: null, map: OFFICE_PLAN.id, wing: 0 };
   /**
-   * The floor's back office, as far as it's built out, and the signs over its desks. Everything that
-   * finds its way round the floor learns how far it goes; a row knocked through goes up in a puff of
-   * dust, and anyone standing past where it goes now steps back in first.
+   * Khu văn phòng phía sau của tầng, tới phần đã xây, cùng biển trên các bàn. Mọi thứ
+   * di chuyển quanh tầng đều biết phạm vi mới; một hàng được mở rộng hiện lên trong đám
+   * bụi, và người đứng ngoài phạm vi mới sẽ được đưa vào trong trước.
    */
   function syncPlan() {
     const fp = store.floorPlan;
@@ -331,7 +331,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     shownPlan = { floor: store.floor, map: plan().id, wing: level };
     const p = player.pos;
     if (inOffice() && pastTheWing(p, level)) {
-      // Out to the side aisle of what's left, or back into the room.
+      // Ra lối đi bên cạnh phần còn lại hoặc trở vào phòng.
       const side = p.x < (WING.minX + WING.maxX) / 2 ? WING.minX + 0.6 : WING.maxX - 0.6;
       p.set(level ? side : p.x, 0, level ? wingMinZ(level) + 0.6 : FLOOR.minZ + 1.6);
     }
@@ -353,14 +353,14 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     reach: 8,
     hint: () => {
       const level = store.floorPlan.wing;
-      if (level >= WING.rows) return { k: 'full', parts: [hintTitle('🏢 Back office'), aside('built all the way out'), key('E', 'Wall a row up')] };
-      return { k: String(level), parts: [hintTitle(level ? '🚧 Room to grow' : '🚧 Room to grow through the wall'), aside(level ? `${level} of ${WING.rows} rows built` : 'the office can get bigger here'), key('E', level ? 'Another row: 2 more desks' : 'Knock through: 2 more desks')] };
+      if (level >= WING.rows) return { k: 'full', parts: [hintTitle('🏢 Văn phòng phía sau'), aside('đã mở rộng hết'), key('E', 'Xây tường thu lại một hàng')] };
+      return { k: String(level), parts: [hintTitle(level ? '🚧 Còn chỗ để mở rộng' : '🚧 Đập tường để mở rộng'), aside(level ? `Đã xây ${level} trên ${WING.rows} hàng` : 'có thể mở rộng văn phòng ở đây'), key('E', level ? 'Thêm một hàng: thêm 2 bàn' : 'Đập tường: thêm 2 bàn')] };
     },
     use: onE(() => openExpand(net)),
   });
-  // A worker at the meeting table shows its role and round over its head (see meetingCard).
+  // Nhân viên tại bàn họp hiện vai trò và vòng trên đầu (xem meetingCard).
   store.on('meeting', syncWorkers);
-  // A worker's bubble shows whether it has a pull request open (green) or merged (purple: send it home).
+  // Bong bóng của nhân viên cho biết yêu cầu hợp nhất đang mở (xanh lá) hay đã hợp nhất (tím: cho về).
   const paintPrs = () => {
     for (const [id, v] of workerViews) {
       const w = store.workers.get(id);
@@ -372,8 +372,8 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
   store.on('workers', renderUsage);
 
   /**
-   * Dresses the building up for the holiday it's set to (⚙️ Settings), or takes it all down: the sky and
-   * the decorations, the dog, your hands and your character, everyone else, and every worker.
+   * Trang trí tòa nhà theo dịp lễ đã chọn (⚙️ Cài đặt), hoặc gỡ hết: bầu trời và
+   * đồ trang trí, chó, tay và nhân vật của bạn, những người khác cùng mọi nhân viên.
    */
   function dressUp() {
     const theme = store.theme.active;
@@ -390,13 +390,13 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
   store.on('theme', dressUp);
   store.on('usage', renderUsage);
   store.on('limits', renderLimits);
-  // The reset countdowns tick down between reads.
+  // Các bộ đếm thời gian đặt lại tiếp tục giảm giữa các lần đọc.
   setInterval(renderLimits, 30_000);
   $('limits').addEventListener('click', () => net.send({ t: 'limits.refresh' }));
 
-  /** Where confetti comes from over a desk: above the worker's head. */
+  /** Nơi tung hoa giấy trên bàn: phía trên đầu nhân viên. */
   function burstOver(deskId: string, n: number) {
-    // Up and about in the castle: over wherever it is.
+    // Đang đi lại trong lâu đài: phía trên vị trí hiện tại.
     const w = store.workerAtDesk(deskId);
     const v = w && parts.worlds.court()?.away(w.id) ? workerViews.get(w.id) : undefined;
     if (v) {
@@ -407,7 +407,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     if (d) confetti.burst(d.x, 2.3, d.z, n);
   }
 
-  /** Syncs the workers as if they were in their seats already: nobody walks in (see applyMap in core/maps.ts). */
+  /** Đồng bộ nhân viên như thể đã ngồi sẵn: không ai đi vào (xem applyMap trong core/maps.ts). */
   function syncWorkersSeated() {
     const already = seatedAlready;
     seatedAlready = true;
@@ -416,7 +416,7 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
   }
 
   return {
-    /** The workers on this floor, as they're drawn at their desks. */
+    /** Nhân viên trên tầng này, được vẽ tại bàn của họ. */
     workerViews,
     departures,
     jail,
@@ -424,9 +424,9 @@ export function installWorkerViews(ctx: Ctx, core: CoreState, parts: WorkerViews
     sendoffs,
     arrivals,
     seatedOnArrival,
-    /** A `worker.remove` is taking `id` out of the store: it walks out of the building. */
+    /** Một `worker.remove` đang xóa `id` khỏi kho trạng thái: nhân viên đi ra khỏi tòa nhà. */
     sendingHome: (id: string) => void sentHome.add(id),
-    /** The store has the message: whoever arrives or goes from now on isn't part of arriving on a floor. */
+    /** Kho trạng thái đã nhận thông điệp: người đến hoặc đi từ giờ không còn thuộc quá trình đến tầng. */
     settled() {
       seatedAlready = false;
       sentHome.clear();

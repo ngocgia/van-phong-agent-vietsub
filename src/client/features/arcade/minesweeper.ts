@@ -1,11 +1,11 @@
 /**
- * Minesweeper for the boss's monitor (ui.ts): the rules, and a painter that draws the whole
- * screen in fixed 960×540 units, so the same picture goes on the monitor and on the board you click.
+ * Dò mìn trên màn hình của sếp (ui.ts): luật chơi và bộ vẽ toàn bộ
+ * màn hình theo hệ tọa độ cố định 960×540, để cùng một hình ảnh xuất hiện trên màn hình và bàn chơi có thể nhấp.
  */
 export const W = 960;
 export const H = 540;
 
-/** 16 × 9 cells, the shape of the screen, with a mine under about one in seven. */
+/** 16 × 9 ô, theo hình dạng màn hình, với khoảng một phần bảy số ô chứa mìn. */
 const COLS = 16;
 const ROWS = 9;
 const MINES = 22;
@@ -14,27 +14,27 @@ const X0 = (W - COLS * CELL) / 2;
 const Y0 = 62;
 const FACE = { x: W / 2, y: 31, r: 23 };
 const FONT = "Nunito, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";
-/** The classic colors for 1 to 8 mines around. */
+/** Các màu kinh điển ứng với 1 đến 8 quả mìn xung quanh. */
 const NUMBER = ['', '#1f6feb', '#2a9d4b', '#e63946', '#3a3a9f', '#9d2a2a', '#1a9c9c', '#2b2d42', '#7a6f65'];
 
 interface Cell {
   mine: boolean;
   open: boolean;
   flag: boolean;
-  /** Mines in the 8 cells around it. */
+  /** Số mìn trong 8 ô xung quanh. */
   near: number;
 }
 
 export class Minesweeper {
   private cells: Cell[] = [];
   state: 'ready' | 'playing' | 'won' | 'lost' = 'ready';
-  /** The mine that went off. */
+  /** Quả mìn đã nổ. */
   private boom = -1;
-  /** Time played, counted only while someone's at the monitor (see tick). */
+  /** Thời gian chơi, chỉ tính khi có người đang dùng màn hình (xem tick). */
   private ms = 0;
-  /** The cell under a held-down click, drawn pushed in. */
+  /** Ô đang được nhấn giữ chuột, được vẽ lõm xuống. */
   pressed = -1;
-  /** The cell under the mouse. */
+  /** Ô dưới con trỏ chuột. */
   hover = -1;
 
   constructor() {
@@ -48,7 +48,7 @@ export class Minesweeper {
     this.ms = 0;
   }
 
-  /** The cell at a point on the screen, or -1. */
+  /** Ô tại một điểm trên màn hình, hoặc -1. */
   cellAt(x: number, y: number): number {
     const c = Math.floor((x - X0) / CELL);
     const r = Math.floor((y - Y0) / CELL);
@@ -63,7 +63,7 @@ export class Minesweeper {
     return this.cells[i]?.open ?? false;
   }
 
-  /** Digs up a cell. The first dig of a game is never a mine, and neither is anything around it. */
+  /** Mở một ô. Ô mở đầu tiên của ván và mọi ô xung quanh đều không có mìn. */
   open(i: number) {
     const first = this.cells[i];
     if (this.over || !first || first.open || first.flag) return;
@@ -73,7 +73,7 @@ export class Minesweeper {
       this.state = 'lost';
       return;
     }
-    // Empty cells open their neighbors too, out to the numbered edge.
+    // Các ô trống cũng mở các ô lân cận, lan ra đến rìa có số.
     const todo = [i];
     while (todo.length) {
       const j = todo.pop()!;
@@ -93,7 +93,7 @@ export class Minesweeper {
     this.cells[i].flag = !this.cells[i].flag;
   }
 
-  /** On a number with that many flags around it: digs up everything else around it. */
+  /** Với ô số có đủ số cờ tương ứng xung quanh: mở tất cả ô còn lại xung quanh. */
   chord(i: number) {
     const cell = this.cells[i];
     if (this.over || !cell?.open || !cell.near) return;
@@ -102,7 +102,7 @@ export class Minesweeper {
     for (const j of around) this.open(j);
   }
 
-  /** Counts `dt` ms of play. True when the clock's seconds changed, so it needs drawing again. */
+  /** Cộng `dt` mili giây chơi. Trả về true khi số giây trên đồng hồ thay đổi và cần vẽ lại. */
   tick(dt: number): boolean {
     if (this.state !== 'playing') return false;
     const before = Math.floor(this.ms / 1000);
@@ -111,8 +111,8 @@ export class Minesweeper {
   }
 
   /**
-   * Draws the whole screen. `idle` is the monitor with nobody at it, which puts a title over a
-   * game that hasn't started.
+   * Vẽ toàn bộ màn hình. `idle` là màn hình khi không có người dùng, hiển thị tiêu đề trên
+   * ván chơi chưa bắt đầu.
    */
   paint(g: CanvasRenderingContext2D, idle: boolean) {
     g.fillStyle = '#1b2433';
@@ -120,7 +120,7 @@ export class Minesweeper {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
 
-    // The top bar: mines left, the face (a new game), and the clock.
+    // Thanh trên cùng: số mìn còn lại, khuôn mặt (ván mới) và đồng hồ.
     const left = MINES - this.cells.filter((c) => c.flag).length;
     readout(g, X0, `💣 ${left}`);
     readout(g, W - X0 - 150, `⏱ ${Math.min(999, Math.floor(this.ms / 1000))}`);
@@ -139,9 +139,9 @@ export class Minesweeper {
       g.fillRect(0, 150, W, 230);
       g.fillStyle = '#f1ede4';
       g.font = `900 92px ${FONT}`;
-      g.fillText('MINESWEEPER', W / 2, 240);
+      g.fillText('DÒ MÌN', W / 2, 240);
       g.font = `800 28px ${FONT}`;
-      g.fillText('Sit in the boss’s chair and press E to play', W / 2, 318);
+      g.fillText('Ngồi vào ghế của sếp và nhấn E để chơi', W / 2, 318);
     } else if (this.over) {
       const won = this.state === 'won';
       g.fillStyle = won ? 'rgba(42, 157, 75, 0.92)' : 'rgba(230, 57, 70, 0.92)';
@@ -149,9 +149,9 @@ export class Minesweeper {
       g.fill();
       g.fillStyle = '#ffffff';
       g.font = `900 40px ${FONT}`;
-      g.fillText(won ? `Cleared in ${Math.floor(this.ms / 1000)}s!` : 'Boom!', W / 2, H / 2 - 8);
+      g.fillText(won ? `Hoàn thành trong ${Math.floor(this.ms / 1000)} giây!` : 'Bùm!', W / 2, H / 2 - 8);
       g.font = `800 20px ${FONT}`;
-      g.fillText(idle ? 'Sit down and press E to play again' : 'Click the face for a new game', W / 2, H / 2 + 26);
+      g.fillText(idle ? 'Ngồi xuống và nhấn E để chơi lại' : 'Nhấp vào khuôn mặt để chơi ván mới', W / 2, H / 2 + 26);
     }
   }
 
@@ -159,7 +159,7 @@ export class Minesweeper {
     return this.state === 'won' || this.state === 'lost';
   }
 
-  /** Puts the mines down, anywhere but `safe` and the cells around it. */
+  /** Đặt mìn ở mọi nơi trừ `safe` và các ô xung quanh. */
   private lay(safe: number) {
     const keep = new Set([safe, ...neighbors(safe)]);
     const spots = this.cells.map((_, i) => i).filter((i) => !keep.has(i));
@@ -187,7 +187,7 @@ export class Minesweeper {
       g.lineWidth = 1;
       g.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
     } else {
-      // A raised tile: light on the top and left, dark on the bottom and right.
+      // Ô nổi: sáng ở cạnh trên và trái, tối ở cạnh dưới và phải.
       g.fillStyle = '#5a93b0';
       g.fillRect(x, y, CELL, CELL);
       g.fillStyle = '#c4e4f2';
@@ -224,7 +224,7 @@ function neighbors(i: number): number[] {
   return out;
 }
 
-/** A dark box of LED-red text in the top bar, 150 wide. */
+/** Khung tối có chữ đỏ LED trên thanh trên cùng, rộng 150. */
 function readout(g: CanvasRenderingContext2D, x: number, text: string) {
   g.fillStyle = '#0b1320';
   roundRect(g, x, 10, 150, 42, 10);
@@ -234,7 +234,7 @@ function readout(g: CanvasRenderingContext2D, x: number, text: string) {
   g.fillText(text, x + 75, 33);
 }
 
-/** A red ✕ over a flag that was wrong. */
+/** Dấu ✕ đỏ đè lên cờ cắm sai. */
 function cross(g: CanvasRenderingContext2D, x: number, y: number) {
   g.strokeStyle = '#e63946';
   g.lineWidth = 5;

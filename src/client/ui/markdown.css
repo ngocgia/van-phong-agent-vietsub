@@ -1,4 +1,4 @@
-/* Markdown from GitHub (ui/markdown.ts) */
+/* Markdown từ GitHub (ui/markdown.ts) */
 .md { padding: 12px 16px; font-size: 14.5px; line-height: 1.6; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }

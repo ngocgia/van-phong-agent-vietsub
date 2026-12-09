@@ -1,8 +1,8 @@
-# Dokploy reference
+# Tài liệu tham khảo Dokploy
 
-The full story behind `deploy/dokploy.sh`. The short version is in the [README](../README.md#deploy-to-dokploy).
+Câu chuyện đầy đủ đằng sau `deploy/dokploy.sh`. Phiên bản ngắn gọn nằm trong [README](../README.md#deploy-to-dokploy).
 
-You need a **[Dokploy](https://dokploy.com) server** and an **API key** for it, plus `ssh`, `curl`, `git`, Node.js and a clone of this repo. Make the key in Dokploy under **Settings → Profile → API/CLI Keys**, and leave its rate limiting off: the script checks on the build every few seconds.
+Bạn cần có một **máy chủ [Dokploy](https://dokploy.com)** và một **API key** cho nó, cùng với `ssh`, `curl`, `git`, Node.js và một bản clone của repo này. Tạo khóa trong Dokploy tại **Settings → Profile → API/CLI Keys**, và tắt giới hạn tốc độ (rate limiting) của khóa: script sẽ kiểm tra tiến trình build vài giây một lần.
 
 ```bash
 git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
@@ -10,7 +10,7 @@ export DOKPLOY_API_KEY=<your key>
 deploy/dokploy.sh up --url https://dokploy.example.com --claude-token "$(claude setup-token)"
 ```
 
-After that:
+Sau đó:
 
 ```bash
 deploy/dokploy.sh open      # tunnel to the office and open it in your browser
@@ -18,40 +18,40 @@ deploy/dokploy.sh update    # upload this checkout again, build it and redeploy 
 deploy/dokploy.sh destroy   # delete the office, its volume and everything on it (asks first)
 ```
 
-What `up` does, in about five minutes the first time:
+Những gì `up` thực hiện, trong khoảng năm phút ở lần đầu tiên:
 
-1. Creates an SSH key pair. It's kept in `~/.config/agent-office/dokploy/<name>/`, with your Dokploy's address and API key (readable only by you), so later commands need neither.
-2. Creates a Dokploy project named after the office, with one application, `office`. It runs on Dokploy's own server, or on one of its remote servers with `--server <name>` (on Dokploy Cloud, you need one).
-3. Mounts a **Docker volume on `/data`**. Everything the office keeps is on it (see below).
-4. Publishes the container's SSH on **port 2222 of the server** (pick another with `--ssh-port`). That's the only way in: the application has no domain, so Traefik never routes to it, and the office itself is never on the internet.
-5. Zips this checkout and uploads it, and Dokploy builds it with [`deploy/container/Dockerfile`](../deploy/container/Dockerfile): Node 22, git, the GitHub CLI, build tools and sshd. The zip holds what `git add -A` would see: your uncommitted changes and new files included, anything `.gitignore` leaves out left out, and no `.env` files or keys. **Claude Code** is installed onto the volume the first time the office starts, so it keeps updating itself. Docker Swarm restarts the container if it crashes.
-6. Signs the GitHub CLI in with your local `gh auth token` (kept on the volume), and gives git your name and email.
-7. Opens an SSH tunnel and your browser at `http://localhost:4600`. **The first page shows the office password once. Write it down.** The office then keeps only a hash of it.
+1. Tạo một cặp khóa SSH. Nó được lưu tại `~/.config/agent-office/dokploy/<name>/`, cùng địa chỉ Dokploy và API key của bạn (chỉ bạn mới đọc được), nên các lệnh sau này không cần cả hai.
+2. Tạo một dự án Dokploy đặt tên theo văn phòng, với một ứng dụng duy nhất là `office`. Nó chạy trên chính máy chủ của Dokploy, hoặc trên một trong các máy chủ từ xa của nó bằng `--server <name>` (trên Dokploy Cloud, bạn bắt buộc phải chỉ định một máy chủ).
+3. Mount một **Docker volume tại `/data`**. Mọi thứ văn phòng lưu giữ đều nằm trên đó (xem bên dưới).
+4. Mở công khai SSH của container trên **cổng 2222 của máy chủ** (chọn cổng khác bằng `--ssh-port`). Đó là lối vào duy nhất: ứng dụng không có tên miền, nên Traefik không bao giờ định tuyến tới nó, và bản thân văn phòng không bao giờ nằm trên internet.
+5. Nén zip bản checkout này và tải lên, sau đó Dokploy build nó bằng [`deploy/container/Dockerfile`](../deploy/container/Dockerfile): Node 22, git, GitHub CLI, các công cụ build và sshd. Tệp zip chứa những gì `git add -A` sẽ thấy: bao gồm các thay đổi chưa commit và các tệp mới của bạn, bỏ qua mọi thứ `.gitignore` loại trừ, và không có tệp `.env` hay khóa nào. **Claude Code** được cài đặt vào volume trong lần đầu văn phòng khởi động, vì vậy nó tiếp tục tự cập nhật. Docker Swarm sẽ khởi động lại container nếu nó bị sập.
+6. Đăng nhập GitHub CLI bằng `gh auth token` cục bộ của bạn (được lưu trên volume), và cung cấp tên cùng email của bạn cho git.
+7. Mở một đường hầm SSH và trình duyệt của bạn tại `http://localhost:4600`. **Trang đầu tiên hiển thị mật khẩu văn phòng một lần. Hãy ghi lại.** Sau đó văn phòng chỉ lưu lại mã băm (hash) của mật khẩu đó.
 
-The office listens on `127.0.0.1:4600` inside its container, and everyone reaches it through the tunnel. `localhost` counts as a secure origin, so voice and screen sharing work, with no certificates to manage. Your key logs in as `agentoffice`, the user that runs the office (`deploy/dokploy.sh ssh` gives you its shell). The office starts with no floors: ride the elevator and pick one of the repositories your GitHub token can see.
+Văn phòng lắng nghe trên `127.0.0.1:4600` bên trong container của nó, và mọi người truy cập thông qua đường hầm. `localhost` được tính là một origin bảo mật, nên tính năng thoại và chia sẻ màn hình hoạt động mà không cần quản lý chứng chỉ. Khóa của bạn đăng nhập dưới tên `agentoffice`, người dùng chạy văn phòng (`deploy/dokploy.sh ssh` mở shell của người dùng đó). Văn phòng khởi đầu không có tầng nào: hãy đi thang máy và chọn một trong các repository mà GitHub token của bạn có thể thấy.
 
-**The SSH address.** You and your teammates SSH to the server's IP as Dokploy knows it: the remote server's IP, or for Dokploy's own server the one under **Settings → Web Server**. If that isn't the address to use (a DNS name, or a server behind NAT), pass `--ssh-host <host>` to `up`. Docker opens published ports past `ufw`, but a firewall in front of the server (Hetzner's, an AWS security group, DigitalOcean's) has to allow TCP on the SSH port. Don't pick port 22: that's the server's own SSH.
+**Địa chỉ SSH.** Bạn và đồng đội SSH tới IP máy chủ mà Dokploy biết: IP của máy chủ từ xa, hoặc với chính máy chủ của Dokploy là địa chỉ trong **Settings → Web Server**. Nếu đó không phải địa chỉ cần dùng (ví dụ tên miền DNS, hoặc máy chủ nằm sau NAT), hãy truyền `--ssh-host <host>` cho `up`. Docker mở các cổng công khai vượt qua `ufw`, nhưng tường lửa phía trước máy chủ (của Hetzner, security group của AWS, của DigitalOcean) phải cho phép TCP trên cổng SSH. Đừng chọn cổng 22: đó là cổng SSH riêng của máy chủ.
 
-**What survives a restart.** Dokploy replaces the container on every restart and deploy; the volume stays. It's named after the application, like `agent-office-x1y2z3-data`. On it:
+**Những gì được giữ lại sau khi khởi động lại.** Dokploy thay thế container sau mỗi lần khởi động lại và triển khai; volume vẫn giữ nguyên. Nó được đặt tên theo ứng dụng, dạng như `agent-office-x1y2z3-data`. Trên đó gồm:
 
-| On the volume | What it holds |
+| Trên volume | Nội dung lưu giữ |
 | --- | --- |
-| `/data/home/agent-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
-| `/data/home/workspace` | The projects, cloned as `<owner>/<repo>`, with the workers' worktrees |
-| `/data/home/.local`, `.claude`, `.claude.json` | Claude Code itself, its sign-in, and the sessions workers resume |
-| `/data/home/.config/gh`, `.gitconfig` | The GitHub CLI's sign-in and git's name and email |
-| `/data/ssh` | The SSH host key, so ssh still trusts the office after a redeploy |
-| `/data/team` | Teammates' SSH keys, from **👥 Invite teammates** |
+| `/data/home/agent-office` | Dữ liệu riêng của văn phòng: mã băm mật khẩu, tài khoản và lời mời, các tầng, trò chuyện, thiết lập, điểm arcade, thông tin đăng nhập Claude và GitHub riêng của từng tài khoản |
+| `/data/home/workspace` | Các dự án, được clone dưới dạng `<owner>/<repo>`, cùng các worktree của các worker |
+| `/data/home/.local`, `.claude`, `.claude.json` | Bản thân Claude Code, thông tin đăng nhập của nó và các phiên mà worker tiếp tục |
+| `/data/home/.config/gh`, `.gitconfig` | Thông tin đăng nhập của GitHub CLI cùng tên và email của git |
+| `/data/ssh` | Khóa máy chủ SSH, để ssh vẫn tin cậy văn phòng sau khi triển khai lại |
+| `/data/team` | Khóa SSH của đồng đội, từ **👥 Invite teammates** |
 
-`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/agent-office`, anything installed system-wide) comes fresh from the image each time. A restart or deploy stops running workers; they come back at their desks when the office does. Dokploy normally starts the new container before stopping the old one; `up` switches the office to stop-first, so two offices never share the volume.
+`/data/home` là thư mục home của `agentoffice`, nên bất kỳ thứ gì khác mà worker lưu trong `~` cũng nằm trên volume. Phần còn lại của container (mã nguồn của văn phòng trong `/opt/agent-office`, bất kỳ thứ gì được cài đặt trên toàn hệ thống) đều lấy mới từ image mỗi lần. Việc khởi động lại hoặc triển khai sẽ dừng các worker đang chạy; chúng sẽ quay lại bàn làm việc khi văn phòng khởi động lại. Dokploy thường khởi động container mới trước khi dừng container cũ; `up` chuyển văn phòng sang chế độ dừng trước (stop-first), để hai văn phòng không bao giờ dùng chung volume.
 
-**Inviting your team.** Teammates need neither a Dokploy account nor this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username, or run `deploy/dokploy.sh invite octocat`. Either way they get one command, like:
+**Mời nhóm của bạn.** Đồng đội không cần tài khoản Dokploy hay repo này, chỉ cần `ssh`. Trong văn phòng, nhấp vào **👥 Invite teammates** trong menu **☰** và nhập tên người dùng GitHub của họ, hoặc chạy `deploy/dokploy.sh invite octocat`. Dù bằng cách nào họ cũng nhận được một lệnh, dạng như:
 
 ```
 ssh -L 4600:localhost:4600 ssh://office@203.0.113.7:2222
 ```
 
-They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. The SSH port answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/dokploy.sh service 5173` for you), and [`agent-office tunnel`](tunnel.md) opens every one of them on your computer by itself.
+Họ giữ lệnh đó chạy, mở http://localhost:4600 và đăng nhập. Khóa của họ đăng nhập dưới tài khoản người dùng `office`, tài khoản này **chỉ** có thể chuyển tiếp tới cổng của văn phòng: không shell, không cổng nào khác, không `-R`. Cổng SSH chấp nhận kết nối từ mọi IP, nhưng sshd chỉ chấp nhận khóa của bạn và các khóa được mời, và không bao giờ chấp nhận mật khẩu. Các đường hầm **🌐 Services** tới máy chủ web của worker cũng hoạt động tương tự (`deploy/dokploy.sh service 5173` cho bạn), và [`agent-office tunnel`](tunnel.md) tự động mở tất cả các đường hầm đó trên máy tính của bạn.
 
 ```bash
 deploy/dokploy.sh open                 # tunnel + open the office in your browser
@@ -66,14 +66,14 @@ deploy/dokploy.sh reset-password       # new password, shown once; signs everyon
 deploy/dokploy.sh ssh | logs           # a shell in the container / follow the office's logs
 ```
 
-**Updating.** Pull the latest agent-office into your clone and run `deploy/dokploy.sh update`. **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image. If a build fails, its log is on the application's **Deployments** tab in Dokploy (`status` prints the link).
+**Cập nhật.** Pull phiên bản agent-office mới nhất vào bản clone của bạn và chạy `deploy/dokploy.sh update`. **⬆️ Upgrade the office** trong menu **☰** dành cho các máy chủ được thiết lập bằng `deploy/provision.sh`: mã nguồn của container lấy từ image của nó. Nếu quá trình build thất bại, log của nó nằm ở tab **Deployments** của ứng dụng trong Dokploy (`status` in ra liên kết).
 
-**Claude sign-in.** Pass `--claude-token "$(claude setup-token)"` (your Claude subscription) or `--anthropic-api-key <key>`; either becomes an environment variable of the application. Or pass neither, and run `/login` in the first worker's terminal: that sign-in is kept on the volume.
+**Đăng nhập Claude.** Truyền `--claude-token "$(claude setup-token)"` (gói đăng ký Claude của bạn) hoặc `--anthropic-api-key <key>`; một trong hai sẽ trở thành biến môi trường của ứng dụng. Hoặc không truyền cái nào, và chạy `/login` trong terminal của worker đầu tiên: thông tin đăng nhập đó được lưu trên volume.
 
-**GitHub.** By default your local `gh auth token` signs the GitHub CLI in, in the office. Anyone who can use the office can use that token, so pass `--github-token <fine-grained token>` or `--no-github-token` if that's too much. Codex and OpenCode aren't in the image: add them to `deploy/container/Dockerfile` if you use them.
+**GitHub.** Theo mặc định, `gh auth token` cục bộ của bạn sẽ đăng nhập GitHub CLI trong văn phòng. Bất kỳ ai có thể sử dụng văn phòng đều có thể dùng token đó, vì vậy hãy truyền `--github-token <fine-grained token>` hoặc `--no-github-token` nếu quyền đó quá rộng. Codex và OpenCode không có sẵn trong image: hãy thêm chúng vào `deploy/container/Dockerfile` nếu bạn sử dụng.
 
-**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Add them on the application's **Environment** tab in Dokploy, like `AGENT_OFFICE_CITY=Portland, Oregon`, then run `deploy/dokploy.sh restart`. `up` sets only its own variables there and keeps the rest.
+**Các thiết lập khác.** Văn phòng đọc cùng các biến môi trường như ở bất kỳ đâu khác ([cấu hình](configuration.md)). Thêm chúng trong tab **Environment** của ứng dụng trên Dokploy, chẳng hạn `AGENT_OFFICE_CITY=Portland, Oregon`, rồi chạy `deploy/dokploy.sh restart`. `up` chỉ đặt các biến riêng của nó tại đó và giữ nguyên phần còn lại.
 
-**Several offices.** `--name <name>` gives each its own project, application, volume and state directory; give each its own `--ssh-port` too.
+**Nhiều văn phòng.** `--name <name>` cấp cho mỗi văn phòng một dự án, ứng dụng, volume và thư mục trạng thái riêng; cũng hãy cấp cho mỗi văn phòng một `--ssh-port` riêng.
 
-**Cost.** The office runs on your Dokploy server, beside whatever else is there. Give it room for the workers: 4 vCPUs and 8 to 16 GB of memory is comfortable. `deploy/dokploy.sh destroy` deletes the application, then its volume, then the project if nothing else is in it. The image Dokploy built stays in Docker until its next cleanup. Older Dokploy versions can't delete a volume through their API; the script then prints the `docker volume rm` to run on the server.
+**Chi phí.** Văn phòng chạy trên máy chủ Dokploy của bạn, bên cạnh mọi thứ khác đang có ở đó. Hãy dành đủ tài nguyên cho các worker: 4 vCPU và 8 đến 16 GB bộ nhớ là mức thoải mái. `deploy/dokploy.sh destroy` xóa ứng dụng, rồi đến volume của nó, rồi đến dự án nếu không còn gì khác bên trong. Image mà Dokploy đã build vẫn nằm trong Docker cho đến lần dọn dẹp tiếp theo. Các phiên bản Dokploy cũ hơn không thể xóa volume qua API của chúng; khi đó script sẽ in ra lệnh `docker volume rm` để bạn chạy trên máy chủ.

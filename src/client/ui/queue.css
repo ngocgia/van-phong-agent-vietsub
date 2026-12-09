@@ -1,5 +1,5 @@
-/* Task queue */
-/* The prompt gets its own row; under it, which worker (and the pickers in one line once ✏️ Edit opens them), then its notes. */
+/* Hàng đợi tác vụ */
+/* Ô nhập lệnh nằm trên một hàng riêng; bên dưới là nhân viên (và các bộ chọn trên cùng một dòng khi nhấn ✏️ Sửa), rồi đến ghi chú. */
 .queue-add { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
 .queue-add textarea { flex: 1 1 100%; min-height: 60px; }
 .queue-add .provider-pick { flex: 1 1 0; min-width: 0; margin: 0; }
@@ -7,12 +7,12 @@
 .queue-add .provider-model:not(.hidden) { display: contents; }
 .queue-add .provider-choice label { margin: 0 0 0 6px; font-size: 13px; white-space: nowrap; }
 .queue-add .provider-choice > label:first-child { margin-left: 0; }
-/* A zero basis keeps the row from wrapping: the pickers shrink first (down to a readable floor) and grow back to their natural width when there's room. */
+/* Dùng basis bằng 0 để hàng không bị xuống dòng: các bộ chọn sẽ co lại trước (đến mức tối thiểu còn đọc được) và giãn ra kích thước tự nhiên khi còn chỗ. */
 .queue-add .provider-select, .queue-add .provider-model select { flex: 1 1 0; width: auto; min-width: 84px; max-width: max-content; }
 .queue-add .provider-model input[type=text] { flex: 1 1 0; width: auto; min-width: 140px; padding: 6px 9px; border-width: 2px; border-radius: 9px; font-size: 13px; }
 .queue-add .provider-note, .queue-add .provider-model-hint { order: 2; flex: 1 1 100%; }
 .queue-add button[type=submit] { margin-left: auto; }
-/* Too narrow for one line: each label and its picker take a row, so a label never ends up stranded from its picker. */
+/* Quá hẹp cho một dòng: mỗi nhãn và bộ chọn chiếm một hàng để nhãn không bị tách rời khỏi bộ chọn. */
 @media (max-width: 640px) {
   .queue-add .provider-choice label { flex: 0 0 64px; margin-left: 0; }
   .queue-add .provider-select, .queue-add .provider-model select, .queue-add .provider-model input[type=text] { flex: 1 1 calc(100% - 70px); max-width: none; }

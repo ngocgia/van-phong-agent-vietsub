@@ -30,14 +30,14 @@ export interface TermTabsOptions {
 
 /** The tab bar (above the terminal) and where the pages show (beside it). */
 export function termTabs(workerId: string, opts: TermTabsOptions): { bar: HTMLElement; pages: HTMLElement } {
-  const tabsBar = h('div.term-tabs', { role: 'tablist', 'aria-label': 'Tabs' });
-  const tabName = h('input', { type: 'text', placeholder: 'Tab name (e.g. ChatGPT)', 'aria-label': 'Tab name', maxlength: '40', autocomplete: 'off' }) as HTMLInputElement;
-  const tabUrl = h('input', { type: 'url', placeholder: 'https://…', 'aria-label': 'Web page address', autocomplete: 'off' }) as HTMLInputElement;
-  const cancelBtn = h('button.btn', { type: 'button' }, 'Cancel');
-  const form = h('form.term-tab-form.hidden', {}, tabName, tabUrl, h('button.btn.primary', { type: 'submit' }, 'Add'), cancelBtn);
-  const addBtn = h('button.term-tab-add', { type: 'button', title: 'Pin a web page open beside this terminal (a linked chat, docs, anything with an address)' }, '+ Web page');
+  const tabsBar = h('div.term-tabs', { role: 'tablist', 'aria-label': 'Các tab' });
+  const tabName = h('input', { type: 'text', placeholder: 'Tên tab (VD: ChatGPT)', 'aria-label': 'Tên tab', maxlength: '40', autocomplete: 'off' }) as HTMLInputElement;
+  const tabUrl = h('input', { type: 'url', placeholder: 'https://…', 'aria-label': 'Địa chỉ trang web', autocomplete: 'off' }) as HTMLInputElement;
+  const cancelBtn = h('button.btn', { type: 'button' }, 'Hủy');
+  const form = h('form.term-tab-form.hidden', {}, tabName, tabUrl, h('button.btn.primary', { type: 'submit' }, 'Thêm'), cancelBtn);
+  const addBtn = h('button.term-tab-add', { type: 'button', title: 'Ghim một trang web mở bên cạnh terminal này (cuộc trò chuyện liên kết, tài liệu, hoặc bất kỳ trang nào có địa chỉ)' }, '+ Trang web');
   // Plenty of sites won't show inside another page (chatgpt.com doesn't): this opens the one showing in a tab of its own.
-  const openOut = h('a.term-tab-out.hidden', { target: '_blank', rel: 'noopener noreferrer', title: "Open this page in a browser tab of its own (for a site that won't show here)" }, '↗ New tab') as HTMLAnchorElement;
+  const openOut = h('a.term-tab-out.hidden', { target: '_blank', rel: 'noopener noreferrer', title: 'Mở trang này trong tab trình duyệt riêng (dành cho trang không hiển thị được ở đây)' }, '↗ Tab mới') as HTMLAnchorElement;
   const bar = h('div.term-tabbar', {}, tabsBar, openOut, addBtn, form);
   const pages = h('div.term-webhost.hidden');
 
@@ -59,7 +59,7 @@ export function termTabs(workerId: string, opts: TermTabsOptions): { bar: HTMLEl
             'button.term-tab-close',
             {
               type: 'button',
-              'aria-label': `Close ${t.title} tab`,
+              'aria-label': `Đóng tab ${t.title}`,
               onclick: (e: Event) => {
                 e.stopPropagation();
                 close(t.id);
@@ -117,12 +117,12 @@ export function termTabs(workerId: string, opts: TermTabsOptions): { bar: HTMLEl
     try {
       parsed = new URL(tabUrl.value.trim());
     } catch {
-      toast('That doesn’t look like a web address', 'warn');
+      toast('Địa chỉ trang web không hợp lệ', 'warn');
       return;
     }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return toast('Only http:// and https:// addresses can open in a tab', 'warn');
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return toast('Chỉ có thể mở địa chỉ http:// và https:// trong tab', 'warn');
     // The office itself would run in the frame signed in as you, with nothing between it and this page.
-    if (parsed.origin === location.origin) return toast("The office's own pages can't open in a tab", 'warn');
+    if (parsed.origin === location.origin) return toast('Không thể mở chính các trang của văn phòng trong tab', 'warn');
     const tab: WebTab = { id: `web-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title: tabName.value.trim() || parsed.hostname.replace(/^www\./, ''), url: parsed.toString() };
     tabs.push(tab);
     frameFor(tab);

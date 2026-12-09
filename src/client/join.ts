@@ -1,7 +1,7 @@
-export {}; // a module, so its names don't clash with the other pages' scripts
+export {}; // một mô-đun, để tên trong đó không xung đột với các script của trang khác
 
-// An invite link, /join#<token>: make your own account, then walk in. The token rides in the
-// fragment, so it never reaches a server log or a Referer header.
+// Liên kết mời, /join#<token>: tự tạo tài khoản rồi vào văn phòng. Mã mời nằm trong phần
+// fragment, nên không bao giờ xuất hiện trong nhật ký máy chủ hay tiêu đề Referer.
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const token = location.hash.slice(1);
 const form = $<HTMLFormElement>('form');
@@ -24,30 +24,30 @@ async function post(body: Record<string, unknown>): Promise<{ ok: boolean; body:
 }
 
 async function peek() {
-  if (!token) return fail('This link is missing its invite code. Ask whoever sent it for the whole link.');
+  if (!token) return fail('Liên kết này thiếu mã mời. Hãy nhờ người gửi cung cấp liên kết đầy đủ.');
   try {
     const r = await post({ peek: true });
-    if (!r.ok) return fail(r.body.error ?? 'This invite link does not work.');
+    if (!r.ok) return fail(r.body.error ?? 'Liên kết mời này không hoạt động.');
     const { name: invited, role, by, project } = r.body as { name?: string; role: string; by: string; project: string };
-    $('title').textContent = `Join the ${project} office`;
+    $('title').textContent = `Tham gia văn phòng ${project}`;
     const sub = $('sub');
-    sub.replaceChildren(`${by} invited you${role === 'admin' ? ' as an ' : '. '}`);
+    sub.replaceChildren(`${by} đã mời bạn${role === 'admin' ? ' với vai trò ' : '. '}`);
     if (role === 'admin') {
       const pill = document.createElement('span');
       pill.className = 'role';
       pill.textContent = 'admin';
       sub.append(pill, '.');
     }
-    sub.append(' Make your own account to come in.');
+    sub.append(' Hãy tự tạo tài khoản để vào văn phòng.');
     if (invited) {
       name.value = invited;
       name.readOnly = true;
-      name.title = 'The name you were invited under';
+      name.title = 'Tên được dùng để mời bạn';
     }
     form.hidden = false;
     (invited ? password : name).focus();
   } catch {
-    fail('Server unreachable.');
+    fail('Không thể kết nối đến máy chủ.');
   }
 }
 
@@ -55,7 +55,7 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   error.textContent = '';
   if (password.value !== again.value) {
-    error.textContent = "Those passwords don't match";
+    error.textContent = "Hai mật khẩu không khớp";
     again.select();
     return;
   }
@@ -63,17 +63,17 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await post({ name: name.value.trim(), password: password.value });
     if (!r.ok) {
-      error.textContent = r.body.error ?? 'Could not make your account';
+      error.textContent = r.body.error ?? 'Không thể tạo tài khoản của bạn';
       return;
     }
     try {
       localStorage.setItem('agent-office.login-name', r.body.name);
     } catch {
-      // storage blocked
+      // quyền lưu trữ bị chặn
     }
     location.replace('/');
   } catch {
-    error.textContent = 'Server unreachable';
+    error.textContent = 'Không thể kết nối đến máy chủ';
   } finally {
     submit.disabled = false;
   }

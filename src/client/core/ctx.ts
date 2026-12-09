@@ -1,6 +1,6 @@
 /**
- * Builds the context every part of the office plugs into (see context.ts), and the office's own state
- * it hands out: where you are, what you're holding, the hint bar, the view's shake.
+ * Dựng context mà mọi phần của văn phòng gắn vào (xem context.ts), và trạng thái riêng của văn phòng
+ * mà nó cung cấp: vị trí của bạn, thứ bạn đang cầm, thanh gợi ý, độ rung của góc nhìn.
  */
 import type * as THREE from 'three';
 import type { CarriedIssue } from '../../shared/protocol';
@@ -11,26 +11,26 @@ import type { Ctx, OfficeInteraction, StopWhy, Trip } from './context';
 import type { Parts } from './parts';
 import { Activities, Hooks, Interactions, Keys, Messages, Ticks, Usables, View } from './registry';
 
-/** What you can be in the middle of, in the order it gets keys, has the hint bar and stops in (see Activities). */
+/** Những hoạt động bạn có thể đang làm dở, theo thứ tự nhận phím, chiếm thanh gợi ý và dừng lại (xem Activities). */
 const ACTIVITY_ORDER = ['hanger', 'climber', 'golf', 'thrower', 'driver'];
 
-/** The office's own state: what the ctx hands out about where you are and what you hold, and what its own parts keep between frames. */
+/** Trạng thái riêng của văn phòng: thông tin ctx cung cấp về vị trí và thứ bạn cầm, cùng dữ liệu các phần tự giữ giữa các khung hình. */
 export interface CoreState {
-  /** What the hint bar last drew (see renderHint in core/hintbar.ts): anything else has it draw again. */
+  /** Thứ thanh gợi ý vẽ lần cuối (xem renderHint trong core/hintbar.ts): khác giá trị này sẽ khiến thanh vẽ lại. */
   hintKey: string;
-  /** How hard the view shakes (a landing off a pole, a bump in a car, a hiccup), easing off to 0. */
+  /** Độ rung mạnh của góc nhìn (tiếp đất từ cột trượt, xóc trong xe, giật mình), giảm dần về 0. */
   thud: number;
-  /** The issue card in your hands, taken off this floor's issues board (see features/carrying), or null. */
+  /** Thẻ issue trên tay bạn, lấy từ bảng issue của tầng này (xem features/carrying), hoặc null. */
   carrying: CarriedIssue | null;
-  /** Where you are now: up on the roof (true), or on a floor of the office. */
+  /** Vị trí hiện tại của bạn: trên sân thượng (true), hoặc ở một tầng trong văn phòng. */
   upTop: boolean;
-  /** A trip to another floor under way (see Trip, and core/travel.ts). */
+  /** Chuyến đi sang tầng khác đang diễn ra (xem Trip, và core/travel.ts). */
   trip: Trip | null;
 }
 
 /**
- * The context, and the office's own state behind it. Built before the things it hands out, which are
- * in `parts` by the time anything asks for them (see main.ts).
+ * Context và trạng thái riêng của văn phòng đằng sau nó. Được dựng trước các thành phần nó cung cấp, vốn đã
+ * nằm trong `parts` trước khi bất kỳ thứ gì yêu cầu tới (xem main.ts).
  */
 export function createCtx(parts: Parts): { ctx: Ctx; core: CoreState } {
   const core: CoreState = { hintKey: '', thud: 0, carrying: null, upTop: false, trip: null };
@@ -94,7 +94,7 @@ export function createCtx(parts: Parts): { ctx: Ctx; core: CoreState } {
     carrying: () => core.carrying,
     holdingBall: () => parts.hoops.holding(),
     hint: {
-      // Not '': that reads as "no hint shown", and a hint still up (the golf one, say) would stay up.
+      // Không dùng '': giá trị đó mang nghĩa "không hiện gợi ý", khiến gợi ý đang mở (như gợi ý golf) bị giữ nguyên.
       invalidate: () => void (core.hintKey = 'stale'),
       draw: (el, k, drawn) => {
         if (k === core.hintKey) return;

@@ -3,7 +3,7 @@ import { lastFloor, store, type Profile, type Spot } from './state';
 
 type Handler = (msg: ServerMsg) => void;
 
-/** The sign-in page, coming back to the 2D view afterwards if that's where you are (see login.ts). */
+/** Trang đăng nhập, sau đó quay lại chế độ xem 2D nếu bạn đang ở đó (xem login.ts). */
 export function loginUrl(): string {
   return location.pathname === '/lite' ? '/login?next=/lite' : '/login';
 }
@@ -14,15 +14,15 @@ export class Net {
   private statusHandlers: ((up: boolean) => void)[] = [];
   private retry = 0;
   private closedByUs = false;
-  /** The server is restarting on purpose: retry every second instead of backing off. */
+  /** Máy chủ đang chủ động khởi động lại: thử lại mỗi giây thay vì tăng dần thời gian chờ. */
   private restartExpected = false;
   up = false;
 
   constructor(
     private profile: () => Profile,
-    /** Where you are (or were, before this page), to be put back in the same spot. */
+    /** Vị trí hiện tại (hoặc trước khi vào trang này) của bạn, để đưa bạn trở lại đúng chỗ. */
     private where: () => Spot | null,
-    /** On the 2D view: in the office without standing anywhere in it (see PeerInfo.lite). */
+    /** Ở chế độ xem 2D: có mặt trong văn phòng nhưng không đứng tại vị trí nào (xem PeerInfo.lite). */
     private lite = false,
   ) {}
 
@@ -38,7 +38,7 @@ export class Net {
     const { name, color, look } = this.profile();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const q = new URLSearchParams({ name, color, skin: String(look.skin), hair: String(look.hair), style: String(look.style) });
-    // Back to the floor you were on (after a reload or a restart), in the spot you were in there.
+    // Quay lại tầng bạn đã ở (sau khi tải lại hoặc khởi động lại), tại đúng vị trí trước đó.
     const floor = store.floor ?? lastFloor();
     if (floor) q.set('floor', floor);
     if (this.lite) q.set('lite', '1');
@@ -68,7 +68,7 @@ export class Net {
       this.up = false;
       this.statusHandlers.forEach((h) => h(false));
       if (this.closedByUs) return;
-      // Session expired? Go back to the door.
+      // Phiên đã hết hạn? Quay lại cửa vào.
       try {
         const res = await fetch('/api/whoami', { cache: 'no-store' });
         if (res.status === 401) {
@@ -76,7 +76,7 @@ export class Net {
           return;
         }
       } catch {
-        // offline; keep retrying
+        // mất kết nối; tiếp tục thử lại
       }
       const delay = this.restartExpected ? 1000 : Math.min(8000, 500 * 2 ** this.retry++);
       setTimeout(() => this.connect(), delay);

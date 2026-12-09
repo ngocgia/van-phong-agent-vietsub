@@ -1,14 +1,14 @@
-# Workers' servers on your own computer
+# Máy chủ của worker trên chính máy tính của bạn
 
-Back to the [README](../README.md).
+Quay lại [README](../README.md).
 
-When the office runs on a server, the web servers its workers start (`npm run dev`, a preview build, `python -m http.server`) listen on that machine, not on yours. `agent-office tunnel` brings them to you: run it once on your own computer and leave it running, and whenever a worker starts a server, the same port opens on your computer. `http://localhost:5173` in your browser is the worker's `localhost:5173`. When the worker stops the server, the port closes again a few seconds later. There's no command per server, and nothing to restart when a new one shows up.
+Khi văn phòng chạy trên một máy chủ, các máy chủ web mà worker khởi chạy (`npm run dev`, bản preview build, `python -m http.server`) lắng nghe trên máy đó, không phải trên máy của bạn. `agent-office tunnel` mang chúng về máy bạn: chạy nó một lần trên máy tính của bạn và để nó chạy, và mỗi khi một worker khởi chạy máy chủ, đúng cổng đó sẽ mở trên máy tính của bạn. `http://localhost:5173` trong trình duyệt của bạn chính là `localhost:5173` của worker. Khi worker dừng máy chủ, cổng đó sẽ tự đóng lại sau vài giây. Không cần chạy lệnh riêng cho từng máy chủ, và không cần khởi động lại gì khi có máy chủ mới xuất hiện.
 
 ```bash
 agent-office tunnel office@203.0.113.7
 ```
 
-That's the SSH address **👥 Invite teammates** shows (on Railway, Fly.io and Dokploy it looks like `ssh://office@host:2222`). It opens the SSH tunnel to the office, opens the office in your browser, and then follows the workers:
+Đó là địa chỉ SSH mà **👥 Invite teammates** hiển thị (trên Railway, Fly.io và Dokploy nó có dạng `ssh://office@host:2222`). Nó mở đường hầm SSH tới văn phòng, mở văn phòng trong trình duyệt của bạn, rồi theo dõi các worker:
 
 ```
   🔌 agent-office tunnel
@@ -23,7 +23,7 @@ That's the SSH address **👥 Invite teammates** shows (on Railway, Fly.io and D
   - localhost:5173 closed: Byte stopped the server
 ```
 
-Already have the office open in a browser? Give it that address instead, and it leaves the way you get there alone:
+Đã mở sẵn văn phòng trong trình duyệt? Hãy đưa địa chỉ đó thay thế, và nó sẽ giữ nguyên cách bạn truy cập tới đó:
 
 ```bash
 agent-office tunnel                              # http://localhost:4600: deploy/aws.sh open, or the ssh command, is running
@@ -32,11 +32,11 @@ agent-office tunnel https://office.example.com   # an office on its own domain
 agent-office tunnel https://agent-office.tail1234.ts.net   # or on your tailnet
 ```
 
-The **🌐 Services** board in the office shows the command for the way you came in, ready to copy.
+Bảng **🌐 Services** trong văn phòng hiển thị sẵn lệnh ứng với cách bạn đã vào, chỉ việc sao chép.
 
-## Getting the command
+## Cài đặt lệnh
 
-It's part of `agent-office`, so it needs Node.js 20 or newer and the office installed on your computer (you don't have to run one there). To install without starting an office:
+Đây là một phần của `agent-office`, nên cần Node.js 20 trở lên và văn phòng được cài đặt trên máy tính của bạn (bạn không cần phải chạy văn phòng trên đó). Để cài đặt mà không khởi động văn phòng:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.sh | AGENT_OFFICE_INSTALL_ONLY=1 bash
@@ -46,24 +46,24 @@ curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/i
 $env:AGENT_OFFICE_INSTALL_ONLY = 1; irm https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/install.ps1 | iex
 ```
 
-The office it talks to has to be new enough to list its workers' servers. If it isn't, the command says so: upgrade the office (**⬆️ Upgrade the office** in the **☰** menu, or the deploy script's `update`).
+Văn phòng mà nó kết nối tới phải đủ mới để liệt kê các máy chủ của worker. Nếu không, lệnh sẽ báo cho bạn biết: hãy nâng cấp văn phòng (**⬆️ Upgrade the office** trong menu **☰**, hoặc lệnh `update` của script triển khai).
 
-## Signing in
+## Đăng nhập
 
-It signs in the way a browser does. The first time, it asks for the office password (or your name and your own password, if you have an account) in the terminal. It keeps the session, not the password, in `~/.config/agent-office/tunnel.json`, which only you can read, so it doesn't ask again for two weeks. Delete that file to sign it out.
+Nó đăng nhập giống như cách trình duyệt làm. Lần đầu tiên, nó hỏi mật khẩu văn phòng (hoặc tên và mật khẩu riêng của bạn, nếu bạn có tài khoản) trong terminal. Nó lưu phiên làm việc, chứ không lưu mật khẩu, trong `~/.config/agent-office/tunnel.json`, tệp chỉ bạn mới đọc được, nên sẽ không hỏi lại trong hai tuần. Xóa tệp đó để đăng xuất.
 
-For a script, set `AGENT_OFFICE_PASSWORD` (and `--name` or `AGENT_OFFICE_NAME` for an account).
+Khi dùng trong script, hãy đặt `AGENT_OFFICE_PASSWORD` (và `--name` hoặc `AGENT_OFFICE_NAME` cho tài khoản).
 
-## What it opens, and for whom
+## Những gì được mở, và dành cho ai
 
-- **The same port, or not at all.** A worker's server on 5173 is `localhost:5173` on your computer, so links, redirects and a front end that calls `localhost:3000` all work as they do for the worker. If something on your computer already has that port, the tunnel says so and leaves it alone, then opens it by itself once the port is free.
-- **Web servers.** The ones on the **🌐 Services** board: ports that answer HTTP, WebSockets included, so hot reload works. Every floor's servers open, not just the floor you're standing on.
-- **For anything on your computer.** The tunnel is signed in, so a browser, `curl`, a test run or another agent on your computer can use the ports without the office's sign-in. They listen on `127.0.0.1` and `::1` only, and take requests for `localhost` only, so a web page somewhere else can't point a name of its own at them. Ctrl-C closes them all.
-- **Through the office.** Everything goes to the office's own port, and the office relays it to the worker's server. So an invited SSH key, which may forward to that one port and nothing else, is enough, and nothing new is opened on the office's machine. The worker's server never sees the office's session.
-- **A restart isn't a stop.** A port stays open for about ten seconds after its server leaves the office's list, so a dev server that restarts itself, or an office too busy to see it for a moment, doesn't cut you off. Until it's back, the office answers with a page that says the server isn't running.
-- **A tunnel that drops comes back.** Given an SSH address, it notices within a minute that the connection is gone (the laptop slept, the Wi-Fi changed) and opens it again. The ports stay open meanwhile.
+- **Đúng cổng đó, hoặc không mở gì cả.** Máy chủ của worker trên cổng 5173 chính là `localhost:5173` trên máy tính của bạn, nên các liên kết, chuyển hướng và front end gọi tới `localhost:3000` đều hoạt động y như đối với worker. Nếu thứ gì đó trên máy tính của bạn đã chiếm cổng đó, đường hầm sẽ báo cho biết và bỏ qua nó, rồi tự mở ngay khi cổng trống trở lại.
+- **Các máy chủ web.** Những máy chủ trên bảng **🌐 Services**: các cổng phản hồi HTTP, bao gồm cả WebSockets, nên hot reload hoạt động. Máy chủ của mọi tầng đều được mở, không chỉ tầng bạn đang đứng.
+- **Cho mọi thứ trên máy tính của bạn.** Đường hầm đã đăng nhập sẵn, nên trình duyệt, `curl`, lần chạy test hay một agent khác trên máy tính của bạn đều có thể dùng các cổng này mà không cần đăng nhập văn phòng. Chúng chỉ lắng nghe trên `127.0.0.1` và `::1`, và chỉ nhận yêu cầu dành cho `localhost`, nên một trang web ở đâu đó khác không thể trỏ tên miền riêng của nó vào chúng. Ctrl-C sẽ đóng tất cả.
+- **Đi qua văn phòng.** Mọi thứ đều đi qua cổng riêng của văn phòng, và văn phòng chuyển tiếp nó tới máy chủ của worker. Nhờ đó, một khóa SSH được mời — vốn chỉ được phép chuyển tiếp tới đúng một cổng đó và không gì khác — là đủ, và không cần mở thêm cổng mới nào trên máy chủ văn phòng. Máy chủ của worker không bao giờ thấy phiên làm việc của văn phòng.
+- **Khởi động lại không phải là dừng.** Một cổng sẽ giữ mở khoảng mười giây sau khi máy chủ của nó biến mất khỏi danh sách của văn phòng, để một dev server tự khởi động lại, hoặc một văn phòng quá bận chưa kịp nhìn thấy nó trong giây lát, sẽ không làm bạn bị ngắt kết nối. Cho đến khi nó chạy lại, văn phòng sẽ phản hồi bằng một trang báo rằng máy chủ chưa chạy.
+- **Đường hầm bị rớt sẽ tự kết nối lại.** Khi được cung cấp địa chỉ SSH, nó nhận ra trong vòng một phút rằng kết nối đã mất (laptop vào chế độ ngủ, đổi Wi-Fi) và tự mở lại. Các cổng vẫn giữ mở trong lúc đó.
 
-## Options
+## Tùy chọn
 
 ```
 agent-office tunnel [where] [options] [-- <ssh options>]
@@ -77,6 +77,6 @@ agent-office tunnel [where] [options] [-- <ssh options>]
       --insecure          Accept a certificate nobody vouches for (an office started with --self-signed)
 ```
 
-Everything after `--` goes to `ssh`, for a key that isn't your default one: `agent-office tunnel office@203.0.113.7 -- -i ~/.ssh/office`.
+Mọi thứ sau `--` được chuyển cho `ssh`, dành cho khóa không phải khóa mặc định của bạn: `agent-office tunnel office@203.0.113.7 -- -i ~/.ssh/office`.
 
-One server at a time still works, with nothing to install: click it on the **🌐 Services** board to copy an `ssh` command that opens just that one (*Reviewing what workers build* in the [AWS reference](aws.md)).
+Mở từng máy chủ một vẫn hoạt động mà không cần cài đặt gì: nhấp vào nó trên bảng **🌐 Services** để sao chép một lệnh `ssh` chỉ mở đúng máy chủ đó (*Xem lại những gì các worker xây dựng* trong [tài liệu tham khảo AWS](aws.md)).

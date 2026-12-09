@@ -1,8 +1,8 @@
-// The agents a worker can run, and what the office knows about each of them, in one table: its
-// name, the executable it runs as, which models and reasoning efforts it takes and how its spend
-// shows. How the server starts and follows each one is its adapter in server/providers/.
+// Các agent mà nhân viên có thể chạy và thông tin văn phòng biết về từng agent trong một bảng: tên,
+// tệp thực thi, các mô hình và mức suy luận được hỗ trợ, cùng cách hiển thị
+// chi phí. Bộ điều hợp trong server/providers/ quy định cách máy chủ khởi chạy và theo dõi từng agent.
 //
-// Browser-safe: no node imports, the hire dialog reads this too.
+// Dùng an toàn trong trình duyệt: không nhập mô-đun node, hộp thoại tuyển dụng cũng đọc tệp này.
 
 export const AGENT_PROVIDERS = ['claude', 'opencode', 'codex', 'grok', 'muse', 'dsh', 'pi', 'cursor', 'custom'] as const;
 
@@ -12,7 +12,7 @@ export function isAgentProvider(value: unknown): value is AgentProvider {
   return (AGENT_PROVIDERS as readonly unknown[]).includes(value);
 }
 
-/** A Claude model alias the hire dialog and queue can request explicitly (see server/agents.ts). */
+/** Bí danh mô hình Claude mà hộp thoại tuyển dụng và hàng đợi có thể yêu cầu rõ ràng (xem server/agents.ts). */
 export type ClaudeModel = 'fable' | 'opus' | 'sonnet' | 'haiku';
 export const CLAUDE_MODELS: readonly ClaudeModel[] = ['fable', 'opus', 'sonnet', 'haiku'];
 export function isClaudeModel(value: unknown): value is ClaudeModel {
@@ -20,10 +20,10 @@ export function isClaudeModel(value: unknown): value is ClaudeModel {
 }
 
 /**
- * The model each alias stands for in Claude Code today, for the windows to say which one a worker
- * gets ("Opus 5.5", not "Opus"). Claude Code resolves the alias itself, to its own latest: a new
- * model generation means new names here. Once a worker has spoken, its card goes by the model its
- * session reports instead (see claudeModelName).
+ * Mô hình mà mỗi bí danh đại diện trong Claude Code hiện tại, để các cửa sổ cho biết nhân viên
+ * nhận mô hình nào ("Opus 5.5", thay vì "Opus"). Claude Code tự phân giải bí danh thành bản mới nhất: mỗi
+ * thế hệ mô hình mới cần tên mới ở đây. Khi nhân viên đã phản hồi, thẻ sẽ dùng mô hình mà
+ * phiên báo cáo (xem claudeModelName).
  */
 export const CLAUDE_MODEL_NAMES: Record<ClaudeModel, string> = {
   fable: 'Fable 5.1',
@@ -33,9 +33,9 @@ export const CLAUDE_MODEL_NAMES: Record<ClaudeModel, string> = {
 };
 
 /**
- * What a Claude model id is called: "Opus 5.5" for `claude-opus-5-5`, "Haiku 4.5" for
- * `claude-haiku-4-5-20251001`, "Sonnet 3.5" for the older `claude-3-5-sonnet-20241022`, with or
- * without a cloud's prefix and suffix around it. Undefined for anything that isn't one.
+ * Tên gọi của id mô hình Claude: "Opus 5.5" cho `claude-opus-5-5`, "Haiku 4.5" cho
+ * `claude-haiku-4-5-20251001`, "Sonnet 3.5" cho bản cũ `claude-3-5-sonnet-20241022`, có hoặc
+ * không có tiền tố và hậu tố của dịch vụ đám mây. Trả về undefined nếu không phải mô hình Claude.
  */
 export function claudeModelName(id: string): string | undefined {
   const cap = (family: string) => family[0].toUpperCase() + family.slice(1);
@@ -46,7 +46,7 @@ export function claudeModelName(id: string): string | undefined {
   return old ? `${cap(old[3])} ${version(old[1], old[2])}` : undefined;
 }
 
-/** Claude Code's `--effort` levels, from fastest/cheapest to most thorough. */
+/** Các mức `--effort` của Claude Code, từ nhanh/rẻ nhất đến kỹ lưỡng nhất. */
 export type AgentEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export const AGENT_EFFORTS: readonly AgentEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 export function isAgentEffort(value: unknown): value is AgentEffort {
@@ -61,14 +61,14 @@ export const CURSOR_MODEL_MAX = 128;
 export const CODEX_MODEL_MAX = 128;
 
 /**
- * DeepSeek Harness model ids are opaque option ids from its live catalog (the `session/new`
- * configuration-option state), so the office cannot validate them syntactically the way it does
- * Claude aliases or OpenCode `provider/model` ids: it only bounds length and rejects control
- * characters. A stale saved id degrades at `session/new` instead of failing the launch.
+ * Id mô hình DeepSeek Harness là id tùy chọn không thể suy ra cấu trúc từ danh mục trực tiếp (trạng thái
+ * configuration-option của `session/new`), nên văn phòng không thể kiểm tra cú pháp như với
+ * bí danh Claude hoặc id `provider/model` của OpenCode: chỉ giới hạn độ dài và từ chối ký tự
+ * điều khiển. Id đã lưu bị lỗi thời sẽ được xử lý dự phòng tại `session/new` thay vì làm khởi chạy thất bại.
  */
 export const DSH_MODEL_MAX = 256;
 
-/** OpenCode model ids are argv values, so reject anything that could be ambiguous or unsafe. */
+/** Id mô hình OpenCode là giá trị argv, nên từ chối mọi thứ có thể gây mơ hồ hoặc mất an toàn. */
 export function isValidOpenCodeModel(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > OPEN_CODE_MODEL_MAX) return false;
   if (/[\s\p{Cc}\p{Cf}]/u.test(value)) return false;
@@ -76,14 +76,14 @@ export function isValidOpenCodeModel(value: unknown): value is string {
   return parts.length >= 2 && /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/.test(parts[0]) && parts.slice(1).every((part) => part.length > 0);
 }
 
-/** Grok model ids are argv values (`grok-4.6`), so reject anything that could be ambiguous or unsafe. */
+/** Id mô hình Grok là giá trị argv (`grok-4.6`), nên từ chối mọi thứ có thể gây mơ hồ hoặc mất an toàn. */
 export function isValidGrokModel(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > GROK_MODEL_MAX) return false;
   if (/[\s\p{Cc}\p{Cf}]/u.test(value)) return false;
   return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value);
 }
 
-/** Muse model ids are argv values (`muse-spark-1.3-contributor`), so reject anything ambiguous or unsafe. */
+/** Id mô hình Muse là giá trị argv (`muse-spark-1.3-contributor`), nên từ chối mọi thứ mơ hồ hoặc mất an toàn. */
 export function isValidMuseModel(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > MUSE_MODEL_MAX) return false;
   if (/[\s\p{Cc}\p{Cf}]/u.test(value)) return false;
@@ -91,94 +91,94 @@ export function isValidMuseModel(value: unknown): value is string {
 }
 
 /**
- * Codex model ids are argv values: its own (`gpt-5.5`), or a local provider's (`gpt-oss:20b`,
- * `openai/gpt-oss-20b`). Only the characters a model name uses get through, and never a leading '-'.
+ * Id mô hình Codex là giá trị argv: của chính nó (`gpt-5.5`), hoặc của nhà cung cấp cục bộ (`gpt-oss:20b`,
+ * `openai/gpt-oss-20b`). Chỉ chấp nhận ký tự dùng trong tên mô hình và không bao giờ cho phép bắt đầu bằng '-'.
  */
 export function isValidCodexModel(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= CODEX_MODEL_MAX && /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/.test(value);
 }
 
 /**
- * Pi takes model ids, fuzzy model names and provider/model patterns (`sonnet`, `openai/gpt-4.1`,
- * `sonnet:high`). They're argv values, and a Windows `.cmd` launcher runs them through cmd.exe, so
- * only the characters a model name uses get through, and never a leading '-'.
+ * Pi nhận id mô hình, tên mô hình khớp gần đúng và mẫu provider/model (`sonnet`, `openai/gpt-4.1`,
+ * `sonnet:high`). Đây là giá trị argv, và trình khởi chạy `.cmd` trên Windows chuyển qua cmd.exe, nên
+ * chỉ chấp nhận ký tự dùng trong tên mô hình và không bao giờ cho phép bắt đầu bằng '-'.
  */
 export function isValidPiModel(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= PI_MODEL_MAX && /^[A-Za-z0-9._:/@+][A-Za-z0-9._:/@+-]*$/.test(value);
 }
 
 /**
- * Cursor model ids are argv values (`gpt-5`, `sonnet-4-thinking`), and a parameterized one carries
- * its overrides in brackets (`claude-opus-4-8[context=1m,effort=high]`). Only those characters get
- * through, and never a leading '-'.
+ * Id mô hình Cursor là giá trị argv (`gpt-5`, `sonnet-4-thinking`), mô hình có tham số chứa
+ * các giá trị ghi đè trong ngoặc vuông (`claude-opus-4-8[context=1m,effort=high]`). Chỉ chấp nhận các ký tự đó
+ * và không bao giờ cho phép bắt đầu bằng '-'.
  */
 export function isValidCursorModel(value: unknown): value is string {
   return typeof value === 'string' && value.length <= CURSOR_MODEL_MAX && /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9._-]+=[A-Za-z0-9._-]+(?:,[A-Za-z0-9._-]+=[A-Za-z0-9._-]+)*\])?$/.test(value);
 }
 
-/** DSH catalog ids are opaque, so only their length and control characters can be checked here. */
+/** Id danh mục DSH không thể suy ra cấu trúc, nên ở đây chỉ kiểm tra độ dài và ký tự điều khiển. */
 export function isValidDshModel(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > DSH_MODEL_MAX) return false;
   return !/[\p{Cc}\p{Cf}]/u.test(value);
 }
 
-/** One model a provider offers, for the hire dialog: a fixed one, or one its own CLI lists (see server/models.ts). */
+/** Một mô hình nhà cung cấp có, dùng cho hộp thoại tuyển dụng: cố định hoặc do CLI liệt kê (xem server/models.ts). */
 export interface ModelOption {
   id: string;
-  /** What it's called, when that's more than its id ("GPT-5.5", "Opus 5.5"). */
+  /** Tên gọi, khi có tên ngoài id ("GPT-5.5", "Opus 5.5"). */
   name?: string;
-  /** The reasoning efforts it takes, when its catalogue says: every one, when it doesn't. */
+  /** Các mức suy luận được hỗ trợ nếu danh mục có nêu; nếu không thì hỗ trợ mọi mức. */
   efforts?: AgentEffort[];
 }
 
-/** How the hire dialog asks for a provider's model (see client ui/provider.ts). */
+/** Cách hộp thoại tuyển dụng yêu cầu mô hình của nhà cung cấp (xem phía máy khách ui/provider.ts). */
 export interface ModelField {
-  /** Picked from a list (the fixed ones, or its catalogue), or typed in, with its catalogue as suggestions. */
+  /** Chọn từ danh sách (cố định hoặc danh mục), hoặc nhập với các gợi ý từ danh mục. */
   pick: 'list' | 'typed';
-  /** The ones it always has (Claude Code's aliases). */
+  /** Các mô hình luôn có (bí danh của Claude Code). */
   fixed?: readonly ModelOption[];
-  /** Its CLI lists them: the office asks it, at /api/agents/<provider>/models. */
+  /** CLI liệt kê chúng: văn phòng truy vấn tại /api/agents/<provider>/models. */
   catalog?: boolean;
-  /** What leaving it alone gets: "Default (Grok settings)". */
+  /** Kết quả khi giữ nguyên: "Mặc định (cài đặt Grok)". */
   unset: string;
-  /** The longest id it takes, for a typed one. */
+  /** Độ dài id tối đa được chấp nhận khi nhập. */
   max?: number;
-  /** The line under the fields. */
+  /** Dòng bên dưới các trường. */
   hint: string;
-  /** What a typed id it turns down says. */
+  /** Thông báo khi id nhập vào bị từ chối. */
   invalid?: string;
 }
 
 export interface ProviderMeta {
-  /** What the office's windows call it. */
+  /** Tên gọi trong các cửa sổ văn phòng. */
   label: string;
-  /** What the server's messages and --help call it, where that's shorter ("Muse"). */
+  /** Tên gọi trong thông báo máy chủ và --help, nếu ngắn hơn ("Muse"). */
   name: string;
-  /** The executable it runs as: an office started with `--agent <bin>` runs it (see server/agents.ts). None for a custom --agent. */
+  /** Tệp thực thi: văn phòng khởi động với `--agent <bin>` sẽ chạy nó (xem server/agents.ts). Không có với --agent tùy chỉnh. */
   bin?: string;
-  /** Takes a model picked for each worker: which ids (they end up on its command line, so they're checked). */
+  /** Nhận mô hình chọn riêng cho mỗi nhân viên: các id được phép (được đưa vào dòng lệnh nên cần kiểm tra). */
   validModel?: (value: unknown) => value is string;
-  /** What asking for a model `validModel` turns down says. */
+  /** Thông báo khi mô hình được yêu cầu bị `validModel` từ chối. */
   invalidModel?: string;
-  /** How the hire dialog asks for that model. A provider that takes one has this too (a test checks). */
+  /** Cách hộp thoại tuyển dụng yêu cầu mô hình đó. Nhà cung cấp nhận mô hình cũng có trường này (có kiểm thử). */
   models?: ModelField;
-  /** Takes a reasoning effort picked for each worker. */
+  /** Nhận mức suy luận chọn riêng cho mỗi nhân viên. */
   takesEffort?: boolean;
-  /** What it calls its reasoning effort, when that isn't "Effort". */
+  /** Tên gọi mức suy luận nếu khác "Mức suy luận". */
   effortLabel?: string;
-  /** Why it has no model or effort to pick, for the hire dialog to say. */
+  /** Lý do không có mô hình hoặc mức suy luận để chọn, dùng trong hộp thoại tuyển dụng. */
   unpicked?: string;
-  /** How its spend shows on a worker's card, in the workers list and in the queue (see client ui/provider.ts). */
+  /** Cách chi phí hiển thị trên thẻ nhân viên, trong danh sách nhân viên và hàng đợi (xem phía máy khách ui/provider.ts). */
   usage: {
-    /** Tracked from its start, numbers or not: the office reads them off its session itself. */
+    /** Theo dõi từ lúc khởi chạy, dù có số liệu hay không: văn phòng tự đọc từ phiên. */
     tracked?: boolean;
-    /** It reports numbers of its own: until the first report comes in, it's waiting for one rather than untracked. */
+    /** Tự báo cáo số liệu: trước báo cáo đầu tiên, trạng thái là chờ báo cáo thay vì không theo dõi. */
     reports?: boolean;
-    /** Its reports leave the cost out unless they say it's known. */
+    /** Báo cáo không có chi phí trừ khi xác nhận đã biết chi phí. */
     noCost?: boolean;
-    /** What it says while it waits for its first numbers. */
+    /** Nội dung hiển thị khi chờ số liệu đầu tiên. */
     waiting?: string;
-    /** The note under the provider picker. */
+    /** Ghi chú dưới bộ chọn nhà cung cấp. */
     note: string;
   };
 }
@@ -189,53 +189,53 @@ export const PROVIDER_META: Record<AgentProvider, ProviderMeta> = {
     name: 'Claude Code',
     bin: 'claude',
     validModel: isClaudeModel,
-    invalidModel: 'Invalid Claude model (expected fable, opus, sonnet or haiku)',
+    invalidModel: 'Mô hình Claude không hợp lệ (cần fable, opus, sonnet hoặc haiku)',
     models: {
       pick: 'list',
       fixed: CLAUDE_MODELS.map((id) => ({ id, name: CLAUDE_MODEL_NAMES[id] })),
-      unset: 'Default (--agent-args)',
-      hint: 'The cost panel tracks each model separately.',
+      unset: 'Mặc định (--agent-args)',
+      hint: 'Bảng chi phí theo dõi riêng từng mô hình.',
     },
     takesEffort: true,
-    usage: { tracked: true, note: 'Office usage and budget track Claude Code.' },
+    usage: { tracked: true, note: 'Mức sử dụng và ngân sách văn phòng theo dõi Claude Code.' },
   },
   opencode: {
     label: 'OpenCode',
     name: 'OpenCode',
     bin: 'opencode',
     validModel: isValidOpenCodeModel,
-    invalidModel: 'Invalid OpenCode model (expected provider/model without whitespace)',
+    invalidModel: 'Mô hình OpenCode không hợp lệ (cần provider/model không có khoảng trắng)',
     models: {
       pick: 'typed',
       catalog: true,
-      unset: 'Default (OpenCode settings)',
+      unset: 'Mặc định (cài đặt OpenCode)',
       max: OPEN_CODE_MODEL_MAX,
-      hint: 'Optional provider/model: choose a suggestion or type one. Effort is the model\u2019s variant in OpenCode.',
-      invalid: 'Use provider/model format without whitespace or control characters (up to 256 characters).',
+      hint: 'provider/model tùy chọn: chọn một gợi ý hoặc tự nhập. Mức suy luận là biến thể của mô hình trong OpenCode.',
+      invalid: 'Dùng định dạng provider/model không có khoảng trắng hoặc ký tự điều khiển (tối đa 256 ký tự).',
     },
     takesEffort: true,
-    usage: { reports: true, waiting: 'waiting for metrics', note: 'OpenCode reports model/provider estimates; they are not billing, and arrive after the first report.' },
+    usage: { reports: true, waiting: 'đang chờ số liệu', note: 'OpenCode cung cấp số liệu ước tính của mô hình/nhà cung cấp sau báo cáo đầu tiên; đây không phải số liệu thanh toán.' },
   },
   codex: {
     label: 'Codex',
     name: 'Codex',
     bin: 'codex',
     validModel: isValidCodexModel,
-    invalidModel: 'Invalid Codex model (expected a model id such as gpt-5.5, without whitespace)',
+    invalidModel: 'Mô hình Codex không hợp lệ (cần id mô hình như gpt-5.5, không có khoảng trắng)',
     models: {
       pick: 'list',
       catalog: true,
-      unset: 'Default (Codex settings)',
+      unset: 'Mặc định (cài đặt Codex)',
       max: CODEX_MODEL_MAX,
-      hint: 'Optional model and effort for this worker.',
-      invalid: 'Use a Codex model id without whitespace (up to 128 characters).',
+      hint: 'Mô hình và mức suy luận tùy chọn cho nhân viên này.',
+      invalid: 'Dùng id mô hình Codex không có khoảng trắng (tối đa 128 ký tự).',
     },
     takesEffort: true,
     usage: {
       reports: true,
       noCost: true,
-      waiting: 'waiting for first report',
-      note: 'Review Office hooks in /hooks to enable tracking. Codex reports root-session tokens; subagents are excluded and cost is unavailable.',
+      waiting: 'đang chờ báo cáo đầu tiên',
+      note: 'Xem các hook của văn phòng trong /hooks để bật theo dõi. Codex báo cáo token của phiên gốc; không gồm agent con và không có số liệu chi phí.',
     },
   },
   grok: {
@@ -243,118 +243,118 @@ export const PROVIDER_META: Record<AgentProvider, ProviderMeta> = {
     name: 'Grok',
     bin: 'grok',
     validModel: isValidGrokModel,
-    invalidModel: 'Invalid Grok model',
+    invalidModel: 'Mô hình Grok không hợp lệ',
     models: {
       pick: 'list',
       catalog: true,
-      unset: 'Default (Grok settings)',
+      unset: 'Mặc định (cài đặt Grok)',
       max: GROK_MODEL_MAX,
-      hint: 'Optional model and effort for this worker.',
-      invalid: 'Use a Grok model id without whitespace (up to 64 characters).',
+      hint: 'Mô hình và mức suy luận tùy chọn cho nhân viên này.',
+      invalid: 'Dùng id mô hình Grok không có khoảng trắng (tối đa 64 ký tự).',
     },
     takesEffort: true,
-    usage: { note: 'Grok spend is not metered by the office; token totals stay in the worker terminal.' },
+    usage: { note: 'Văn phòng không đo chi phí Grok; tổng token nằm trong cửa sổ dòng lệnh của nhân viên.' },
   },
   muse: {
     label: 'Muse Code',
     name: 'Muse',
     bin: 'muse',
     validModel: isValidMuseModel,
-    invalidModel: 'Invalid Muse model',
+    invalidModel: 'Mô hình Muse không hợp lệ',
     models: {
       pick: 'typed',
-      unset: 'Default (Muse settings)',
+      unset: 'Mặc định (cài đặt Muse)',
       max: MUSE_MODEL_MAX,
-      hint: 'Optional model id (for example muse-spark-1.3-contributor) and effort for this worker.',
-      invalid: 'Use a Muse model id without whitespace or control characters (up to 128 characters).',
+      hint: 'Id mô hình (ví dụ muse-spark-1.3-contributor) và mức suy luận tùy chọn cho nhân viên này.',
+      invalid: 'Dùng id mô hình Muse không có khoảng trắng hoặc ký tự điều khiển (tối đa 128 ký tự).',
     },
     takesEffort: true,
-    usage: { note: 'Muse spend is not metered by the office; token totals stay in the worker terminal.' },
+    usage: { note: 'Văn phòng không đo chi phí Muse; tổng token nằm trong cửa sổ dòng lệnh của nhân viên.' },
   },
   dsh: {
     label: 'DeepSeek Harness',
     name: 'DeepSeek Harness',
     bin: 'dsh',
     validModel: isValidDshModel,
-    invalidModel: 'Invalid DeepSeek Harness model (expected a catalog model id of up to 256 characters)',
+    invalidModel: 'Mô hình DeepSeek Harness không hợp lệ (cần id mô hình trong danh mục, tối đa 256 ký tự)',
     models: {
       pick: 'typed',
-      unset: 'Default (DSH profile)',
+      unset: 'Mặc định (hồ sơ DSH)',
       max: DSH_MODEL_MAX,
-      hint: 'Optional model id from DeepSeek Harness\u2019s catalog, and effort; leave empty to use the profile default.',
-      invalid: 'Use a DeepSeek Harness catalog model id of up to 256 characters without control characters.',
+      hint: 'Id mô hình từ danh mục DeepSeek Harness và mức suy luận là tùy chọn; để trống để dùng mặc định của hồ sơ.',
+      invalid: 'Dùng id mô hình trong danh mục DeepSeek Harness, tối đa 256 ký tự, không có ký tự điều khiển.',
     },
     takesEffort: true,
-    usage: { reports: true, waiting: 'waiting for first report', note: 'DeepSeek Harness reports context usage over ACP after its first turn; cost may be unavailable.' },
+    usage: { reports: true, waiting: 'đang chờ báo cáo đầu tiên', note: 'DeepSeek Harness báo cáo mức sử dụng ngữ cảnh qua ACP sau lượt đầu tiên; có thể không có số liệu chi phí.' },
   },
   pi: {
     label: 'Pi',
     name: 'Pi',
     bin: 'pi',
     validModel: isValidPiModel,
-    invalidModel: 'Invalid Pi model (expected a model name or provider/model without whitespace)',
+    invalidModel: 'Mô hình Pi không hợp lệ (cần tên mô hình hoặc provider/model không có khoảng trắng)',
     models: {
       pick: 'typed',
-      unset: 'Default (Pi settings)',
+      unset: 'Mặc định (cài đặt Pi)',
       max: PI_MODEL_MAX,
-      hint: 'Optional model name or provider/model; leave Default to use Pi settings.',
-      invalid: 'Use a Pi model name or provider/model: letters, digits and . _ : / @ + - (up to 256 characters).',
+      hint: 'Tên mô hình hoặc provider/model là tùy chọn; giữ Mặc định để dùng cài đặt Pi.',
+      invalid: 'Dùng tên mô hình Pi hoặc provider/model: chữ cái, chữ số và . _ : / @ + - (tối đa 256 ký tự).',
     },
     takesEffort: true,
-    effortLabel: 'Thinking',
-    usage: { note: 'Pi uses your existing Pi login and settings. Usage and cost stay in its terminal; the office does not meter them.' },
+    effortLabel: 'Suy nghĩ',
+    usage: { note: 'Pi dùng thông tin đăng nhập và cài đặt Pi hiện có. Mức sử dụng và chi phí nằm trong cửa sổ dòng lệnh; văn phòng không đo các số liệu này.' },
   },
   cursor: {
     label: 'Cursor',
     name: 'Cursor',
     bin: 'cursor-agent',
     validModel: isValidCursorModel,
-    invalidModel: 'Invalid Cursor model (expected a model id such as gpt-5, with any overrides in brackets)',
+    invalidModel: 'Mô hình Cursor không hợp lệ (cần id mô hình như gpt-5, các giá trị ghi đè đặt trong ngoặc vuông)',
     models: {
       pick: 'typed',
       catalog: true,
-      unset: 'Default (Cursor settings)',
+      unset: 'Mặc định (cài đặt Cursor)',
       max: CURSOR_MODEL_MAX,
-      hint: 'Optional model id; suggestions come from `cursor-agent models` once Cursor is signed in on the office machine. An effort goes in brackets after it: model[effort=high].',
-      invalid: 'Use a Cursor model id: letters, digits and . _ -, with any overrides in brackets, like model[effort=high] (up to 128 characters).',
+      hint: 'Id mô hình là tùy chọn; gợi ý lấy từ `cursor-agent models` sau khi đăng nhập Cursor trên máy văn phòng. Mức suy luận đặt trong ngoặc vuông phía sau: model[effort=high].',
+      invalid: 'Dùng id mô hình Cursor: chữ cái, chữ số và . _ -, với các giá trị ghi đè trong ngoặc vuông, như model[effort=high] (tối đa 128 ký tự).',
     },
-    usage: { note: 'Cursor uses the Cursor CLI login on the office machine. Usage and cost stay in its terminal and your Cursor account; the office does not meter them.' },
+    usage: { note: 'Cursor dùng thông tin đăng nhập Cursor CLI trên máy văn phòng. Mức sử dụng và chi phí nằm trong cửa sổ dòng lệnh và tài khoản Cursor; văn phòng không đo các số liệu này.' },
   },
   custom: {
-    label: 'Custom',
-    name: 'Custom',
-    unpicked: 'A custom --agent runs as it is: set its model and effort in --agent-args.',
-    usage: { note: 'Usage is untracked unless compatible Claude Code hooks report it.' },
+    label: 'Tùy chỉnh',
+    name: 'Tùy chỉnh',
+    unpicked: '--agent tùy chỉnh chạy theo cấu hình có sẵn: đặt mô hình và mức suy luận trong --agent-args.',
+    usage: { note: 'Mức sử dụng không được theo dõi trừ khi các hook Claude Code tương thích báo cáo.' },
   },
 };
 
-/** What the table says about `provider`, when it's one (saved state and the wire can hold anything). */
+/** Thông tin trong bảng về `provider` nếu hợp lệ (trạng thái lưu và dữ liệu truyền có thể chứa bất kỳ giá trị nào). */
 export function providerMeta(provider: unknown): ProviderMeta | undefined {
   return isAgentProvider(provider) ? PROVIDER_META[provider] : undefined;
 }
 
-/** Whether a model can be picked for a worker on `provider`. */
+/** Kiểm tra có thể chọn mô hình cho nhân viên trên `provider` hay không. */
 export function takesModel(provider: unknown): boolean {
   return !!providerMeta(provider)?.validModel;
 }
 
-/** Whether a reasoning effort can be picked for a worker on `provider`. */
+/** Kiểm tra có thể chọn mức suy luận cho nhân viên trên `provider` hay không. */
 export function takesEffort(provider: unknown): boolean {
   return !!providerMeta(provider)?.takesEffort;
 }
 
-/** A saved model, when `provider` takes that one; for what workers.json or the queue kept, which may be from anywhere. */
+/** Mô hình đã lưu khi `provider` hỗ trợ; dành cho dữ liệu workers.json hoặc hàng đợi lưu lại, có thể từ bất kỳ nguồn nào. */
 export function savedModel(provider: unknown, model: unknown): string | undefined {
   return providerMeta(provider)?.validModel?.(model) ? (model as string) : undefined;
 }
 
-/** A saved reasoning effort, when `provider` takes one. */
+/** Mức suy luận đã lưu khi `provider` hỗ trợ. */
 export function savedEffort(provider: unknown, effort: unknown): AgentEffort | undefined {
   return takesEffort(provider) && isAgentEffort(effort) ? effort : undefined;
 }
 
-/** "a, b or c": the names of the providers that `has` holds for, in the table's order. */
+/** "a, b hoặc c": tên các nhà cung cấp thỏa mãn `has`, theo thứ tự trong bảng. */
 export function providerNames(has: (meta: ProviderMeta) => boolean): string {
   const names = AGENT_PROVIDERS.map((p) => PROVIDER_META[p]).filter(has).map((m) => m.name);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names.join('');
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} hoặc ${names[names.length - 1]}` : names.join('');
 }

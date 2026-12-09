@@ -13,25 +13,25 @@ interface Answer {
   body: string;
 }
 
-/** The office as `agent-office tunnel` reaches it: through an SSH tunnel on localhost, or at its own address. */
+/** Văn phòng mà `agent-office tunnel` truy cập: qua đường hầm SSH trên localhost hoặc tại địa chỉ riêng. */
 export class Office {
   readonly secure: boolean;
   readonly hostname: string;
   readonly port: number;
-  /** Its address as a browser has it, e.g. http://localhost:4600. */
+  /** Địa chỉ của văn phòng theo trình duyệt, ví dụ http://localhost:4600. */
   readonly origin: string;
-  /** The Host the office expects from someone who came to it by that address. */
+  /** Giá trị Host mà văn phòng mong đợi từ người truy cập qua địa chỉ đó. */
   readonly host: string;
-  /** Whether that's this computer's own address (an SSH tunnel, or an office running here). */
+  /** Địa chỉ đó có thuộc máy này không (đường hầm SSH hoặc văn phòng chạy tại đây). */
   readonly local: boolean;
-  /** One set of connections for everything sent to the office, kept open between requests. */
+  /** Một nhóm kết nối cho mọi dữ liệu gửi tới văn phòng, được giữ mở giữa các yêu cầu. */
   private agent: http.Agent | https.Agent;
-  /** The session this client is signed in with ('' until it is). */
+  /** Phiên mà máy khách này dùng để đăng nhập ('' cho đến khi đăng nhập). */
   token = '';
 
   constructor(
     url: URL,
-    /** Take a certificate nobody vouches for (an office started with --self-signed). */
+    /** Chấp nhận chứng chỉ không được bảo chứng (văn phòng khởi động với --self-signed). */
     private insecure = false,
   ) {
     this.secure = url.protocol === 'https:';
@@ -44,21 +44,21 @@ export class Office {
   }
 
   /**
-   * The Cookie header that signs a request in, after whatever cookies `theirs` already has. The
-   * office names its cookie after its port when the Host has one, so both names go along.
+   * Tiêu đề Cookie dùng để xác thực yêu cầu, nối sau các cookie sẵn có trong `theirs`.
+   * Văn phòng đặt tên cookie theo cổng nếu Host có cổng, nên gửi kèm cả hai tên.
    */
   cookie(theirs?: string): string {
     const mine = `${COOKIE_NAME}=${this.token}; ${COOKIE_NAME}_${this.port}=${this.token}`;
     return theirs ? `${theirs}; ${mine}` : mine;
   }
 
-  /** A request to the office; `headers` go as they are. */
+  /** Yêu cầu gửi tới văn phòng; giữ nguyên `headers`. */
   request(method: string | undefined, path: string | undefined, headers: http.OutgoingHttpHeaders, onResponse: (res: http.IncomingMessage) => void): http.ClientRequest {
     const opts = { host: this.hostname, port: this.port, method, path, headers, agent: this.agent };
     return this.secure ? https.request(opts, onResponse) : http.request(opts, onResponse);
   }
 
-  /** A raw connection to the office, for a WebSocket; `ready` once it can be written to. */
+  /** Kết nối trực tiếp tới văn phòng cho WebSocket; gọi `ready` khi có thể ghi dữ liệu. */
   connect(ready: () => void): net.Socket {
     if (!this.secure) return net.connect(this.port, this.hostname, ready);
     const servername = net.isIP(this.hostname) ? undefined : this.hostname;
@@ -88,7 +88,7 @@ export class Office {
     });
   }
 
-  /** Whether an office answers there. */
+  /** Văn phòng có phản hồi tại đó hay không. */
   async up(): Promise<boolean> {
     try {
       const r = await this.call('GET', '/api/health');
@@ -98,13 +98,13 @@ export class Office {
     }
   }
 
-  /** Which fields its sign-in asks for: a name when there are accounts, the shared password while it's on. */
+  /** Các trường cần khi đăng nhập: tên khi có tài khoản, mật khẩu chung khi tùy chọn này được bật. */
   async loginOptions(): Promise<{ accounts: boolean; shared: boolean }> {
     const o = parse((await this.call('GET', '/api/login')).body) as { accounts?: unknown; shared?: unknown } | undefined;
     return { accounts: o?.accounts === true, shared: o?.shared !== false };
   }
 
-  /** Signs in; resolves to why it didn't work, or '' when it did (and `token` is set). */
+  /** Đăng nhập; trả về lý do thất bại, hoặc '' khi thành công (và đã đặt `token`). */
   async signIn(name: string, password: string): Promise<string> {
     const r = await this.call('POST', '/api/login', { name, password });
     if (r.status !== 200) return (parse(r.body) as { error?: string } | undefined)?.error || `Sign-in failed (${r.status})`;
@@ -119,8 +119,8 @@ export class Office {
   }
 
   /**
-   * The workers' web servers. 'signed-out' when the session isn't good (any more), 'old' when the
-   * office is a version from before it could say; throws when it can't be reached.
+   * Các máy chủ web của nhân viên. 'signed-out' khi phiên không còn hợp lệ, 'old' khi
+   * phiên bản văn phòng quá cũ để cung cấp danh sách; ném lỗi khi không thể kết nối.
    */
   async forwards(): Promise<ForwardList | 'signed-out' | 'old'> {
     const r = await this.call('GET', FORWARDS_PATH);

@@ -1,28 +1,28 @@
-// Cursor CLI: its hooks go in the hooks.json of the folder each worker runs in (see ../cursor.ts),
-// since that and ~/.cursor, which the office never touches, are the only places it reads them from,
-// and report on /hooks/cursor. It runs on the machine's own Cursor login. Its spend isn't metered by
-// the office, and nothing tells the office about a permission prompt: a worker waiting on one shows
-// as working until it's answered.
+// Cursor CLI: hook nằm trong hooks.json của thư mục mà mỗi nhân viên chạy (xem ../cursor.ts),
+// vì đó và ~/.cursor, nơi văn phòng không bao giờ sửa đổi, là hai nơi duy nhất nó đọc hook,
+// và báo cáo qua /hooks/cursor. Nó dùng thông tin đăng nhập Cursor sẵn có trên máy. Chi phí sử dụng không được
+// văn phòng đo lường, và văn phòng không nhận được thông báo khi có yêu cầu cấp quyền: nhân viên đang chờ sẽ hiển thị
+// là đang làm việc cho đến khi yêu cầu được trả lời.
 import { addCursorHooks, cursorBlocked, normalizeCursorHook, removeCursorHooks, withoutCursorLaunchArgs, writeCursorHook } from '../cursor.js';
 import { reduceLifecycle } from '../workers/lifecycle.js';
 import type { ProviderAdapter } from './types.js';
 
 interface CursorSetup {
-  /** The helper its hooks run. */
+  /** Chương trình hỗ trợ mà hook chạy. */
   hook: string;
 }
 
 export const cursor: ProviderAdapter<undefined, CursorSetup> = {
   id: 'cursor',
-  // What Cursor sets in its own shells. CURSOR_API_KEY stays: a worker signs in with it when it's set.
+  // Các biến Cursor đặt trong shell của nó. Giữ CURSOR_API_KEY: nhân viên dùng biến này để đăng nhập nếu đã được đặt.
   scrubEnv: ['CURSOR_AGENT', 'CURSOR_CLI', 'CURSOR_INVOKED_AS', 'CURSOR_CONVERSATION_ID', 'CURSOR_REQUEST_ID'],
   prepare: ({ dataDir }) => ({ hook: writeCursorHook(dataDir) }),
   launch({ h: { info }, args, prompt, resumeSessionId, cwd, setup }) {
     args = withoutCursorLaunchArgs(args);
     addCursorHooks(cwd, setup.hook, info.id);
-    // The office made this folder for it. Cursor's own permission prompts stay as they are.
+    // Văn phòng đã tạo thư mục này cho nó. Các yêu cầu cấp quyền của Cursor được giữ nguyên.
     args.push('--trust');
-    // Its chat id is the first one its hooks name. A resumed chat keeps the model it had.
+    // ID cuộc trò chuyện là ID đầu tiên mà hook báo cáo. Cuộc trò chuyện được tiếp tục giữ nguyên mô hình trước đó.
     if (resumeSessionId) args.push(`--resume=${resumeSessionId}`);
     else if (info.model) args.push('--model', info.model);
     if (prompt) args.push('--', prompt);
@@ -35,13 +35,13 @@ export const cursor: ProviderAdapter<undefined, CursorSetup> = {
     handle(h, event, payload) {
       const report = normalizeCursorHook(event, payload);
       if (!report) return false;
-      // A chat started over inside the terminal fires no sessionStart: its first prompt is the first the office hears of it.
+      // Cuộc trò chuyện bắt đầu lại trong terminal không phát sessionStart: văn phòng chỉ biết đến nó khi có yêu cầu đầu tiên.
       if (report.event === 'UserPromptSubmit' && h.info.sessionId && h.info.sessionId !== report.sessionId) {
         reduceLifecycle(h, { sessionId: report.sessionId, event: 'SessionStart', source: 'clear' });
       }
       return reduceLifecycle(h, report);
     },
   },
-  // A resumed chat fires no sessionStart, so it's idle as soon as it runs; the login screen is read off its terminal.
+  // Cuộc trò chuyện được tiếp tục không phát sessionStart, nên ở trạng thái rảnh ngay khi chạy; màn hình đăng nhập được đọc từ terminal.
   screen: { blocked: cursorBlocked },
 };

@@ -7,13 +7,13 @@ import { h, openModal, toast, type Modal } from '../../ui/dom';
 import { ScreenZoom } from '../arcade/ui';
 import { Blocks, H, W, paintScreen, type ScreenView } from './blocks';
 
-/** What the cabinet makes a noise about: a piece landing, lines clearing (how many), the game ending. */
+/** Các sự kiện khiến máy phát âm thanh: khối chạm đáy, xóa hàng (số hàng), kết thúc ván. */
 export type CabinetSound = 'land' | 'clear' | 'over';
 
-/** Your game goes out to everyone watching at most this often (ms). */
+/** Khoảng thời gian tối thiểu giữa các lần gửi ván chơi của bạn đến người xem (ms). */
 const FRAME_MS = 90;
 
-/** Keys for the game, by `code`. */
+/** Các phím điều khiển trò chơi, theo `code`. */
 const KEYS: Record<string, 'left' | 'right' | 'down' | 'turn' | 'back' | 'drop' | 'hold' | 'pause' | 'go'> = {
   ArrowLeft: 'left',
   KeyA: 'left',
@@ -34,38 +34,38 @@ const KEYS: Record<string, 'left' | 'right' | 'down' | 'turn' | 'back' | 'drop' 
 };
 
 /**
- * The arcade cabinet in the lounge. Press E there and the camera glides up to its screen, where you
- * play BLOCKFALL (blocks.ts) on the keyboard. Everyone else on the floor sees your game on the
- * cabinet as you play, and can walk up and press E to watch it up close. One of your workers needing
- * input pauses it and says who; walking away leaves it paused for when you come back. Its score goes
- * on the building's high-score table when you walk away and when the game ends.
+ * Máy trò chơi trong phòng nghỉ. Nhấn E tại đó để camera tiến sát màn hình, nơi bạn
+ * chơi BLOCKFALL (blocks.ts) bằng bàn phím. Những người khác cùng tầng thấy ván chơi trên
+ * máy khi bạn chơi, và có thể đến gần rồi nhấn E để xem sát hơn. Khi một nhân viên của bạn cần
+ * phản hồi, trò chơi tạm dừng và cho biết ai đang chờ; khi bạn rời đi, ván vẫn tạm dừng để chờ bạn trở lại. Điểm được ghi
+ * vào bảng điểm cao của tòa nhà khi bạn rời đi và khi ván kết thúc.
  */
 export class Cabinet {
   private mode: 'play' | 'watch' | null = null;
   private modal: Modal | null = null;
   private readonly view: ScreenZoom;
-  /** Your game: the one you're playing, or the one you left paused. */
+  /** Ván của bạn: ván đang chơi hoặc ván bạn đã để tạm dừng. */
   private game: Blocks | null = null;
-  /** The game you last asked the office to carry on with, until it says which one you're on ('' for a new one). */
+  /** Ván gần nhất bạn yêu cầu văn phòng tiếp tục, cho đến khi văn phòng xác nhận ván đang chơi ('' là ván mới). */
   private asked = '';
-  /** Its game-over sound has played. */
+  /** Âm thanh kết thúc ván đã phát. */
   private ended = false;
   private sent = { version: -1, at: 0 };
-  /** The worker whose question paused your game. */
+  /** Nhân viên có câu hỏi khiến ván của bạn tạm dừng. */
   private waiting: WorkerInfo | null = null;
-  /** Who you're watching. */
+  /** Người bạn đang xem. */
   private watching = '';
-  /** What the cabinet in the office shows. */
+  /** Nội dung hiển thị trên máy trò chơi trong văn phòng. */
   private readonly picture = document.createElement('canvas');
   private readonly texture = new THREE.CanvasTexture(this.picture);
-  /** The screen you play or watch on up close, drawn at the size it shows on the page so it stays crisp. */
+  /** Màn hình chơi hoặc xem ở cự ly gần, được vẽ theo kích thước hiển thị trên trang để luôn sắc nét. */
   private board: HTMLCanvasElement | null = null;
-  /** Over the screen while a worker waits on you: who, and a way to its terminal. */
+  /** Hiện trên màn hình khi nhân viên chờ bạn: tên nhân viên và cách mở terminal của họ. */
   private call: HTMLElement | null = null;
   private dirty = true;
   private painted = -1;
   private blink = -1;
-  /** The last frame from whoever's playing, to hear what changed. */
+  /** Khung hình mới nhất của người đang chơi, dùng để phát âm thanh theo thay đổi. */
   private heard: CabinetFrame | null = null;
 
   constructor(
@@ -81,37 +81,37 @@ export class Cabinet {
     const mat = screen.material as THREE.MeshBasicMaterial;
     mat.map = this.texture;
     mat.color.set('#ffffff');
-    // Canvas text only picks up the office's font once it has loaded.
+    // Chữ trên canvas chỉ dùng phông chữ của văn phòng sau khi phông được tải xong.
     void document.fonts.ready.then(() => (this.dirty = true));
     store.on('cabinet', () => this.onState());
     store.on('cabinetFrame', () => this.onFrame());
     store.on('workers', () => this.onWorkers());
-    // Clicked off into another window: the game waits for you.
+    // Chuyển sang cửa sổ khác: trò chơi chờ bạn.
     window.addEventListener('blur', () => {
       if (this.mode === 'play') this.game?.pause(true);
     });
-    // Closing the tab mid-game: the office sees the game as it stands, so what you scored still counts.
+    // Đóng thẻ giữa ván: văn phòng nhận trạng thái hiện tại của ván để điểm đã ghi vẫn được tính.
     window.addEventListener('pagehide', () => {
       if (this.mode === 'play') this.sendFrame();
     });
   }
 
-  /** Anywhere between your view and the screen: your first-person hands would cover it. */
+  /** Bất cứ vị trí nào giữa góc nhìn và màn hình: bàn tay ở góc nhìn thứ nhất sẽ che màn hình. */
   get zoomed(): boolean {
     return this.view.zoomed;
   }
 
-  /** Puts it down, if you're at it (the building changed maps under you). */
+  /** Dừng chơi nếu bạn đang chơi (tòa nhà đổi bản đồ khi bạn còn ở đó). */
   stop() {
     this.modal?.close();
   }
 
-  /** Your game's score, while you've left it paused here. */
+  /** Điểm ván chơi của bạn khi bạn để ván tạm dừng ở đây. */
   get leftAt(): number | null {
     return this.game && !this.game.over && this.mode !== 'play' ? this.game.score : null;
   }
 
-  /** E at the cabinet: play, or carry on with the game you left; watch whoever's on it already. */
+  /** Nhấn E tại máy: chơi mới hoặc tiếp tục ván đã để lại; xem người đang chơi nếu máy đã có người dùng. */
   play() {
     if (this.modal || !store.floor) return;
     const p = store.cabinet.player;
@@ -121,7 +121,7 @@ export class Cabinet {
     this.open('play');
   }
 
-  /** One of your workers started waiting on an answer: your game stops for it, and says who. */
+  /** Một nhân viên của bạn bắt đầu chờ trả lời: ván tạm dừng và cho biết ai đang chờ. */
   needsYou(w: WorkerInfo) {
     if (this.mode !== 'play' || !this.game) return;
     this.game.pause(true);
@@ -130,7 +130,7 @@ export class Cabinet {
     this.dirty = true;
   }
 
-  /** Runs the game, sends it to everyone watching, keeps the screens drawn and moves the camera. Call it once the player has placed the camera. */
+  /** Cập nhật ván, gửi đến người xem, vẽ các màn hình và di chuyển camera. Gọi sau khi người chơi đã đặt camera. */
   update(camera: THREE.PerspectiveCamera, dt: number) {
     const g = this.game;
     const now = performance.now();
@@ -143,7 +143,7 @@ export class Cabinet {
       if (g.version !== this.sent.version && now - this.sent.at >= FRAME_MS) this.sendFrame();
       if (g.version !== this.painted) this.dirty = true;
     }
-    // The blinking "press E" with nobody playing.
+    // Lời nhắc "nhấn E" nhấp nháy khi không có ai chơi.
     const blink = Math.floor((now / 1000) * 1.6) % 2;
     if (blink !== this.blink) {
       this.blink = blink;
@@ -161,15 +161,15 @@ export class Cabinet {
     this.sent.version = -1;
   }
 
-  /** Asks the office to carry on with game `id`, or to start a new one (''): it says which you're on in `cabinet`. */
+  /** Yêu cầu văn phòng tiếp tục ván `id` hoặc bắt đầu ván mới (''): văn phòng báo ván đang chơi qua `cabinet`. */
   private ask(id: string) {
     this.asked = id;
     this.net.send({ t: 'cabinet.play', game: id || undefined });
   }
 
   /**
-   * Your game as it looks now, to everyone watching, unless they've seen it already. The office goes
-   * by these for your score too, so the last one goes out before you step away.
+   * Gửi hình ảnh ván hiện tại của bạn cho mọi người xem, trừ khi họ đã nhận rồi. Văn phòng cũng dùng
+   * các khung hình này để tính điểm, nên khung cuối được gửi trước khi bạn rời đi.
    */
   private sendFrame() {
     const g = this.game;
@@ -187,9 +187,9 @@ export class Cabinet {
   private open(mode: 'play' | 'watch') {
     this.mode = mode;
     this.watching = mode === 'watch' ? (store.cabinet.player?.name ?? '') : '';
-    const board = h('canvas', { 'aria-label': mode === 'play' ? GAME : `${this.watching} playing ${GAME}` });
-    const stop = h('button.btn', { type: 'button' }, mode === 'play' ? '✕ Stop playing' : '✕ Stop watching');
-    const tip = mode === 'play' ? '← → move · ↑ turn · ↓ faster · Space drop · C hold · P pause' : `👀 Watching ${this.watching}`;
+    const board = h('canvas', { 'aria-label': mode === 'play' ? GAME : `${this.watching} đang chơi ${GAME}` });
+    const stop = h('button.btn', { type: 'button' }, mode === 'play' ? '✕ Dừng chơi' : '✕ Dừng xem');
+    const tip = mode === 'play' ? '← → di chuyển · ↑ xoay · ↓ nhanh hơn · Space thả · C giữ · P tạm dừng' : `👀 Đang xem ${this.watching}`;
     const call = h('div.cabinet-call.hidden', { role: 'status' });
     const box = h(
       'div.arcade.cabinet',
@@ -230,7 +230,7 @@ export class Cabinet {
     stop.addEventListener('click', () => this.modal?.close());
   }
 
-  /** Stepped away: your game waits, paused, with its score on the table so far. */
+  /** Đã rời máy: ván tạm dừng chờ bạn, với điểm hiện tại trên bảng. */
   private closed() {
     const was = this.mode;
     this.mode = null;
@@ -240,7 +240,7 @@ export class Cabinet {
     this.dirty = true;
     if (was !== 'play') return;
     const g = this.game;
-    // A game you never got going isn't worth coming back to.
+    // Ván chưa thực sự bắt đầu thì không cần giữ lại để chơi tiếp.
     if (g && !g.pieces && !g.score) this.game = null;
     else this.sendFrame();
     this.net.send({ t: 'cabinet.leave' });
@@ -259,12 +259,12 @@ export class Cabinet {
       else if (k === 'down') g.softDrop(false);
       return;
     }
-    // Held keys slide and drop on their own time, not the keyboard's repeat.
+    // Giữ phím sẽ trượt và thả khối theo nhịp riêng, không theo nhịp lặp của bàn phím.
     if (e.repeat) return;
     if (g.over) {
       if (k === 'go' || k === 'drop') {
         this.newGame();
-        // A new game for the office to follow, and name.
+        // Ván mới để văn phòng theo dõi và đặt mã.
         this.ask('');
         this.dirty = true;
       }
@@ -284,35 +284,35 @@ export class Cabinet {
     else if (k === 'pause') g.pause(true);
   }
 
-  /** Who's at the cabinet changed. */
+  /** Người dùng máy trò chơi đã thay đổi. */
   private onState() {
     const p = store.cabinet.player;
     this.heard = store.cabinetFrame;
     if (this.mode === 'play') {
-      // Someone else got there first: watch them instead.
+      // Người khác đến trước: chuyển sang xem họ chơi.
       if (p && p.id !== store.you) {
         this.modal?.close();
         this.open('watch');
       } else if (!p) {
-        // The office forgot (a dropped connection): still here.
+        // Văn phòng quên trạng thái (mất kết nối): người chơi vẫn ở đây.
         this.ask(this.game?.id ?? '');
       } else if (this.game) {
-        // It can't follow the old game on from where it was, so a new one for the new game it started.
+        // Không thể tiếp tục theo dõi ván cũ, nên tạo ván mới tương ứng với ván văn phòng vừa bắt đầu.
         if (lostGame(this.asked, p.game)) {
           this.newGame();
-          toast("🕹️ The office lost track of your game, so here's a new one");
+          toast("🕹️ Văn phòng mất trạng thái ván của bạn, nên đã tạo ván mới");
         }
         this.asked = '';
         this.game.id = p.game;
       }
     } else if (this.mode === 'watch' && (!p || p.id === store.you || p.name !== this.watching)) {
-      if (!p) toast(`${this.watching} stepped away from the arcade`);
+      if (!p) toast(`${this.watching} đã rời máy trò chơi`);
       this.modal?.close();
     }
     this.dirty = true;
   }
 
-  /** Someone else's game moved on: hear it land, clear lines and end. */
+  /** Ván của người khác thay đổi: phát âm thanh chạm đáy, xóa hàng và kết thúc. */
   private onFrame() {
     const f = store.cabinetFrame;
     const was = this.heard;
@@ -324,7 +324,7 @@ export class Cabinet {
     if (f.state === 'over' && was.state !== 'over') this.opts.sound('over');
   }
 
-  /** The worker that paused your game got its answer from someone else. */
+  /** Nhân viên khiến ván của bạn tạm dừng đã được người khác trả lời. */
   private onWorkers() {
     if (!this.waiting || store.workers.get(this.waiting.id)?.status === 'needs_input') return;
     this.waiting = null;
@@ -338,23 +338,23 @@ export class Cabinet {
     const w = this.waiting;
     el.classList.toggle('hidden', !w);
     if (!w) return el.replaceChildren();
-    const go = h('button.btn.primary', { type: 'button' }, '💬 Open its terminal');
-    const back = h('button.btn', { type: 'button' }, '▶ Carry on');
+    const go = h('button.btn.primary', { type: 'button' }, '💬 Mở terminal của nhân viên');
+    const back = h('button.btn', { type: 'button' }, '▶ Tiếp tục');
     go.addEventListener('click', () => {
       this.modal?.close();
       this.opts.openTerminal(w.id);
     });
     back.addEventListener('click', () => this.resume());
-    el.replaceChildren(h('span', {}, `🙋 ${w.name} needs input${deskOf(w)}`), go, back);
+    el.replaceChildren(h('span', {}, `🙋 ${w.name} cần phản hồi${deskOf(w)}`), go, back);
   }
 
-  /** Nobody's game on the screen, just the high scores. */
+  /** Không có ván nào trên màn hình, chỉ hiện bảng điểm cao. */
   private idle(): boolean {
     const p = store.cabinet.player;
     return !(this.mode === 'play' && this.game) && !(p && p.id !== store.you && store.cabinetFrame);
   }
 
-  /** What the screen shows: your game, someone else's, or the high scores with nobody playing. */
+  /** Nội dung màn hình: ván của bạn, ván người khác hoặc bảng điểm cao khi không ai chơi. */
   private screen(t: number): ScreenView {
     const c = store.cabinet;
     const g = this.game;
@@ -365,19 +365,19 @@ export class Cabinet {
         player: store.profile.name,
         scores: c.scores,
         mine: g.id,
-        note: this.waiting ? `${this.waiting.name} needs you${deskOf(this.waiting)}` : 'P to carry on',
-        prompt: rank ? `🏆 #${rank} on the table! Enter: again` : 'Enter to play again',
+        note: this.waiting ? `${this.waiting.name} cần bạn hỗ trợ${deskOf(this.waiting)}` : 'Nhấn P để tiếp tục',
+        prompt: rank ? `🏆 Hạng #${rank} trên bảng! Enter: chơi lại` : 'Nhấn Enter để chơi lại',
         t,
       };
     }
     if (c.player && c.player.id !== store.you) {
-      return { frame: store.cabinetFrame, player: c.player.name, scores: c.scores, mine: c.player.game, note: 'Back in a moment', prompt: store.cabinetFrame ? undefined : `▶ ${c.player.name.toUpperCase()}`, t };
+      return { frame: store.cabinetFrame, player: c.player.name, scores: c.scores, mine: c.player.game, note: 'Sẽ quay lại ngay', prompt: store.cabinetFrame ? undefined : `▶ ${c.player.name.toUpperCase()}`, t };
     }
     const left = this.leftAt !== null;
-    return { frame: null, scores: c.scores, mine: g?.id, prompt: left ? 'PRESS E TO CARRY ON' : 'PRESS E TO PLAY', t };
+    return { frame: null, scores: c.scores, mine: g?.id, prompt: left ? 'NHẤN E ĐỂ TIẾP TỤC' : 'NHẤN E ĐỂ CHƠI', t };
   }
 
-  /** Draws the screen up close while you play or watch, and on the cabinet otherwise (the close one covers it). */
+  /** Vẽ màn hình cận cảnh khi bạn chơi hoặc xem, còn lại vẽ trên máy (màn hình cận cảnh che màn hình máy). */
   private paint(now: number) {
     this.dirty = false;
     if (this.game) this.painted = this.game.version;
@@ -391,15 +391,15 @@ export class Cabinet {
 }
 
 /**
- * Whether the office let go of the game you asked it to carry on with (`asked`, '' for a new one):
- * it restarted, or gave up waiting for you, and started game `id` for you instead.
+ * Văn phòng có bỏ ván bạn yêu cầu tiếp tục hay không (`asked`, '' là ván mới):
+ * văn phòng đã khởi động lại hoặc hết thời gian chờ bạn và bắt đầu ván `id` thay thế.
  */
 export function lostGame(asked: string, id: string): boolean {
   return asked !== '' && id !== asked;
 }
 
-/** " at Desk 3", or nothing when it's not at a desk here. */
+/** " tại Bàn 3", hoặc chuỗi rỗng nếu nhân viên không ở bàn nào tại đây. */
 function deskOf(w: WorkerInfo): string {
   const d = store.plan().byId.get(w.deskId);
-  return d ? ` at ${d.station ? `the ${d.label}` : d.label}` : '';
+  return d ? ` tại ${d.station ? `khu ${d.label}` : d.label}` : '';
 }

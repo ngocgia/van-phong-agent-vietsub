@@ -1,7 +1,7 @@
 /**
- * The boards on the walls: the issues board (the open issues nobody has started on, less the cards
- * someone's carrying around), the PR board, the services board, the task queue, the machine monitor
- * and the meeting room's two. What E does at each is defined with it.
+ * Các bảng trên tường: bảng issue (các issue mở chưa ai làm, trừ những thẻ
+ * đang có người cầm theo), bảng PR, bảng dịch vụ, hàng đợi tác vụ, màn hình máy
+ * và hai bảng của phòng họp. Hành động của phím E ở mỗi bảng được định nghĩa kèm theo.
  */
 import type * as THREE from 'three';
 import type { GhIssue } from '../../../shared/protocol';
@@ -19,7 +19,7 @@ import { MachineTexture } from './machine';
 import { MeetingBoardTexture, MeetingSignTexture } from './meeting';
 import type { World } from '../../world/world';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     issues: true;
@@ -30,20 +30,20 @@ declare module '../../world/types' {
 }
 
 export interface BoardsDeps {
-  /** The note on the issues board you're pointing at, if any (see aimedNote in input/pointer.ts). */
+  /** Tờ ghi chú trên bảng issue mà bạn đang trỏ vào, nếu có (xem aimedNote trong input/pointer.ts). */
   aimedNote(): GhIssue | null;
-  /** Takes an issue's card off the board, into your hands (see features/carrying). */
+  /** Gỡ thẻ của một issue khỏi bảng vào tay bạn (xem features/carrying). */
   pickUp(it: GhIssue): void;
-  /** What a board's buttons do: hand an issue to a worker, call a meeting about it… */
+  /** Hành động của các nút trên bảng: giao issue cho nhân viên, gọi họp về nó… */
   boardActions(): BoardActions;
-  /** The task queue's window. */
+  /** Cửa sổ hàng đợi tác vụ. */
   showQueue(): void;
 }
 
 export function installBoards(ctx: Ctx, deps: BoardsDeps) {
   const { office } = ctx;
-  // Boards: each draws onto a canvas texture, redrawn whenever what it shows changes. The same
-  // texture goes on that board in whichever world you're in (see dressBoards).
+  // Các bảng: mỗi bảng vẽ lên một canvas texture và vẽ lại mỗi khi nội dung thay đổi. Cùng một
+  // texture được gắn lên bảng tương ứng ở bất kỳ thế giới nào bạn đang đứng (xem dressBoards).
   function mountBoard(mesh: THREE.Mesh | undefined, texture: THREE.Texture, render: () => void, topics: Topic[]) {
     if (mesh) showOn(mesh, texture);
     for (const topic of topics) store.on(topic, render);
@@ -55,7 +55,7 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
     mat.map = texture;
     mat.needsUpdate = true;
   }
-  /** Issues whose cards someone on this floor is carrying around, so they're missing from the board. */
+  /** Các issue có thẻ đang được ai đó ở tầng này cầm theo, nên tạm ẩn khỏi bảng. */
   function offBoard(): Set<number> {
     const off = new Set<number>();
     const carrying = ctx.carrying();
@@ -64,12 +64,12 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
     return off;
   }
   const issuesTex = new BoardTexture('issues');
-  // The cork holds the issues nobody has started on: one that's in progress comes off it, as a closed one does.
+  // Bảng ghim giữ các issue chưa ai bắt đầu: issue đang làm sẽ rời khỏi bảng, tương tự issue đã đóng.
   const renderIssuesBoard = () => {
     const off = offBoard();
     issuesTex.render({ ...store.issues, items: store.issues.items.filter((i) => !off.has(i.number) && !inProgress(i, store.taskForIssue(i.number))) });
   };
-  // The queue too: a task that starts running takes its issue off the board before GitHub says it's assigned.
+  // Hàng đợi cũng vậy: tác vụ bắt đầu chạy sẽ gỡ issue khỏi bảng trước khi GitHub cập nhật người phụ trách.
   mountBoard(office.boardMeshes.issues, issuesTex.texture, renderIssuesBoard, ['issues', 'queue']);
   let carriedOff = '';
   store.on('peers', () => {
@@ -78,7 +78,7 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
     carriedOff = k;
     renderIssuesBoard();
   });
-  /** Your card came off the board or went back on it (see features/carrying). */
+  /** Thẻ của bạn vừa rời khỏi bảng hoặc được gắn lại lên bảng (xem features/carrying). */
   function cardMoved() {
     carriedOff = [...offBoard()].join(',');
     renderIssuesBoard();
@@ -86,7 +86,7 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
   const pullsTex = new BoardTexture('pulls');
   const renderPullsBoard = () => pullsTex.render(store.pulls, store.workers);
   mountBoard(office.boardMeshes.pulls, pullsTex.texture, renderPullsBoard, ['pulls']);
-  // PR notes name the desk they came from. Redraw when that changes, not on every worker update.
+  // Ghi chú PR hiển thị tên bàn tạo ra nó. Chỉ vẽ lại khi thông tin đó đổi, không vẽ lại theo mọi cập nhật nhân viên.
   let deskLinks = '';
   store.on('workers', () => {
     const k = JSON.stringify([...store.workers.values()].filter((w) => w.worktree).map((w) => [w.worktree!.branch, w.pr?.number, w.name, w.color, w.deskId]));
@@ -104,11 +104,11 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
     reach: 9,
     hint: () => {
       const aimedNote = deps.aimedNote();
-      if (aimedNote) return { k: String(aimedNote.number), parts: [hintTitle(clip(`📌 #${aimedNote.number} ${aimedNote.title}`, 60)), key('E', 'Take it'), key('O', 'Read it')] };
-      return issuesTex.hasNotes ? { k: 'notes', parts: [hintTitle('📌 Issues board'), key('E', 'Open'), aside('or point at a note to take it')] } : boardHint('📌 Issues board');
+      if (aimedNote) return { k: String(aimedNote.number), parts: [hintTitle(clip(`📌 #${aimedNote.number} ${aimedNote.title}`, 60)), key('E', 'Lấy thẻ'), key('O', 'Đọc')] };
+      return issuesTex.hasNotes ? { k: 'notes', parts: [hintTitle('📌 Bảng issue'), key('E', 'Mở'), aside('hoặc trỏ vào ghi chú để lấy')] } : boardHint('📌 Bảng issue');
     },
     use: (_it, key, note) => {
-      // A note on the issues board: E takes it straight off the cork, O opens it to read first.
+      // Một ghi chú trên bảng issue: E gỡ thẳng khỏi bảng ghim, O mở ra đọc trước.
       if (note && key === 'E') return deps.pickUp(note);
       if (note && key === 'O') return openIssue(note, ctx.net, deps.boardActions());
       if (key === 'E') openBoard('issues', ctx.net, deps.boardActions());
@@ -116,31 +116,31 @@ export function installBoards(ctx: Ctx, deps: BoardsDeps) {
   });
   ctx.interactions.define('pulls', {
     reach: 9,
-    hint: () => boardHint('🔀 Pull request board'),
+    hint: () => boardHint('🔀 Bảng Pull Request'),
     use: onE(() => openBoard('pulls', ctx.net, deps.boardActions())),
   });
   ctx.interactions.define('services', {
     reach: 9,
-    hint: () => boardHint('🌐 Services board'),
+    hint: () => boardHint('🌐 Bảng dịch vụ'),
     use: onE(() => openServices()),
   });
   ctx.interactions.define('queue', {
     reach: 9,
     hint: () => {
       const n = store.queue.tasks.filter((t) => t.status !== 'done').length;
-      return { k: String(n), parts: [hintTitle(`📋 Task queue${n ? ` · ${n}` : ''}`), key('E', 'Open')] };
+      return { k: String(n), parts: [hintTitle(`📋 Hàng đợi tác vụ${n ? ` · ${n}` : ''}`), key('E', 'Mở')] };
     },
     use: onE(() => deps.showQueue()),
   });
-  // The machine monitor on the west wall.
+  // Màn hình giám sát máy trên tường tây.
   const machineTex = new MachineTexture();
   mountBoard(office.machineScreen, machineTex.texture, () => machineTex.render(store.machine), ['machine']);
-  // The meeting room: its output as it's written on the back wall, and how it's going on the door.
+  // Phòng họp: nội dung đầu ra đang viết trên tường sau, và trạng thái cuộc họp ngoài cửa.
   const meetingBoardTex = new MeetingBoardTexture();
   mountBoard(office.meetingBoard, meetingBoardTex.texture, () => meetingBoardTex.render(store.meeting), ['meeting']);
   const meetingSignTex = new MeetingSignTexture();
   mountBoard(office.meetingSign, meetingSignTex.texture, () => meetingSignTex.render(store.meeting), ['meeting']);
-  /** Puts every board's texture up on `w`'s boards. */
+  /** Gắn texture của mọi bảng lên các bảng trong thế giới `w`. */
   function dressBoards(w: World) {
     showOn(w.boardMeshes.issues, issuesTex.texture);
     showOn(w.boardMeshes.pulls, pullsTex.texture);

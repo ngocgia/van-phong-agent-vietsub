@@ -3,28 +3,28 @@ import { isDocPath, resolveDocLink, type DocFile, type DocList, type DocText } f
 import { clip, h, openModal, setDoing, timeAgo, toast } from '../../ui/dom';
 import { markdownFile } from '../../ui/markdown';
 
-// The bookshelf: every Markdown file in the floor's project, to read without leaving the office.
-// The filter box over the list picks docs out as you type (the letters in order, not necessarily
-// together; a few words narrow it further), ↑ ↓ and Enter open one, and it reads beside the list,
-// rendered as GitHub shows it: links to other docs open them here, pictures come from the project,
-// and the contents menu jumps to a heading. While it's open your character reads an open book.
+// Giá sách: mọi tệp Markdown trong dự án của tầng, để đọc ngay trong văn phòng.
+// Ô lọc phía trên danh sách tìm tài liệu khi bạn nhập (các chữ cái đúng thứ tự, không nhất thiết
+// liền nhau; thêm từ để lọc kỹ hơn), dùng ↑ ↓ và Enter để mở, rồi đọc bên cạnh danh sách,
+// hiển thị như trên GitHub: liên kết tới tài liệu khác mở ngay tại đây, ảnh lấy từ dự án,
+// và menu mục lục chuyển tới tiêu đề. Khi cửa sổ mở, nhân vật của bạn đọc một cuốn sách mở.
 
 const LAST_KEY = 'agent-office.bookshelf';
 
 export interface ShelfDeps {
-  /** The floor whose project it is, and the project's name. */
+  /** Tầng chứa dự án và tên dự án. */
   floor: string;
   project?: string;
-  /** The project on GitHub, for links to files that aren't docs. */
+  /** Dự án trên GitHub, dùng cho liên kết tới các tệp không phải tài liệu. */
   repoUrl?: string;
-  /** You turned a page (opened a doc, or scrolled a screenful): the book in your hands turns one too. */
+  /** Bạn lật trang (mở tài liệu hoặc cuộn hết một màn hình): sách trên tay cũng lật một trang. */
   onTurn(): void;
-  /** Whether a page turning makes a sound (⚙️'s setting), and the 🔈 up top that turns it on or off. */
+  /** Lật trang có phát âm thanh hay không (cài đặt ⚙️), và nút 🔈 phía trên để bật hoặc tắt. */
   pageSound: boolean;
   onPageSound(on: boolean): void;
 }
 
-/** A doc that passes the filter: how well, and which letters of its title and path matched. */
+/** Tài liệu qua bộ lọc: mức độ khớp và các chữ cái khớp trong tiêu đề và đường dẫn. */
 interface Hit {
   doc: DocFile;
   score: number;
@@ -34,7 +34,7 @@ interface Hit {
 
 const nameOf = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 
-/** Where the letters of `q` (lower case) turn up in `text`, in order: all together if they can be, else each as early as it can. */
+/** Vị trí các chữ cái của `q` (chữ thường) trong `text`, theo thứ tự: liền nhau nếu được, nếu không thì sớm nhất có thể. */
 function find(q: string, text: string): number[] | null {
   const lower = text.toLowerCase();
   const at = lower.indexOf(q);
@@ -44,7 +44,7 @@ function find(q: string, text: string): number[] | null {
   return out.length === q.length ? out : null;
 }
 
-/** How good a find is: together beats scattered, and the start of a word beats the middle of one. */
+/** Độ khớp của kết quả: liền nhau tốt hơn rải rác, đầu từ tốt hơn giữa từ. */
 function rate(at: number[], text: string): number {
   let score = 0;
   for (let k = 0; k < at.length; k++) {
@@ -56,7 +56,7 @@ function rate(at: number[], text: string): number {
   return score - at[0] * 0.05;
 }
 
-/** The docs that match every word of `query`, best first; all of them, in shelf order, for none. */
+/** Tài liệu khớp mọi từ trong `query`, khớp nhất trước; nếu không có từ thì lấy tất cả theo thứ tự trên giá. */
 export function filterDocs(files: DocFile[], query: string): Hit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return shelfOrder(files).map((doc) => ({ doc, score: 0, title: new Set(), path: new Set() }));
@@ -67,7 +67,7 @@ export function filterDocs(files: DocFile[], query: string): Hit[] {
     const hit: Hit = { doc, score: 0, title: new Set(), path: new Set() };
     let all = true;
     for (const w of words) {
-      // The file's name counts most, then its title, then anywhere in its path.
+      // Tên tệp có trọng số cao nhất, rồi đến tiêu đề, sau đó là mọi vị trí trong đường dẫn.
       const inName = find(w, name);
       const inTitle = doc.title ? find(w, doc.title) : null;
       const inPath = inName ? null : find(w, doc.path);
@@ -88,13 +88,13 @@ export function filterDocs(files: DocFile[], query: string): Hit[] {
   return hits.sort((a, b) => b.score - a.score || a.doc.path.length - b.doc.path.length || a.doc.path.localeCompare(b.doc.path));
 }
 
-/** The project's own docs first (its README before the rest), then each folder's, in path order. */
+/** Tài liệu ở gốc dự án trước (README đứng đầu), rồi đến từng thư mục theo thứ tự đường dẫn. */
 function shelfOrder(files: DocFile[]): DocFile[] {
   const rank = (p: string) => (p.includes('/') ? 2 : /^readme\./i.test(p) ? 0 : 1);
   return [...files].sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path));
 }
 
-/** `text` with the letters at `at` marked. */
+/** `text` với các chữ cái tại `at` được đánh dấu. */
 function marked(text: string, at: Set<number>): (string | HTMLElement)[] {
   if (!at.size) return [text];
   const out: (string | HTMLElement)[] = [];
@@ -112,7 +112,7 @@ function marked(text: string, at: Set<number>): (string | HTMLElement)[] {
   return out;
 }
 
-/** A heading's anchor, as GitHub makes them: lower case, punctuation dropped, spaces to dashes. */
+/** Điểm neo tiêu đề theo cách GitHub tạo: chữ thường, bỏ dấu câu, đổi khoảng trắng thành dấu gạch nối. */
 function slug(text: string): string {
   return text
     .trim()
@@ -139,7 +139,7 @@ function rememberRead(floor: string, path: string) {
     all[floor] = path;
     localStorage.setItem(LAST_KEY, JSON.stringify(all));
   } catch {
-    // Private mode, or storage is full: it just won't reopen where you were.
+    // Chế độ riêng tư hoặc bộ nhớ đầy: sẽ không mở lại vị trí đọc trước đó.
   }
 }
 
@@ -153,18 +153,18 @@ export function openBookshelf(deps: ShelfDeps) {
   const { floor, repoUrl } = deps;
   const q = (params: Record<string, string>) => new URLSearchParams({ floor, ...params }).toString();
 
-  const filter = h('input', { type: 'text', placeholder: 'Filter the docs…', 'aria-label': 'Filter the docs', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
-  const count = h('div.bs-count', {}, 'Looking along the shelves…');
-  const list = h('ul.bs-list', { role: 'listbox', 'aria-label': 'Docs' });
+  const filter = h('input', { type: 'text', placeholder: 'Lọc tài liệu…', 'aria-label': 'Lọc tài liệu', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const count = h('div.bs-count', {}, 'Đang tìm trên giá sách…');
+  const list = h('ul.bs-list', { role: 'listbox', 'aria-label': 'Tài liệu' });
   const crumbs = h('div.bs-crumbs');
   const meta = h('div.bs-meta');
-  const toc = h('select.bs-toc', { 'aria-label': 'Jump to a heading', title: 'Jump to a heading' }) as HTMLSelectElement;
+  const toc = h('select.bs-toc', { 'aria-label': 'Chuyển đến tiêu đề', title: 'Chuyển đến tiêu đề' }) as HTMLSelectElement;
   const page = h('div.bs-page', { tabindex: -1 });
   let pageSound = deps.pageSound;
-  const soundBtn = h('button.btn.bs-sound', { type: 'button', 'aria-label': 'Page turn sound' });
+  const soundBtn = h('button.btn.bs-sound', { type: 'button', 'aria-label': 'Âm thanh lật trang' });
   const paintSound = () => {
     soundBtn.textContent = pageSound ? '🔈' : '🔇';
-    soundBtn.title = pageSound ? 'Pages swish as they turn: click to turn that off' : 'Pages turn silently: click to hear them swish';
+    soundBtn.title = pageSound ? 'Trang phát tiếng sột soạt khi lật: nhấp để tắt' : 'Lật trang không có tiếng: nhấp để nghe tiếng sột soạt';
     soundBtn.setAttribute('aria-pressed', String(pageSound));
   };
   paintSound();
@@ -175,8 +175,8 @@ export function openBookshelf(deps: ShelfDeps) {
   });
   const el = h(
     'div.modal.bookshelf',
-    { role: 'dialog', 'aria-label': 'Bookshelf' },
-    h('header', {}, h('h2', {}, '📚 Bookshelf', deps.project ? h('span.bs-project', {}, ` · ${deps.project}`) : ''), soundBtn),
+    { role: 'dialog', 'aria-label': 'Giá sách' },
+    h('header', {}, h('h2', {}, '📚 Giá sách', deps.project ? h('span.bs-project', {}, ` · ${deps.project}`) : ''), soundBtn),
     h(
       'div.body',
       {},
@@ -189,18 +189,18 @@ export function openBookshelf(deps: ShelfDeps) {
 
   let files: DocFile[] = [];
   let shown: Hit[] = [];
-  /** Which of `shown` ↑ ↓ are on. */
+  /** Mục trong `shown` đang được chọn bằng ↑ ↓. */
   let sel = 0;
-  /** The doc open now, and each open's number, so a slow one that's been overtaken is dropped. */
+  /** Tài liệu đang mở và số thứ tự mỗi lần mở, để bỏ kết quả chậm đã bị yêu cầu mới vượt qua. */
   let current: string | null = null;
   let opening = 0;
-  /** Where the page was last time it turned (see the scroll listener). */
+  /** Vị trí trang ở lần lật trước (xem trình xử lý cuộn). */
   let turnedAt = 0;
 
-  const modal = openModal(el, { doing: '📚 at the bookshelf', reading: true });
+  const modal = openModal(el, { doing: '📚 tại giá sách', reading: true });
 
   const renderList = () => {
-    count.textContent = !files.length ? '' : filter.value.trim() ? `${shown.length} of ${files.length} docs` : `${files.length} doc${files.length === 1 ? '' : 's'}`;
+    count.textContent = !files.length ? '' : filter.value.trim() ? `${shown.length} trên ${files.length} tài liệu` : `${files.length} tài liệu${files.length === 1 ? '' : ''}`;
     list.replaceChildren(
       ...shown.map((hit, i) => {
         const { doc } = hit;
@@ -219,8 +219,8 @@ export function openBookshelf(deps: ShelfDeps) {
         return li;
       }),
     );
-    if (!files.length) list.append(h('li.bs-none', {}, 'No Markdown files in this project yet.'));
-    else if (!shown.length) list.append(h('li.bs-none', {}, 'No doc matches that.'));
+    if (!files.length) list.append(h('li.bs-none', {}, 'Dự án này chưa có tệp Markdown nào.'));
+    else if (!shown.length) list.append(h('li.bs-none', {}, 'Không có tài liệu phù hợp.'));
   };
 
   const refilter = () => {
@@ -247,20 +247,20 @@ export function openBookshelf(deps: ShelfDeps) {
       const hit = shown[sel];
       if (hit) void openDoc(hit.doc.path);
     } else if (e.key === 'PageDown' || e.key === 'PageUp') {
-      // The page, not the box: read on without leaving the filter.
+      // Cuộn trang thay vì ô nhập: đọc tiếp mà không rời ô lọc.
       e.preventDefault();
       page.scrollBy({ top: (e.key === 'PageDown' ? 1 : -1) * page.clientHeight * 0.85, behavior: 'smooth' });
     }
   });
 
-  /** Scrolls to the heading (or named anchor) `hash` names in the doc open now. */
+  /** Cuộn đến tiêu đề (hoặc điểm neo có tên) mà `hash` chỉ định trong tài liệu đang mở. */
   const jump = (hash: string) => {
     if (!hash) return page.scrollTo({ top: 0 });
     let id = hash;
     try {
       id = decodeURIComponent(hash);
     } catch {
-      // Not encoded after all.
+      // Hóa ra không được mã hóa.
     }
     id = id.replace(/^user-content-/, '');
     const esc = CSS.escape(id);
@@ -268,7 +268,7 @@ export function openBookshelf(deps: ShelfDeps) {
     at?.scrollIntoView({ block: 'start' });
   };
 
-  /** Points the doc's links and pictures at the project: other docs open here, the rest on GitHub. */
+  /** Trỏ liên kết và ảnh trong tài liệu về dự án: tài liệu khác mở tại đây, phần còn lại trên GitHub. */
   const wire = (body: HTMLElement, path: string) => {
     const seen = new Map<string, number>();
     const heads: { level: number; text: string; anchor: string }[] = [];
@@ -299,7 +299,7 @@ export function openBookshelf(deps: ShelfDeps) {
       const to = resolveDocLink(path, img.getAttribute('src') ?? '');
       if (to) img.src = `/api/docs/picture?${q({ path: to.path })}`;
     }
-    toc.replaceChildren(h('option', { value: '' }, '☰ Contents'), ...heads.map((x) => h('option', { value: x.anchor }, `${' '.repeat(x.level - 1)}${clip(x.text, 60)}`)));
+    toc.replaceChildren(h('option', { value: '' }, '☰ Mục lục'), ...heads.map((x) => h('option', { value: x.anchor }, `${' '.repeat(x.level - 1)}${clip(x.text, 60)}`)));
     toc.hidden = heads.length < 3;
   };
 
@@ -311,15 +311,15 @@ export function openBookshelf(deps: ShelfDeps) {
       doc = await getJson<DocText>(`/api/docs/file?${q({ path })}`);
     } catch (err) {
       if (mine !== opening) return;
-      toast(`📚 Couldn't open ${nameOf(path)}: ${(err as Error).message}`, 'warn');
-      if (!current) page.replaceChildren(h('div.bs-empty', {}, `Couldn't open ${path}.`));
+      toast(`📚 Không thể mở ${nameOf(path)}: ${(err as Error).message}`, 'warn');
+      if (!current) page.replaceChildren(h('div.bs-empty', {}, `Không thể mở ${path}.`));
       return;
     }
     if (mine !== opening || !el.isConnected) return;
     current = path;
     rememberRead(floor, path);
     const info = files.find((f) => f.path === path);
-    const body = doc.text.trim() ? markdownFile(doc.text) : h('div.md', {}, h('p.none', {}, 'This file is empty.'));
+    const body = doc.text.trim() ? markdownFile(doc.text) : h('div.md', {}, h('p.none', {}, 'Tệp này trống.'));
     wire(body, path);
     page.replaceChildren(body);
     const dir = path.slice(0, path.length - nameOf(path).length);
@@ -327,13 +327,13 @@ export function openBookshelf(deps: ShelfDeps) {
     crumbs.title = path;
     const words = doc.text.split(/\s+/).filter(Boolean).length;
     meta.replaceChildren(
-      [`${Math.max(1, Math.round(words / 220))} min read`, info ? size(info.size) : '', info ? `updated ${timeAgo(info.mtime)}` : ''].filter(Boolean).join(' · '),
-      repoUrl ? h('a', { href: `${repoUrl}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`, target: '_blank', rel: 'noopener noreferrer', title: 'Open it on GitHub' }, 'GitHub ↗') : '',
+      [`${Math.max(1, Math.round(words / 220))} phút đọc`, info ? size(info.size) : '', info ? `cập nhật ${timeAgo(info.mtime)}` : ''].filter(Boolean).join(' · '),
+      repoUrl ? h('a', { href: `${repoUrl}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`, target: '_blank', rel: 'noopener noreferrer', title: 'Mở trên GitHub' }, 'GitHub ↗') : '',
     );
     turnedAt = 0;
     jump(hash);
     renderList();
-    setDoing(modal, `📚 reading ${info?.title ?? nameOf(path)}`);
+    setDoing(modal, `📚 đang đọc ${info?.title ?? nameOf(path)}`);
     deps.onTurn();
   };
 
@@ -343,7 +343,7 @@ export function openBookshelf(deps: ShelfDeps) {
     e.preventDefault();
     void openDoc(a.dataset.doc!, a.dataset.hash ?? '');
   });
-  // Every screenful you read, a page of the book in your hands turns.
+  // Mỗi khi bạn đọc hết một màn hình, sách trên tay lật một trang.
   page.addEventListener('scroll', () => {
     if (Math.abs(page.scrollTop - turnedAt) < page.clientHeight * 0.8) return;
     turnedAt = page.scrollTop;
@@ -354,21 +354,21 @@ export function openBookshelf(deps: ShelfDeps) {
     toc.value = '';
   });
 
-  // A moment later, so the E that opened the shelf isn't typed into the box.
+  // Chờ một chút để phím E dùng mở giá sách không bị nhập vào ô.
   setTimeout(() => filter.focus(), 30);
   getJson<DocList>(`/api/docs?${q({})}`)
     .then((r) => {
       if (!el.isConnected) return;
       files = r.files;
       refilter();
-      if (r.more) count.textContent += ` (the first ${files.length})`;
+      if (r.more) count.textContent += ` (${files.length} tài liệu đầu tiên)`;
       const start = [lastRead(floor), ...shelfOrder(files).map((f) => f.path)].find((p) => p && files.some((f) => f.path === p));
       if (start) void openDoc(start);
-      else page.replaceChildren(h('div.bs-empty', {}, '📭 Nothing to read here: this project has no Markdown files yet.'));
+      else page.replaceChildren(h('div.bs-empty', {}, '📭 Chưa có gì để đọc: dự án này chưa có tệp Markdown nào.'));
     })
     .catch((err: Error) => {
       if (!el.isConnected) return;
       count.textContent = '';
-      page.replaceChildren(h('div.bs-empty', {}, `Couldn't look along the shelves: ${err.message}`));
+      page.replaceChildren(h('div.bs-empty', {}, `Không thể tìm trên giá sách: ${err.message}`));
     });
 }

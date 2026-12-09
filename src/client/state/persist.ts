@@ -1,5 +1,5 @@
-// What this browser remembers between visits, in localStorage: your profile, your settings, the floor
-// you were last on and the spot you were standing in. Every read and write shrugs off blocked storage.
+// Những gì trình duyệt này ghi nhớ giữa các lần truy cập, trong localStorage: hồ sơ, cài đặt, tầng
+// bạn ở gần nhất và vị trí bạn đang đứng. Mọi thao tác đọc và ghi đều bỏ qua lỗi nếu bộ nhớ bị chặn.
 
 import { randomLook, sanitizeLook, type Look } from '../../shared/avatar';
 
@@ -12,7 +12,7 @@ export interface Profile {
 const PROFILE_KEY = 'agent-office.profile';
 export const AVATAR_COLORS = ['#ff8a5b', '#4f86f7', '#06d6a0', '#ef476f', '#ffd166', '#9d4edd', '#00b4d8', '#f77f00'];
 
-/** Your saved profile. `look` is missing if you joined before there was a character select screen. */
+/** Hồ sơ đã lưu của bạn. `look` sẽ thiếu nếu bạn tham gia trước khi có màn hình chọn nhân vật. */
 export function loadProfile(): (Omit<Profile, 'look'> & { look?: Look }) | null {
   try {
     const p = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null');
@@ -20,57 +20,57 @@ export function loadProfile(): (Omit<Profile, 'look'> & { look?: Look }) | null 
       return { name: p.name, color: p.color, look: p.look ? sanitizeLook(p.look, randomLook()) : undefined };
     }
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
   return null;
 }
 
-/** Without a look, the 3D office still has you pick a character (the 2D view saves only a name). */
+/** Khi chưa có ngoại hình (look), văn phòng 3D vẫn yêu cầu bạn chọn nhân vật (giao diện 2D chỉ lưu tên). */
 export function saveProfile(p: Omit<Profile, 'look'> & { look?: Look }) {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
 }
 
 export type ViewMode = 'first' | 'third';
 
-/** The panels you can show or hide on screen, from the ☰ menu. */
+/** Các bảng bạn có thể hiện hoặc ẩn trên màn hình, từ menu ☰. */
 export type HudPanel = 'workers' | 'people' | 'spend' | 'limits' | 'chat' | 'floor';
-/** Out of the way by default: only the chat shows until you turn the rest on. */
+/** Gọn gàng theo mặc định: chỉ hiện khung chat cho đến khi bạn bật phần còn lại. */
 export const HUD_DEFAULTS: Record<HudPanel, boolean> = { workers: false, people: false, spend: false, limits: false, chat: true, floor: false };
 
-/** How the office rings when a worker needs you: not at all, once, or again and again until someone's at its terminal. */
+/** Cách văn phòng đổ chuông khi một nhân viên cần bạn: tắt hẳn, một lần, hoặc lặp lại liên tục cho đến khi có người mở terminal của nhân viên đó. */
 export const NEEDS_YOU_SOUNDS = ['off', 'once', 'remind'] as const;
 export type NeedsYouSound = (typeof NEEDS_YOU_SOUNDS)[number];
 
 export interface Settings {
   view: ViewMode;
-  /** Office sounds, 0–1. */
+  /** Âm thanh văn phòng, 0–1. */
   volume: number;
   muted: boolean;
-  /** The lounge jukebox, 0–1, apart from the office sounds. */
+  /** Máy phát nhạc khu nghỉ ngơi, 0–1, tách biệt với âm thanh văn phòng. */
   music: number;
   musicMuted: boolean;
-  /** The swish of a page turning as you read at the bookshelf. */
+  /** Tiếng lật trang sột soạt khi bạn đọc sách tại giá sách. */
   pageTurns: boolean;
-  /** Voice chat starts muted and V is held down to talk, instead of an open mic. */
+  /** Trò chuyện thoại mặc định tắt tiếng và giữ phím V để nói, thay vì mở mic liên tục. */
   pushToTalk: boolean;
-  /** Desktop notifications when a worker needs input or finishes while you're in another tab (once the browser allows them). */
+  /** Thông báo trên màn hình khi một nhân viên cần nhập liệu hoặc hoàn thành lúc bạn đang ở tab khác (khi trình duyệt cho phép). */
   notify: boolean;
-  /** The alarm when a worker stops to ask you something: not at all, once, or again every half minute until someone's at its terminal. */
+  /** Chuông báo khi một nhân viên dừng lại để hỏi bạn điều gì đó: tắt hẳn, một lần, hoặc lặp lại mỗi nửa phút cho đến khi có người mở terminal của nhân viên đó. */
   needsYouSound: NeedsYouSound;
-  /** Which panels show on screen. */
+  /** Các bảng nào được hiển thị trên màn hình. */
   hud: Record<HudPanel, boolean>;
-  /** The ☰ menu's actions you pinned to the top bar, by id. */
+  /** Các thao tác từ menu ☰ mà bạn đã ghim lên thanh trên cùng, theo id. */
   pins: string[];
 }
 
 const SETTINGS_KEY = 'agent-office.settings';
 const FLOOR_KEY = 'agent-office.floor';
 
-/** The floor you were last on, to come back to it after a reload. */
+/** Tầng bạn ở gần nhất, để quay lại đó sau khi tải lại trang. */
 export function lastFloor(): string | null {
   try {
     return localStorage.getItem(FLOOR_KEY);
@@ -83,20 +83,20 @@ export function rememberFloor(id: string | null) {
   try {
     if (id) localStorage.setItem(FLOOR_KEY, id);
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
 }
 
 const SPOT_KEY = 'agent-office.spot';
 
-/** Where you were standing, on which floor (or the roof), to be back there when you come back in. */
+/** Vị trí bạn đang đứng, ở tầng nào (hoặc sân thượng), để quay lại đúng chỗ đó khi bạn vào lại. */
 export interface Spot {
   floor: string;
-  /** What that floor was called, to say so if it's gone by then. */
+  /** Tên của tầng đó, để thông báo nếu tới lúc quay lại tầng không còn nữa. */
   name: string;
-  /** The building's map then (see shared/maps): a spot on another map is nowhere on this one. */
+  /** Bản đồ của tòa nhà lúc đó (xem shared/maps): vị trí trên bản đồ khác không tồn tại trên bản đồ này. */
   map?: string;
-  /** Sitting on its throne. */
+  /** Đang ngồi trên ngai vàng của tầng. */
   throne?: boolean;
   x: number;
   y: number;
@@ -104,7 +104,7 @@ export interface Spot {
   facing: number;
 }
 
-/** The spot you were last in, if this browser has one. */
+/** Vị trí gần nhất bạn từng đứng, nếu trình duyệt này có lưu. */
 export function lastSpot(): Spot | null {
   try {
     const s = JSON.parse(localStorage.getItem(SPOT_KEY) ?? 'null');
@@ -113,7 +113,7 @@ export function lastSpot(): Spot | null {
       return { floor: s.floor, name: typeof s.name === 'string' ? s.name : '', ...(typeof s.map === 'string' ? { map: s.map } : {}), ...(s.throne === true ? { throne: true } : {}), x: s.x, y: s.y, z: s.z, facing: s.facing };
     }
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
   return null;
 }
@@ -122,7 +122,7 @@ export function rememberSpot(s: Spot) {
   try {
     localStorage.setItem(SPOT_KEY, JSON.stringify(s));
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
 }
 
@@ -142,7 +142,7 @@ export function loadSettings(): Settings {
     for (const k of Object.keys(s.hud) as HudPanel[]) if (typeof saved?.hud?.[k] === 'boolean') s.hud[k] = saved.hud[k];
     if (Array.isArray(saved?.pins)) s.pins = saved.pins.filter((p: unknown): p is string => typeof p === 'string').slice(0, 30);
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
   return s;
 }
@@ -151,6 +151,6 @@ export function saveSettings(s: Settings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   } catch {
-    // storage blocked
+    // bộ nhớ bị chặn
   }
 }

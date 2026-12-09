@@ -1,6 +1,6 @@
 @import './styles/base.css';
 
-/* The 2D view (lite.html): a page that scrolls, made for a phone, rather than a HUD over the 3D office. */
+/* Giao diện 2D (lite.html): trang có thể cuộn, dành cho điện thoại, thay cho HUD phủ lên văn phòng 3D. */
 html, body { height: auto; min-height: 100%; overflow: auto; }
 body.lite { min-height: 100dvh; background: var(--paper); -webkit-tap-highlight-color: transparent; }
 
@@ -24,7 +24,7 @@ body.lite { min-height: 100dvh; background: var(--paper); -webkit-tap-highlight-
 .lite-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 10px; font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
 .lite-waiting { font-size: 13px; text-transform: none; letter-spacing: 0; color: #c9184a; }
 
-/* A card per worker, the ones waiting on someone first (see byUrgency). */
+/* Mỗi nhân viên một thẻ, ưu tiên những người đang chờ ai đó (xem byUrgency). */
 .lite-workers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .lite-worker { display: flex; align-items: stretch; background: #fff; border: 3px solid var(--ink); border-radius: var(--radius); box-shadow: 0 3px 0 var(--ink); overflow: hidden; }
 .lite-worker.waiting { box-shadow: 0 3px 0 var(--ink), inset 6px 0 0 var(--bad); }
@@ -50,24 +50,24 @@ body.lite { min-height: 100dvh; background: var(--paper); -webkit-tap-highlight-
 .lite-nav .n:empty { display: none; }
 .lite-nav .n { min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .lite-nav .btn.primary .n { background: #fff; color: var(--ink); }
-/* A wide window: the bars line up with the list. */
+/* Cửa sổ rộng: các thanh căn thẳng với danh sách. */
 @media (min-width: 761px) { .lite-bar, .lite-nav { padding-left: calc(50% - 368px); padding-right: calc(50% - 368px); } }
 
-/* The page scrolls here, so what floats over it stays put on the screen. */
+/* Trang cuộn ở đây, nên những phần nổi phía trên giữ nguyên vị trí trên màn hình. */
 #toasts { position: fixed; top: 84px; z-index: 60; width: calc(100% - 24px); }
 .toast { text-align: center; }
 .conn { position: fixed; top: 84px; z-index: 60; }
 .backdrop { z-index: 50; }
 
-/* No zooming in on a box as you tap it (iOS does, for text under 16px). */
+/* Không phóng to ô nhập khi chạm vào (iOS làm vậy với chữ nhỏ hơn 16px). */
 .modal textarea, .modal input[type=text], .modal input[type=password], .modal select { font-size: 16px; }
 .lite-name .body p { margin: 0 0 12px; font-weight: 700; }
 
-/* On a phone, the big windows take the whole screen; the small ones stay dialogs. */
+/* Trên điện thoại, cửa sổ lớn chiếm toàn màn hình; cửa sổ nhỏ vẫn là hộp thoại. */
 @media (max-width: 640px) {
   .backdrop { padding: 8px; }
   .backdrop:has(> .modal.term, > .modal.board, > .modal.gh-window, > .modal.desk-changes, > .modal.meeting-window, > .modal[aria-label="Task queue"]) { padding: 0; }
-  /* body.lite outranks the windows' own sizes and padding, whatever order the sheets load in. */
+  /* body.lite ưu tiên hơn kích thước và khoảng đệm riêng của cửa sổ, bất kể thứ tự tải các tệp kiểu. */
   body.lite .modal.term, body.lite .modal.board, body.lite .modal.gh-window, body.lite .modal.desk-changes, body.lite .modal.meeting-window,
   body.lite .modal[aria-label="Task queue"] { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
   .modal { max-height: calc(100dvh - 16px); }

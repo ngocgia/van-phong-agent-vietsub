@@ -1,92 +1,92 @@
-# Code layout
+# Bố cục mã nguồn
 
-Back to the [README](../README.md).
+Quay lại [README](../README.md).
 
-Where the code lives, and where a new feature's pieces go. The office used to grow by adding to the middle of a few big files: the server's message switch, the page's key handler, its frame loop and its store. Each of those is a registry now, and a feature is a folder of its own plus one line in each list it joins. If a change has you editing the middle of `main.ts`, `server.ts`, the store or `protocol.ts`, it probably belongs somewhere else.
+Nơi mã nguồn được đặt và vị trí của từng phần trong một tính năng mới. Trước đây văn phòng mở rộng bằng cách chèn thêm vào giữa một vài tệp lớn: khối switch xử lý tin nhắn của máy chủ, trình xử lý phím của trang, vòng lặp khung hình và store của nó. Giờ đây mỗi thứ đó đều là một registry, còn mỗi tính năng là một thư mục riêng cộng với một dòng trong mỗi danh sách mà nó tham gia. Nếu một thay đổi khiến bạn phải sửa vào giữa `main.ts`, `server.ts`, store hoặc `protocol.ts`, nhiều khả năng nó nên nằm ở nơi khác.
 
-There are three parts: `src/client` (the page, built by Vite, with three.js), `src/server` (Node) and `src/shared` (types and pure code both use, with no Node imports).
+Có ba phần: `src/client` (trang web, build bằng Vite, dùng three.js), `src/server` (Node) và `src/shared` (các kiểu dữ liệu và mã thuần mà cả hai bên cùng dùng, không có import của Node).
 
 ## Client
 
-### `main.ts` and the context
+### `main.ts` và context
 
-`src/client/main.ts` is the install list: it makes the scene, calls each part's `install…(ctx, …)` in turn, and boots. The order is the order everything registers in (messages, keys, ticks, store topics), and it's kept on purpose, so a new feature's line goes at the end of its group unless it has to come before something.
+`src/client/main.ts` là danh sách cài đặt: tệp này tạo scene, lần lượt gọi `install…(ctx, …)` của từng phần rồi khởi chạy. Thứ tự đó chính là thứ tự mọi thứ được đăng ký (tin nhắn, phím bấm, tick, các topic của store) và được giữ nguyên có chủ đích, nên dòng của tính năng mới sẽ đặt ở cuối nhóm của nó trừ khi cần chạy trước một phần khác.
 
-Every part gets `ctx`: the `Ctx` type in `core/context.ts`, built by `createCtx` in `core/ctx.ts`. It has the scene, the camera, the player, the socket (`net`), sound, settings, what you're holding, the hint bar, `shake`, and the registries. A feature imports `Ctx` as a type and never imports `main.ts` (a test checks). When a part needs another one, it says which: a small `deps` object of callbacks that `main.ts` passes in (`GongDeps` in `features/gong/index.ts`), or a `Pick` of `Parts` (`core/parts.ts`, every part `main.ts` makes, by name). Parts are only read when something happens, never while installing, so a part can reach one installed after it.
+Mỗi phần đều nhận `ctx`: kiểu `Ctx` trong `core/context.ts`, được tạo bởi `createCtx` trong `core/ctx.ts`. Nó chứa scene, camera, người chơi, socket (`net`), âm thanh, cài đặt, vật bạn đang cầm, thanh gợi ý, `shake` và các registry. Một tính năng chỉ import `Ctx` dưới dạng kiểu (type) và không bao giờ import `main.ts` (có bài kiểm thử kiểm tra việc này). Khi một phần cần phần khác, nó khai báo rõ cần phần nào: một đối tượng `deps` nhỏ chứa các callback do `main.ts` truyền vào (`GongDeps` trong `features/gong/index.ts`), hoặc một `Pick` từ `Parts` (`core/parts.ts`, liệt kê mọi phần mà `main.ts` tạo ra theo tên). Các phần chỉ được đọc khi có sự kiện xảy ra chứ không đọc trong lúc cài đặt, nhờ đó một phần có thể truy cập tới phần được cài đặt sau nó.
 
-### The registries
+### Các registry
 
-They're in `core/registry.ts`, and each is a field of `ctx`. Every registration hands back an `Off` that takes it out again.
+Chúng nằm trong `core/registry.ts`, và mỗi cái là một trường của `ctx`. Mỗi lần đăng ký đều trả về một hàm `Off` để gỡ đăng ký đó ra.
 
-| Registry | What it's for |
+| Registry | Công dụng |
 | --- | --- |
-| `ctx.messages` | Server messages. `on(type, fn)` runs `fn` once the store has applied the message (`'before'` as a third argument: before it has); `onAny(fn)` runs on every message. |
-| `ctx.keys` | Key presses. `add(stage, fn)` for the stages before the office's own keys (`guard`, `activity`, `emote`), and `bind({ code, when, run })` for a key of the office's own. |
-| `ctx.ticks` | What runs each frame. `add(phase, fn)`, where the phases run in `TICK_PHASES` order: `pre`, `steer`, `vehicles`, `move`, `moved`, `play`, `me`, `others`, `world`, `env`, `aim`, `hud`, `render`. Within a phase, ticks run in install order. |
-| `ctx.activities` | Something you're in the middle of that takes over the controls (the ladder, the golf tee, a car). It gets keys before the office's own, draws the hint bar, and is stopped by `stopAll(why)` when you start something else. Its place among the others is `ACTIVITY_ORDER` in `core/ctx.ts`. |
-| `ctx.interactions` | What each kind of thing you can use does: `define(kind, { reach, hint, use })`, once per kind. |
-| `ctx.view` | What what you're doing does to your view each frame: something you hold on to, the field of view, covering the screen, or a filter (the drunk vision). |
-| `ctx.windowOpened` | What lets go when a window opens (a shot being wound up, the emote wheel). |
-| `ctx.usables` | Things to use that aren't part of the building and move about (the pictures, the dog, the ball): what each has to use, and what the aim can land on. |
+| `ctx.messages` | Tin nhắn từ máy chủ. `on(type, fn)` chạy `fn` sau khi store đã áp dụng tin nhắn (truyền `'before'` làm tham số thứ ba để chạy trước khi áp dụng); `onAny(fn)` chạy với mọi tin nhắn. |
+| `ctx.keys` | Phím bấm. `add(stage, fn)` dành cho các giai đoạn trước các phím riêng của văn phòng (`guard`, `activity`, `emote`), và `bind({ code, when, run })` dành cho một phím riêng của văn phòng. |
+| `ctx.ticks` | Những gì chạy ở mỗi khung hình. `add(phase, fn)`, trong đó các pha chạy theo thứ tự `TICK_PHASES`: `pre`, `steer`, `vehicles`, `move`, `moved`, `play`, `me`, `others`, `world`, `env`, `aim`, `hud`, `render`. Trong cùng một pha, các tick chạy theo thứ tự cài đặt. |
+| `ctx.activities` | Một hoạt động bạn đang thực hiện và tạm thời chiếm quyền điều khiển (thang leo, bệ phát bóng golf, xe hơi). Nó nhận phím trước các phím của văn phòng, vẽ thanh gợi ý và bị dừng bởi `stopAll(why)` khi bạn bắt đầu một hoạt động khác. Vị trí của nó so với các hoạt động khác nằm trong `ACTIVITY_ORDER` tại `core/ctx.ts`. |
+| `ctx.interactions` | Hành vi của từng loại vật thể bạn có thể tương tác: `define(kind, { reach, hint, use })`, định nghĩa một lần cho mỗi loại. |
+| `ctx.view` | Tác động của hành động hiện tại lên góc nhìn của bạn ở mỗi khung hình: vật bạn đang cầm, trường nhìn (field of view), lớp che màn hình hoặc bộ lọc (hiệu ứng nhìn say). |
+| `ctx.windowOpened` | Những trạng thái cần buông ra khi một cửa sổ mở lên (cú đánh đang lấy đà, vòng chọn biểu cảm). |
+| `ctx.usables` | Những vật có thể tương tác nhưng không thuộc kiến trúc tòa nhà và có thể di chuyển (các bức tranh, chú chó, quả bóng): thao tác dùng của từng vật và vùng mà tâm ngắm có thể trỏ vào. |
 
-`tests/client-registry.test.ts` pins how each one orders and dispatches.
+`tests/client-registry.test.ts` khóa chặt cách mỗi registry sắp xếp thứ tự và điều phối.
 
-### Folders
+### Các thư mục
 
-- **`features/<name>/`** is the home of a feature. `index.ts` has its `install<Name>(ctx, deps)`, and beside it is whatever it needs: `controller.ts` (what it does with you), `world.ts` (its 3D things), `sound.ts` (its sound recipes), `ui.ts` and `ui.css` (its window). `features/workers/` is the one without an `index.ts`: its install functions are in `actions.ts` and `views.ts`. `tests/client-structure.test.ts` checks `main.ts` calls every feature's install function once.
-- **`core/`** is the office's own parts that aren't a feature: the renderer and scene (`scene.ts`), the frame loop (`loop.ts`), the building's maps (`worlds.ts`, `maps.ts`), floors and the elevator (`travel.ts`), arriving (`arrival.ts`), where you are (`place.ts`), and the hint bar (`hintbar.ts`, with the pieces every hint is made of in `hint.ts`).
-- **`input/`** is the keyboard (`keyboard.ts`, which hands every press to `ctx.keys`), aiming and clicking (`pointer.ts`), and windows and the game taking turns with both (`focus.ts`).
-- **`state/`** is the store. `store.ts` declares the core fields (who you are, the people, the floors, and the floor you're on with its workers, screens, boards and queue), and `core.ts` keeps them up to date. Everything else is a slice in `state/slices/`: a module that adds its fields and topics to `Store` and `Topics` (`declare module '../store'`), sets where they start (`init`), and says what it takes in from each server message (`on`) and from each floor you arrive on (`enter`). Slices run in the order of `SLICES` in `state/slices/index.ts`, which is the order their topics fire in, so a new one goes at the end. Features follow a topic with `store.on('<topic>', fn)`. What the browser remembers between visits is `persist.ts`.
-- **`ui/`** is the app shell: the HUD, the menu and the windows (settings, the palette, terminals, changes, the queue, and the GitHub windows in `ui/github/`). Each module imports its own stylesheet (`import './palette.css'`), as a feature's `ui.ts` does (`import './ui.css'`).
-- **`world/`** is the engine and the scenery: toon materials and shapes (`toon.ts`), the characters (`world/character/`), the office floor (`world/office/`), the castle (`world/castle/`), the space station (`world/station/`), the scenic loop, the sky and the city. The types they share (what you bump into, what you can use, the seats, `Office`) are in `world/types.ts`.
-- **`sound/`** is the office's sound. `OfficeSound` (`sound/index.ts`, the `ctx.sound` every part uses) is a facade over `AudioCore` (`sound/core.ts`: the audio context, its buses, where your ears are) and the recipes, each in a file of its own, here (`weather.ts`, `steps.ts`) or in its feature's folder (`features/gong/sound.ts`).
-- **`shared/`** (`src/client/shared/`) is what the 3D office and the 2D view at `/lite` both use: the tab title and hiring. The 2D view loads no three.js and nothing from `core/`, `features/`, `input/`, `world/` or `player/`; `tests/client-structure.test.ts` follows `lite.ts`'s imports to check.
+- **`features/<name>/`** là nơi đặt một tính năng. `index.ts` chứa hàm `install<Name>(ctx, deps)` của nó, còn bên cạnh là mọi thứ nó cần: `controller.ts` (logic tương tác với bạn), `world.ts` (các đối tượng 3D của nó), `sound.ts` (các công thức âm thanh của nó), `ui.ts` và `ui.css` (cửa sổ giao diện của nó). `features/workers/` là ngoại lệ duy nhất không có `index.ts`: các hàm cài đặt của nó nằm trong `actions.ts` và `views.ts`. `tests/client-structure.test.ts` kiểm tra rằng `main.ts` gọi hàm cài đặt của mỗi tính năng đúng một lần.
+- **`core/`** là các phần cốt lõi của văn phòng không phải một tính năng riêng: trình kết xuất và scene (`scene.ts`), vòng lặp khung hình (`loop.ts`), bản đồ tòa nhà (`worlds.ts`, `maps.ts`), các tầng và thang máy (`travel.ts`), trạng thái lúc mới vào (`arrival.ts`), vị trí hiện tại của bạn (`place.ts`), và thanh gợi ý (`hintbar.ts`, cùng các thành phần cấu tạo nên mọi gợi ý trong `hint.ts`).
+- **`input/`** quản lý bàn phím (`keyboard.ts`, nơi chuyển mọi phím bấm sang `ctx.keys`), ngắm và nhấp chuột (`pointer.ts`), cùng cơ chế luân phiên quyền nhận phím và chuột giữa cửa sổ giao diện và trò chơi (`focus.ts`).
+- **`state/`** là store. `store.ts` khai báo các trường cốt lõi (bạn là ai, mọi người, các tầng, và tầng bạn đang đứng cùng các worker, màn hình, bảng và hàng đợi của tầng đó), còn `core.ts` giữ cho chúng luôn được cập nhật. Mọi thứ khác đều là một slice trong `state/slices/`: một module bổ sung trường và topic của nó vào `Store` và `Topics` (`declare module '../store'`), thiết lập giá trị ban đầu (`init`), và quy định nó nhận dữ liệu gì từ mỗi tin nhắn máy chủ (`on`) cũng như từ mỗi tầng bạn bước vào (`enter`). Các slice chạy theo thứ tự của `SLICES` trong `state/slices/index.ts`, cũng là thứ tự các topic của chúng phát ra, nên slice mới luôn được thêm vào cuối. Các tính năng theo dõi một topic bằng `store.on('<topic>', fn)`. Những gì trình duyệt lưu lại giữa các lần truy cập nằm trong `persist.ts`.
+- **`ui/`** là lớp khung giao diện ứng dụng: HUD, menu và các cửa sổ (cài đặt, bảng lệnh palette, terminal, thay đổi, hàng đợi và các cửa sổ GitHub trong `ui/github/`). Mỗi module tự import stylesheet của riêng mình (`import './palette.css'`), giống như cách `ui.ts` của một tính năng làm (`import './ui.css'`).
+- **`world/`** là phần dựng hình và bối cảnh: vật liệu và hình khối phong cách toon (`toon.ts`), nhân vật (`world/character/`), tầng văn phòng (`world/office/`), lâu đài (`world/castle/`), trạm không gian (`world/station/`), vòng cảnh quan, bầu trời và thành phố. Các kiểu dữ liệu dùng chung giữa chúng (vật cản va chạm, vật có thể tương tác, chỗ ngồi, `Office`) nằm trong `world/types.ts`.
+- **`sound/`** là hệ thống âm thanh của văn phòng. `OfficeSound` (`sound/index.ts`, chính là `ctx.sound` mà mọi phần sử dụng) là một lớp bọc (facade) trên `AudioCore` (`sound/core.ts`: audio context, các bus âm thanh, vị trí lắng nghe của bạn) và các công thức âm thanh, mỗi công thức nằm trong một tệp riêng, ngay tại đây (`weather.ts`, `steps.ts`) hoặc trong thư mục tính năng tương ứng (`features/gong/sound.ts`).
+- **`shared/`** (`src/client/shared/`) chứa phần mà cả văn phòng 3D lẫn giao diện 2D tại `/lite` đều dùng chung: tiêu đề tab và tuyển dụng. Giao diện 2D không nạp three.js và không nạp bất cứ thứ gì từ `core/`, `features/`, `input/`, `world/` hay `player/`; `tests/client-structure.test.ts` lần theo các import của `lite.ts` để kiểm tra điều này.
 
-### Stylesheets
+### Stylesheet
 
-`style.css` is the 3D office's sheet. It pulls in `styles/base.css` (the colors, the reset, panels, buttons and the window frame, which the 2D view's `lite.css` loads too), `styles/hud.css` and `styles/loading.css`. Every other sheet sits next to its module and comes in with it. A module's sheet loads in no fixed order against `base.css`, so a module rule that overrides a base rule of the same specificity has to be more specific, or live at the end of `base.css` with the others there.
+`style.css` là stylesheet của văn phòng 3D. Nó kéo vào `styles/base.css` (bảng màu, reset, các bảng điều khiển, nút bấm và khung cửa sổ, tệp mà `lite.css` của giao diện 2D cũng nạp), `styles/hud.css` và `styles/loading.css`. Mọi stylesheet khác đều nằm cạnh module của nó và được nạp cùng module đó. Stylesheet của một module không có thứ tự nạp cố định so với `base.css`, vì vậy một quy tắc CSS trong module muốn ghi đè quy tắc nền có cùng độ đặc hiệu (specificity) phải có độ đặc hiệu cao hơn, hoặc đặt ở cuối `base.css` cùng các quy tắc ghi đè khác tại đó.
 
 ## Server
 
-- **`server.ts`** is the composition root: `startServer` builds the office's context a stage at a time, starts the hook server, opens the floors, and hands the context to the HTTP handler and the WebSocket.
-- **`office/`** is that context (`Ctx` in `office/context.ts`: the building-wide services, sending to browsers, the floors, the people in the office, going between floors, and the checks before something happens) and the pieces that make it.
-- **`ws/`** takes the sockets. Each domain's messages are handled in `ws/handlers/<domain>.ts`, a map from message type to handler that `satisfies HandlerMap<ItsClientMsg>`, and `ws/handlers/index.ts` puts them all in one `HandlerMap<ClientMsg>`: a message type with no handler, or a handler for a type that doesn't exist, fails the typecheck. The same file lists the features that keep something per person on a floor (`features`: what each lets go of when someone is `leaving` a floor, and once their socket has `closed`) and the pieces of what someone arriving on a floor is sent (`views`, one for each field of `FloorView`, put together by `office/views.ts`).
-- **`http/`** answers HTTP from a route table. Each file in `http/routes/` exports its routes, and `http/routes/index.ts` lists them in the order they're tried. Every route says its `auth` (`public`, or `session` for a signed-in browser), and the `Route` type won't let you leave it out.
-- **`hooks/`** is the loopback-only hook server the workers call: their agents' hook events (`/hooks/<provider>`), the board agents' queue (`/office/queue`) and `office-workers` (`/office/workers`).
-- **`workers/`** is the worker manager (`WorkerManager` in `workers/manager.ts`) and its pieces: worktrees, pull requests, tasks, terminals, ACP workers, and saving to `workers.json`. `src/server/workers.ts` re-exports it for the modules that imported it from there.
-- **`providers/`** holds one adapter per agent CLI (see [Adding an agent provider](#adding-an-agent-provider)).
-- **`tunnel/`** is `agent-office tunnel`, the one part that runs on someone's own computer instead of the office's: it asks the office for the workers' web servers (`/api/services`, in `http/routes/services.ts`) and listens on each one's port there. It imports nothing from the office but what the two say to each other (`tunnel/wire.ts`) and the cookie's name.
+- **`server.ts`** là điểm ghép nối gốc (composition root): `startServer` xây dựng context của văn phòng theo từng giai đoạn, khởi chạy hook server, mở các tầng và trao context đó cho trình xử lý HTTP cùng WebSocket.
+- **`office/`** là chính context đó (`Ctx` trong `office/context.ts`: các dịch vụ dùng chung toàn tòa nhà, gửi dữ liệu tới trình duyệt, các tầng, những người đang trong văn phòng, di chuyển giữa các tầng và các bước kiểm tra trước khi một hành động diễn ra) cùng các mảnh ghép tạo nên nó.
+- **`ws/`** xử lý các kết nối socket. Tin nhắn của từng miền được xử lý trong `ws/handlers/<domain>.ts`, là một bảng ánh xạ từ loại tin nhắn sang hàm xử lý tuân theo `satisfies HandlerMap<ItsClientMsg>`, và `ws/handlers/index.ts` gộp tất cả lại thành một `HandlerMap<ClientMsg>` duy nhất: một loại tin nhắn không có hàm xử lý, hoặc một hàm xử lý cho loại không tồn tại, đều sẽ khiến bước typecheck báo lỗi. Chính tệp đó cũng liệt kê các tính năng lưu trạng thái theo từng người trên một tầng (`features`: phần mà mỗi tính năng giải phóng khi ai đó `leaving` khỏi tầng và khi socket của họ đã `closed`) cùng các mảnh dữ liệu gửi cho người mới bước vào tầng (`views`, mỗi trường của `FloorView` một phần, được ghép lại bởi `office/views.ts`).
+- **`http/`** phản hồi HTTP dựa trên một bảng định tuyến. Mỗi tệp trong `http/routes/` xuất ra các route của nó, và `http/routes/index.ts` liệt kê chúng theo thứ tự sẽ được thử khớp. Mọi route đều phải khai báo `auth` (`public`, hoặc `session` cho trình duyệt đã đăng nhập), và kiểu `Route` sẽ không cho phép bạn bỏ sót trường này.
+- **`hooks/`** là hook server chỉ lắng nghe trên loopback để các worker gọi vào: các sự kiện hook từ agent của chúng (`/hooks/<provider>`), hàng đợi của các board agent (`/office/queue`) và `office-workers` (`/office/workers`).
+- **`workers/`** là trình quản lý worker (`WorkerManager` trong `workers/manager.ts`) và các thành phần của nó: worktree, pull request, tác vụ, terminal, ACP worker và việc lưu xuống `workers.json`. `src/server/workers.ts` tái xuất (re-export) nó cho các module vốn import từ đường dẫn đó.
+- **`providers/`** chứa một adapter cho mỗi agent CLI (xem [Thêm nhà cung cấp agent](#adding-an-agent-provider)).
+- **`tunnel/`** là `agent-office tunnel`, phần duy nhất chạy trên máy cá nhân của người dùng thay vì trên máy văn phòng: nó hỏi văn phòng danh sách máy chủ web của các worker (`/api/services`, trong `http/routes/services.ts`) rồi lắng nghe trên cổng tương ứng của từng cái ngay tại máy đó. Nó không import gì từ văn phòng ngoài giao thức trao đổi giữa hai bên (`tunnel/wire.ts`) và tên cookie.
 
-The rest of `src/server/` is a module per service or per thing a floor keeps (`dog.ts`, `jukebox.ts`, `queue.ts`, `meetings.ts`), made by the office or by each `Floor` (`floor.ts`).
+Phần còn lại của `src/server/` là mỗi dịch vụ hoặc mỗi thứ mà một tầng nắm giữ tương ứng với một module (`dog.ts`, `jukebox.ts`, `queue.ts`, `meetings.ts`), được tạo ra bởi văn phòng hoặc bởi từng `Floor` (`floor.ts`).
 
 ## Shared
 
-- **`protocol.ts`** is the wire protocol. It puts the domain files in `protocol/<domain>.ts` back together (`export *`) and makes the `ClientMsg` and `ServerMsg` unions every frame is one of. Keep `import type` between domain files: some name each other's types (`floors.ts` and `presence.ts` do), which only type imports can do without a cycle at run time.
-- **`providers.ts`** is the provider table: every agent a worker can run, and what the office knows about each.
+- **`protocol.ts`** là giao thức truyền tin (wire protocol). Nó gom các tệp theo miền trong `protocol/<domain>.ts` lại với nhau (`export *`) và tạo ra hai kiểu hợp nhất `ClientMsg` và `ServerMsg` mà mọi khung tin đều thuộc một trong hai. Hãy giữ `import type` giữa các tệp miền: một số tệp tham chiếu kiểu dữ liệu của nhau (chẳng hạn `floors.ts` và `presence.ts`), điều mà chỉ type import mới làm được mà không gây vòng lặp phụ thuộc lúc chạy.
+- **`providers.ts`** là bảng nhà cung cấp: liệt kê mọi agent mà một worker có thể chạy, cùng những thông tin văn phòng biết về từng agent.
 
-The rest is data and pure code both sides use: the floor's layout, maps (`shared/maps/`), the sun, the garage and so on.
+Phần còn lại là dữ liệu và mã thuần mà cả hai phía cùng dùng: bố cục mặt bằng tầng, bản đồ (`shared/maps/`), mặt trời, nhà xe, v.v.
 
-## Adding a feature
+## Thêm tính năng mới
 
-A new feature adds files of its own and one line in each list it joins. For something on the floor that everyone there sees and uses, that's:
+Một tính năng mới chỉ thêm các tệp của riêng nó và một dòng vào mỗi danh sách mà nó tham gia. Với một thứ đặt trên tầng mà mọi người ở đó đều thấy và dùng được, các bước gồm:
 
-1. **Its messages** in a protocol domain file (`src/shared/protocol/toys.ts`, say). A new domain file also goes in `protocol.ts`: its `import type`, its `export *` and its members of the unions.
-2. **A server handler file**, `src/server/ws/handlers/<name>.ts`, and its line in `handlers` in `ws/handlers/index.ts`. If it keeps something per person, its `FeatureHooks` go in `features` there; if people arriving on a floor need its state, that's a field of `FloorView` (`protocol/floors.ts`) and its piece in `views`. What a floor keeps is a module of its own in `src/server/`, which `Floor` makes.
-3. **A state slice**, `src/client/state/slices/<name>.ts`, and its line at the end of `SLICES` in `state/slices/index.ts`.
-4. **`src/client/features/<name>/`** with its `install<Name>(ctx, deps)`, and its line in `main.ts`. If another part needs what it returns, a line in `Parts` (`core/parts.ts`) too.
-5. **What you can use.** The file that calls `ctx.interactions.define('<kind>', …)` also adds the kind, by augmenting `InteractKinds` in `world/types.ts` (`declare module '../../world/types'`); `tests/client-registry.test.ts` checks every kind is defined once, in the file that adds it. Something that stands in the office is a fixture: `export const <name>: Fixture<'<field>'>` in its `world.ts`, which adds the field it gives `Office` to `OfficeHandles` the same way, and a line in `floorPlan()` in `world/office/build.ts` (which won't typecheck while a field in `OfficeHandles` has no fixture giving it). `features/gong/` does both.
-6. **A help row** in `HELP_ROWS` in `src/client/ui/help.ts`.
-7. **A sound recipe** in its `sound.ts` (a function or class that takes the `AudioCore`), and the method on `OfficeSound` that plays it.
-8. **Its CSS** next to its ui module, imported from there.
+1. **Tin nhắn của tính năng** trong một tệp miền giao thức (ví dụ `src/shared/protocol/toys.ts`). Một tệp miền mới cũng phải được thêm vào `protocol.ts`: gồm `import type`, `export *` và các thành viên của nó trong các kiểu union.
+2. **Một tệp xử lý phía máy chủ**, `src/server/ws/handlers/<name>.ts`, và một dòng của nó trong `handlers` ở `ws/handlers/index.ts`. Nếu nó lưu trạng thái theo từng người, `FeatureHooks` của nó đặt trong `features` ngay tại tệp đó; nếu người mới vào tầng cần trạng thái của nó, hãy thêm một trường vào `FloorView` (`protocol/floors.ts`) và phần tương ứng trong `views`. Những gì một tầng nắm giữ sẽ nằm trong module riêng ở `src/server/`, do `Floor` khởi tạo.
+3. **Một state slice**, `src/client/state/slices/<name>.ts`, và một dòng cho nó ở cuối `SLICES` trong `state/slices/index.ts`.
+4. **`src/client/features/<name>/`** cùng hàm `install<Name>(ctx, deps)` của nó, và một dòng trong `main.ts`. Nếu phần khác cần giá trị nó trả về, thêm một dòng vào `Parts` (`core/parts.ts`) nữa.
+5. **Vật có thể tương tác.** Tệp gọi `ctx.interactions.define('<kind>', …)` cũng đồng thời khai báo loại đó bằng cách mở rộng `InteractKinds` trong `world/types.ts` (`declare module '../../world/types'`); `tests/client-registry.test.ts` kiểm tra mỗi loại chỉ được định nghĩa đúng một lần, ngay trong tệp đã thêm nó. Một vật đặt cố định trong văn phòng là một fixture: `export const <name>: Fixture<'<field>'>` trong `world.ts` của nó, dùng cùng cách đó để thêm trường mà nó cung cấp cho `Office` vào `OfficeHandles`, cùng một dòng trong `floorPlan()` ở `world/office/build.ts` (typecheck sẽ không qua nếu còn trường nào trong `OfficeHandles` chưa có fixture cung cấp). `features/gong/` làm cả hai việc này.
+6. **Một dòng trợ giúp** trong `HELP_ROWS` tại `src/client/ui/help.ts`.
+7. **Một công thức âm thanh** trong `sound.ts` của nó (một hàm hoặc lớp nhận `AudioCore`), và phương thức trên `OfficeSound` để phát âm thanh đó.
+8. **Tệp CSS của nó** đặt ngay cạnh module UI và được import từ đó.
 
-Its HTTP routes, if it has any, go in `http/routes/`, and its tests in `tests/`.
+Các route HTTP của nó (nếu có) đặt trong `http/routes/`, còn các bài kiểm thử đặt trong `tests/`.
 
-## Adding an agent provider
+## Thêm nhà cung cấp agent
 
-One adapter file in `src/server/providers/`, one entry in `PROVIDERS` in `src/server/providers/index.ts`, and one row in `src/shared/providers.ts` (its id in `AGENT_PROVIDERS`, its entry in `PROVIDER_META`). The typecheck fails until all three are there. Its row says which models and efforts it takes and how the hire dialog asks for them; one whose CLI lists its models gets a lister in `src/server/models.ts` too. What reads them, and the one place that still names providers one by one, are in [Provider seams](dsh-acp-integration.md#provider-seams).
+Một tệp adapter trong `src/server/providers/`, một mục trong `PROVIDERS` tại `src/server/providers/index.ts`, và một dòng trong `src/shared/providers.ts` (id của nó trong `AGENT_PROVIDERS`, mục của nó trong `PROVIDER_META`). Bước typecheck sẽ báo lỗi cho tới khi có đủ cả ba chỗ. Dòng khai báo đó cho biết nó nhận những model và mức effort nào cũng như cách hộp thoại tuyển dụng hiển thị tùy chọn cho chúng; nhà cung cấp nào có CLI liệt kê được danh sách model thì cần thêm hàm liệt kê trong `src/server/models.ts` nữa. Những nơi đọc thông tin này, cùng chỗ duy nhất vẫn còn liệt kê từng nhà cung cấp một, nằm trong [Các điểm nối provider](dsh-acp-integration.md#provider-seams).
 
-## The size guard
+## Giới hạn kích thước tệp
 
-`tests/size.test.ts` holds every `.ts` and `.css` file under `src/` to 600 lines. It asks `git ls-files` for them (tracked, and new ones that aren't ignored) rather than walking the folder, so a worktree checked out inside the repo can't trip it. The files that were longer when it came in are listed in `CEILINGS`, each with the length it had then: they may shrink, but never grow past it. Once one is down to 600 lines or fewer, or gone, the test fails until you take it off the list, so the list only gets shorter.
+`tests/size.test.ts` giới hạn mọi tệp `.ts` và `.css` dưới `src/` không vượt quá 600 dòng. Nó lấy danh sách tệp qua `git ls-files` (các tệp đang được theo dõi và các tệp mới không bị ignore) thay vì duyệt thư mục, nhờ đó một worktree checkout bên trong repo sẽ không làm nó báo nhầm. Những tệp vốn đã dài hơn khi quy tắc này ra đời được liệt kê trong `CEILINGS`, mỗi tệp kèm theo độ dài tại thời điểm đó: chúng chỉ có thể ngắn đi, không bao giờ được dài vượt mức đó. Khi một tệp rút xuống còn 600 dòng trở xuống, hoặc bị xóa, bài kiểm thử sẽ thất bại cho đến khi bạn gỡ nó khỏi danh sách, vì vậy danh sách này chỉ ngày càng ngắn lại.
 
-When it fails, split the file along the registries: a feature's code goes in its folder, a message handler in its domain's file, a tick or a key in the feature it's for, and what the page keeps of it in its own slice. Raising a ceiling, or adding a file to the list, only hands the problem to the next person, so the honest way to make room is to split the file. When you shrink a listed file, lower its ceiling to its new length in the same change, so it can't grow back.
+Khi kiểm thử này thất bại, hãy tách tệp theo các registry: mã của tính năng đưa vào thư mục riêng của nó, hàm xử lý tin nhắn đưa vào tệp miền tương ứng, tick hay phím bấm đưa vào đúng tính năng cần dùng nó, và trạng thái mà trang lưu giữ cho nó đưa vào slice riêng. Nâng trần giới hạn hay thêm một tệp vào danh sách chỉ là đẩy vấn đề sang người làm sau, nên cách đàng hoàng để tạo thêm chỗ là tách tệp ra. Khi bạn rút ngắn một tệp có tên trong danh sách, hãy hạ mức trần của nó xuống đúng độ dài mới ngay trong cùng thay đổi đó để nó không phình to trở lại.

@@ -68,7 +68,7 @@ export function installSeating(ctx: Ctx, deps: SeatingDeps) {
     }
     const place = freePlace(seat);
     if (!place) {
-      toast(`No room on that ${seat.label.replace(/^\S+ /, '').toLowerCase()} right now`, 'warn');
+      toast(`Hiện không còn chỗ trên ${seat.label.replace(/^\S+ /, '').toLowerCase()}`, 'warn');
       return;
     }
     player.sit(place);
@@ -88,7 +88,7 @@ export function installSeating(ctx: Ctx, deps: SeatingDeps) {
       ctx.player.stand();
       // On your feet as far as everyone's concerned (the office still has you where you sat before).
       gotUp();
-      toast(`${msg.by} got there first`, 'warn');
+      toast(`${msg.by} đã ngồi vào chỗ đó trước`, 'warn');
     }
   });
 
@@ -112,11 +112,11 @@ export function installSeating(ctx: Ctx, deps: SeatingDeps) {
       if (!seat) return { k: '', parts: [] };
       if (ctx.player.seat?.seatId === seat.id) {
         const tv = !!seat.tv && tvShowing();
-        const use = tv ? 'Watch the TV' : seat.game ? 'Play Minesweeper' : seat.bar ? 'Order a drink' : '';
-        return { k: `${seat.id}|sitting|${tv}`, parts: [hintTitle(seat.label), aside('sitting'), ...(use ? [key('E', use), key('W A S D', 'Get up')] : [key('E', 'Get up')])] };
+        const use = tv ? 'Xem TV' : seat.game ? 'Chơi Minesweeper' : seat.bar ? 'Gọi đồ uống' : '';
+        return { k: `${seat.id}|sitting|${tv}`, parts: [hintTitle(seat.label), aside('đang ngồi'), ...(use ? [key('E', use), key('W A S D', 'Đứng dậy')] : [key('E', 'Đứng dậy')])] };
       }
       const full = !freePlace(seat);
-      return { k: `${seat.id}|${full}`, parts: [hintTitle(seat.label), seat.game ? aside('💣 Minesweeper on the monitor') : '', full ? aside('no room') : key('E', 'Sit down')] };
+      return { k: `${seat.id}|${full}`, parts: [hintTitle(seat.label), seat.game ? aside('💣 Minesweeper trên màn hình') : '', full ? aside('hết chỗ') : key('E', 'Ngồi xuống')] };
     },
     use: onE((it) => {
       if (it.seatId) useSeat(it.seatId);

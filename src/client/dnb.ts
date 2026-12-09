@@ -1,27 +1,27 @@
 /**
- * The DJ on the rooftop: an endless drum and bass set, synthesized with Web Audio like the jukebox's
- * tunes (sound/music.ts). The set is a run of tracks of 96 bars each: an intro, a build, the drop, a
- * breakdown, another build and a second drop. Each track has its own key, chords, groove and
- * bassline, picked from its number.
+ * DJ trên sân thượng: một buổi nhạc drum and bass bất tận, được tổng hợp bằng Web Audio như các
+ * giai điệu của máy hát (sound/music.ts). Buổi nhạc gồm các bản dài 96 ô nhịp: mở đầu, dâng cao, cao trào,
+ * lắng xuống, dâng cao lần nữa rồi cao trào lần hai. Mỗi bản có giọng, hợp âm, tiết tấu và
+ * giai điệu trầm riêng, được chọn dựa trên số thứ tự của bản nhạc.
  *
- * Every note follows from the office's clock (see djTime), so everyone on the roof hears the same bar
- * at the same moment, and the lights on the rig flash on the same kicks and snares (see djFrame),
- * even for someone who has the music turned off.
+ * Mọi nốt nhạc đều theo đồng hồ văn phòng (xem djTime), nên mọi người trên mái nghe cùng một ô nhịp
+ * vào cùng thời điểm, và đèn trên giàn nháy theo cùng tiếng trống trầm và trống lẫy (xem djFrame),
+ * kể cả với người đã tắt nhạc.
  */
 import { mulberry32 } from '../shared/rng';
 import { biquad } from './sound/dsp';
 import { buffers, hash, mtof } from './sound/music';
 
 export const DJ_BPM = 172;
-/** A 16th, a beat and a bar, in seconds. */
+/** Một nốt móc kép, một phách và một ô nhịp, tính bằng giây. */
 const STEP = 60 / DJ_BPM / 4;
 const BEAT = STEP * 4;
 const BAR = STEP * 16;
 const TRACK_BARS = 96;
-/** The set started here, on the office's clock; it keeps the numbers small. */
+/** Buổi nhạc bắt đầu tại mốc này theo đồng hồ văn phòng; giúp các giá trị số luôn nhỏ. */
 const EPOCH = Date.UTC(2026, 0, 1);
 
-/** How far into the set it is (seconds) at `officeMs` on the office's clock. */
+/** Thời gian đã trôi qua trong buổi nhạc (giây) tại `officeMs` theo đồng hồ văn phòng. */
 export function djTime(officeMs: number): number {
   return (officeMs - EPOCH) / 1000;
 }
@@ -30,10 +30,10 @@ export type Part = 'intro' | 'build' | 'drop' | 'breakdown';
 
 interface Section {
   part: Part;
-  /** The bar within this part, and how many it has. */
+  /** Ô nhịp hiện tại trong đoạn này và tổng số ô nhịp của đoạn. */
   bar: number;
   bars: number;
-  /** Past the first drop: the breakdown, the second build and the second drop. */
+  /** Sau cao trào đầu tiên: đoạn lắng xuống, dâng cao lần hai và cao trào lần hai. */
   second: boolean;
 }
 
@@ -57,7 +57,7 @@ function sectionOf(barInTrack: number): Section {
   return { part: 'drop', bar: 0, bars: 16, second: true };
 }
 
-/** A bar of 16ths each: x hits, o hits softly (a ghost note). */
+/** Một ô nhịp chia thành các nốt móc kép: x là đánh, o là đánh nhẹ (nốt lướt). */
 interface Groove {
   kick: string;
   snare: string;
@@ -71,7 +71,7 @@ const GROOVES: Groove[] = [
   { kick: 'x.........xx....', snare: '....x..o....x...' },
 ];
 
-/** Chords as degrees of the minor scale, one every two bars. */
+/** Hợp âm theo bậc của âm giai thứ, mỗi hai ô nhịp một hợp âm. */
 const PROGRESSIONS = [
   [0, 5, 2, 6],
   [0, 6, 5, 6],
@@ -82,19 +82,19 @@ const PROGRESSIONS = [
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 
 interface Track {
-  /** The lowest bass note (MIDI, around F1). */
+  /** Nốt trầm thấp nhất (MIDI, khoảng F1). */
   root: number;
   prog: number[];
   groove: Groove;
-  /** Long notes that growl (a reese), or short rolling ones. */
+  /** Các nốt dài gằn tiếng (âm trầm reese), hoặc các nốt ngắn dồn dập. */
   bass: 'reese' | 'roller';
-  /** How the bass's filter moves through each bar, an 8th at a time: h opens it, l closes it. */
+  /** Cách bộ lọc âm trầm thay đổi trong từng ô nhịp, mỗi nốt móc đơn một bước: h mở, l đóng. */
   wah: string;
-  /** Which chord note the arpeggio plays on each 16th. */
+  /** Nốt hợp âm mà phần rải hợp âm chơi ở mỗi nốt móc kép. */
   arp: number[];
-  /** An air horn when the first drop lands. */
+  /** Tiếng còi hơi khi cao trào đầu tiên bắt đầu. */
   horn: boolean;
-  /** The lights' color for this track, 0–1 round the color wheel. */
+  /** Màu đèn của bản nhạc này, 0–1 quanh vòng màu. */
   hue: number;
 }
 
@@ -122,21 +122,21 @@ function trackAt(n: number): Track {
   return track;
 }
 
-/** A note of the track's minor scale: `degree` steps up from `root` (MIDI). */
+/** Một nốt trong âm giai thứ của bản nhạc: cao hơn `root` (MIDI) `degree` bậc. */
 function scale(root: number, degree: number): number {
   const d = ((degree % 7) + 7) % 7;
   return root + MINOR[d] + 12 * Math.floor(degree / 7);
 }
 
-/** What happens on one 16th of the set. */
+/** Những gì xảy ra trong một nốt móc kép của buổi nhạc. */
 interface Plan {
   track: Track;
   section: Section;
-  /** 0–15 within the bar. */
+  /** 0–15 trong ô nhịp. */
   s: number;
-  /** The chord's degree. */
+  /** Bậc của hợp âm. */
   chord: number;
-  /** How hard each drum hits, 0 for not at all. */
+  /** Cường độ mỗi tiếng trống, 0 là không đánh. */
   kick: number;
   snare: number;
   hat: number;
@@ -157,14 +157,14 @@ function plan(k: number): Plan {
   const g = track.groove;
   const { part, bar: sb } = section;
   if (part === 'intro') {
-    // Hats alone at first, then the whole break, muffled (the drum filter opens up as it goes).
+    // Ban đầu chỉ có chũm chọe, rồi toàn bộ tiết tấu trống với âm bị nghẹt (bộ lọc trống mở dần).
     out.hat = s % 2 === 0 ? (s % 4 === 2 ? 0.8 : 0.5) : 0;
     if (sb >= 4) {
       out.kick = hit(g.kick);
       out.snare = hit(g.snare);
     }
   } else if (part === 'build') {
-    // Four to the floor under a snare roll that gets quicker every couple of bars, then a beat of nothing.
+    // Trống trầm đánh đều mỗi phách dưới tiếng trống lẫy dồn nhanh dần sau mỗi vài ô nhịp, rồi im một phách.
     const last = sb === section.bars - 1 && s >= 12;
     if (!last) {
       if (sb < 6 && s % 4 === 0) out.kick = 0.8;
@@ -180,7 +180,7 @@ function plan(k: number): Plan {
     out.openHat = s === 14 && sb % 2 === 1;
     out.shaker = s % 2 === 1 ? 0.7 : 0.4;
   } else {
-    // The breakdown: pads and the arpeggio alone, then a half-time beat creeping back in.
+    // Đoạn lắng xuống: chỉ có âm nền và rải hợp âm, rồi tiết tấu chậm bằng nửa dần trở lại.
     if (sb >= 8) {
       out.kick = s === 0 ? 0.8 : 0;
       out.snare = s === 8 ? 0.8 : 0;
@@ -190,28 +190,28 @@ function plan(k: number): Plan {
   return out;
 }
 
-/** What the lights go by: where the set is, and what just hit. */
+/** Dữ liệu điều khiển đèn: vị trí trong buổi nhạc và tiếng vừa vang lên. */
 export interface DjFrame {
-  /** Beats since the set began. */
+  /** Số phách từ khi buổi nhạc bắt đầu. */
   beats: number;
-  /** 1 on each beat, falling to 0 before the next. */
+  /** Bằng 1 ở mỗi phách, giảm về 0 trước phách kế tiếp. */
   beat: number;
-  /** 1 as a kick or a snare lands, falling off fast. */
+  /** Bằng 1 khi trống trầm hoặc trống lẫy vang lên, rồi giảm nhanh. */
   kick: number;
   snare: number;
-  /** How hard it's going: low in a breakdown, 1 in a drop. */
+  /** Mức độ sôi động: thấp ở đoạn lắng xuống, bằng 1 ở cao trào. */
   energy: number;
   part: Part;
-  /** 0 → 1 through a build. */
+  /** 0 → 1 trong đoạn dâng cao. */
   rise: number;
-  /** Seconds since the drop landed (Infinity outside a drop). */
+  /** Số giây từ khi cao trào bắt đầu (Infinity khi ngoài cao trào). */
   sinceDrop: number;
-  /** Which track of the set, and its color (0–1 round the wheel). */
+  /** Số thứ tự bản nhạc trong buổi nhạc và màu của nó (0–1 quanh vòng màu). */
   track: number;
   hue: number;
 }
 
-/** Where the set is at `at` (see djTime), and what just hit. */
+/** Vị trí trong buổi nhạc tại `at` (xem djTime) và tiếng vừa vang lên. */
 export function djFrame(at: number): DjFrame {
   const k = Math.floor(at / STEP);
   const p = plan(k);
@@ -220,7 +220,7 @@ export function djFrame(at: number): DjFrame {
   const beat = (1 - (beats - Math.floor(beats))) ** 3;
   let kick = 0;
   let snare = 0;
-  // The last kick and snare within a beat, fading from when they hit.
+  // Tiếng trống trầm và trống lẫy cuối cùng trong một phách, nhỏ dần từ lúc vang lên.
   for (let j = 0; j < 4 && !(kick && snare); j++) {
     const q = j ? plan(k - j) : p;
     const since = at - (k - j) * STEP;
@@ -244,28 +244,28 @@ export function djFrame(at: number): DjFrame {
   };
 }
 
-/** How far ahead notes are scheduled (s): enough to ride out a busy frame or a timer that runs late. */
+/** Thời gian lên lịch nốt nhạc trước (giây): đủ vượt qua một khung hình bận hoặc bộ hẹn giờ chạy trễ. */
 const LOOKAHEAD = 1.1;
-/** The set's level after its compressor. */
+/** Mức âm lượng của buổi nhạc sau bộ nén. */
 const LEVEL = 0.9;
 
 export class DjPlayer {
-  /** Audio-clock time minus set time. */
+  /** Thời gian đồng hồ âm thanh trừ thời gian buổi nhạc. */
   private offset = NaN;
-  /** The next 16th to schedule. */
+  /** Nốt móc kép tiếp theo cần lên lịch. */
   private next = -1;
   private fade: GainNode;
   private master: DynamicsCompressorNode;
   private drums: BiquadFilterNode;
   private hats: AudioNode;
-  /** Ducks the bass and the pads on every kick, so the kick punches through. */
+  /** Giảm âm trầm và âm nền mỗi khi trống trầm đánh để tiếng trống nổi bật. */
   private duck: GainNode;
   private reeseBus: AudioNode;
   private padBus: AudioNode;
   private arpBus: AudioNode;
   private reverb: AudioNode;
   private stopped = false;
-  /** Notes scheduled so far, for quick checks from the console. */
+  /** Số nốt đã lên lịch, để kiểm tra nhanh từ bảng điều khiển. */
   notes = 0;
 
   constructor(
@@ -298,7 +298,7 @@ export class DjPlayer {
 
     this.duck = ctx.createGain();
     this.duck.connect(this.master);
-    // The reese growls through a little distortion, with the lows left to the sub.
+    // Âm trầm reese gằn qua một chút méo tiếng, để dải thấp cho âm siêu trầm.
     const drive = ctx.createWaveShaper();
     drive.curve = driveCurve(2.2);
     drive.oversample = '2x';
@@ -313,7 +313,7 @@ export class DjPlayer {
     padTone.connect(room);
     this.padBus = padTone;
 
-    // The arpeggio echoes on the dotted 8th.
+    // Phần rải hợp âm có tiếng vọng trễ một nốt móc đơn chấm dôi.
     const arpTone = biquad(ctx, 'lowpass', 3200, 0.8);
     const echo = ctx.createDelay(1);
     echo.delayTime.value = STEP * 3;
@@ -328,16 +328,16 @@ export class DjPlayer {
     this.arpBus = arpTone;
   }
 
-  /** Schedules what's coming up. `at` is how far into the set it is now (see djTime). */
+  /** Lên lịch phần sắp phát. `at` là thời gian đã trôi qua trong buổi nhạc hiện tại (xem djTime). */
   tick(at: number) {
     const ctx = this.ctx;
-    // A suspended context's clock stands still: notes scheduled on it would all come out at once.
+    // Đồng hồ của ngữ cảnh bị tạm dừng đứng yên: các nốt lên lịch trên đó sẽ phát cùng lúc.
     if (this.stopped || ctx.state !== 'running') return;
     const offset = ctx.currentTime - at;
     const drift = Math.abs(offset - this.offset);
     if (!(drift < 0.03)) {
       this.offset = offset;
-      // A jump (a suspended context, a computer waking up, the office's clock arriving): pick up from now.
+      // Khi thời gian nhảy (ngữ cảnh tạm dừng, máy vừa thức, đồng hồ văn phòng vừa đến): tiếp tục từ hiện tại.
       if (!(drift < 0.5)) this.next = -1;
     }
     if (this.next < 0) this.next = Math.ceil(at / STEP);
@@ -348,7 +348,7 @@ export class DjPlayer {
     }
   }
 
-  /** Fades out and lets go of everything. */
+  /** Giảm dần âm lượng rồi giải phóng mọi thứ. */
   stop() {
     if (this.stopped) return;
     this.stopped = true;
@@ -359,7 +359,7 @@ export class DjPlayer {
     setTimeout(() => this.fade.disconnect(), 2500);
   }
 
-  /** The air horn, as the DJ (or whoever's at the booth) lets rip: BAAP, bap bap, BAAAAAP. */
+  /** Còi hơi khi DJ (hoặc người ở bàn DJ) thổi hết sức: BAAP, bap bap, BAAAAAP. */
   horn(when = this.ctx.currentTime) {
     const ctx = this.ctx;
     const out = biquad(ctx, 'bandpass', 1300, 0.6);
@@ -389,7 +389,7 @@ export class DjPlayer {
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.detune.value = det;
-        // Each blast scoops up into the note.
+        // Mỗi tiếng còi lướt lên đến cao độ của nốt.
         o.frequency.setValueAtTime(f * 0.9, w);
         o.frequency.exponentialRampToValueAtTime(f, w + 0.06);
         o.connect(env);
@@ -406,7 +406,7 @@ export class DjPlayer {
     const { part, bar, second } = section;
     const len = (n: number) => n * STEP;
 
-    // The drums, and how muffled they are: the intro's filter opens bar by bar.
+    // Trống và độ nghẹt của âm: bộ lọc ở đoạn mở đầu mở dần qua từng ô nhịp.
     if (s === 0) {
       const f = part === 'intro' ? 500 * 24 ** (bar / 15) : 16000;
       this.drums.frequency.setTargetAtTime(f, when, 0.2);
@@ -421,7 +421,7 @@ export class DjPlayer {
     const twoBars = bar % 2 === 0 && s === 0;
     if (part === 'intro' || part === 'breakdown') {
       if (twoBars) this.pad(when, padNotes, len(32), part === 'breakdown' ? 1 : 0.8);
-      // The sub comes in halfway through the intro.
+      // Âm siêu trầm xuất hiện từ giữa đoạn mở đầu.
       if (part === 'intro' && bar >= 8 && s === 0) this.sub(when, this.subNote(track, chord), len(16));
     } else if (part === 'build') {
       if (twoBars && bar < 6) this.pad(when, padNotes, len(32), 0.6);
@@ -435,7 +435,7 @@ export class DjPlayer {
       if (s === 0) this.sub(when, this.subNote(track, chord), len(16));
       const reese = scale(track.root + 12, chord);
       if (track.bass === 'reese') {
-        // A long growl across the bar, jumping up an octave for the last few 16ths every other bar.
+        // Tiếng gằn dài suốt ô nhịp, cứ cách một ô nhịp lại nhảy lên một quãng tám ở vài nốt móc kép cuối.
         if (s === 0) this.reese(when, reese, len(bar % 2 ? 10 : 16), track.wah);
         if (s === 10 && bar % 2) this.reese(when, reese + 12, len(6), track.wah.slice(5));
       } else {
@@ -449,7 +449,7 @@ export class DjPlayer {
         for (const [at, n, up] of hits) if (at === s) this.reese(when, reese + up, len(n), 'hl');
       }
     }
-    // The arpeggio: through the breakdown once it's got going, and over the second drop.
+    // Phần rải hợp âm: xuyên suốt đoạn lắng xuống sau khi đã vào nhịp, và trên cao trào lần hai.
     if ((part === 'breakdown' && bar >= 4) || (part === 'drop' && second)) {
       const i = track.arp[s];
       this.arp(when, scale(track.root + 48, chord + i * 2 - (i > 3 ? 7 : 0)), part === 'drop' ? 0.8 : 1);
@@ -461,7 +461,7 @@ export class DjPlayer {
     return n > track.root + 6 ? n - 12 : n;
   }
 
-  // ---- Instruments ------------------------------------------------------------------------------
+  // ---- Nhạc cụ ------------------------------------------------------------------------------
 
   private noiseAt(when: number, until: number): AudioBufferSourceNode {
     const n = this.ctx.createBufferSource();
@@ -488,9 +488,9 @@ export class DjPlayer {
     o.connect(this.env(when, 0.95 * vel, 0.002, 0.34)).connect(this.drums);
     o.start(when);
     o.stop(when + 0.4);
-    // The beater's click.
+    // Tiếng tách của dùi trống.
     this.noiseAt(when, when + 0.02).connect(biquad(ctx, 'highpass', 2500, 0.7)).connect(this.env(when, 0.25 * vel, 0.001, 0.012)).connect(this.drums);
-    // Everything else ducks out of its way.
+    // Mọi âm khác giảm xuống để nhường chỗ.
     this.duck.gain.setValueAtTime(0.35, when);
     this.duck.gain.setTargetAtTime(1, when + 0.02, 0.07);
     this.notes++;
@@ -526,7 +526,7 @@ export class DjPlayer {
       .connect(this.drums);
   }
 
-  /** A deep sine under everything, for the whole bar. */
+  /** Sóng sin trầm nằm dưới mọi âm khác, kéo dài cả ô nhịp. */
   private sub(when: number, midi: number, len: number) {
     const ctx = this.ctx;
     const o = ctx.createOscillator();
@@ -542,7 +542,7 @@ export class DjPlayer {
     this.notes++;
   }
 
-  /** Detuned saws through a resonant filter that opens and closes on the 8ths: the reese bass. */
+  /** Sóng răng cưa lệch tông qua bộ lọc cộng hưởng đóng mở theo nốt móc đơn: âm trầm reese. */
   private reese(when: number, midi: number, len: number, wah: string) {
     const ctx = this.ctx;
     const lp = biquad(ctx, 'lowpass', 300, 6);
@@ -566,7 +566,7 @@ export class DjPlayer {
     this.notes++;
   }
 
-  /** A slow, wide chord: two detuned saws a note. */
+  /** Hợp âm chậm, rộng: mỗi nốt có hai sóng răng cưa lệch tông. */
   private pad(when: number, notes: number[], len: number, level: number) {
     const ctx = this.ctx;
     const g = ctx.createGain();
@@ -600,7 +600,7 @@ export class DjPlayer {
     this.notes++;
   }
 
-  /** One bar of the build's noise sweep, from `from` to `to` of the way through it. */
+  /** Một ô nhịp của tiếng nhiễu quét ở đoạn dâng cao, từ `from` đến `to` trong tiến trình đó. */
   private riser(when: number, from: number, to: number) {
     const ctx = this.ctx;
     const bp = biquad(ctx, 'bandpass', 300, 1.4);
@@ -614,7 +614,7 @@ export class DjPlayer {
     g.connect(this.reverb);
   }
 
-  /** The drop lands: a crash and a boom. */
+  /** Cao trào bắt đầu: một tiếng chũm chọe và một tiếng trầm vang. */
   private impact(when: number) {
     const ctx = this.ctx;
     const crash = this.env(when, 0.3, 0.004, 2);
@@ -629,7 +629,7 @@ export class DjPlayer {
   }
 }
 
-/** A soft-clipping curve for the bass's grit. */
+/** Đường cong cắt mềm tạo độ ráp cho âm trầm. */
 function driveCurve(amount: number): Float32Array<ArrayBuffer> {
   const n = 1024;
   const c = new Float32Array(n);

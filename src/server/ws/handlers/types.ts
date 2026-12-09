@@ -4,26 +4,26 @@ import type { Ctx } from '../../office/context.js';
 import type { Client } from '../../office/client.js';
 
 /**
- * A handler for every message type in `M`, each given the message of its own type. A domain's map
- * `satisfies HandlerMap<ItsClientMsg>`, so a missing or misspelled type is a compile error.
+ * Mỗi loại thông điệp trong `M` có một trình xử lý nhận thông điệp đúng loại. Bản đồ của một miền
+ * `satisfies HandlerMap<ItsClientMsg>`, nên loại bị thiếu hoặc viết sai sẽ gây lỗi biên dịch.
  */
 export type HandlerMap<M extends { t: string }> = { [K in M['t']]: (ctx: Ctx, c: Client, msg: Extract<M, { t: K }>) => void };
 
 /**
- * What a feature does when someone leaves a floor or the office, for the state it keeps per person
- * on a floor. The features run in the order ws/handlers/index.ts lists them.
+ * Việc tính năng thực hiện khi ai đó rời tầng hoặc văn phòng, với trạng thái lưu cho từng người
+ * trên một tầng. Các tính năng chạy theo thứ tự liệt kê trong ws/handlers/index.ts.
  */
 export interface FeatureHooks {
   /**
-   * `c` is leaving `was` (undefined for the roof or the lobby) for somewhere else: let go of what's
-   * theirs there. What it returns runs once they've arrived, after everyone has seen them go.
+   * `c` đang rời `was` (undefined nếu ở sân thượng hoặc sảnh) để đến nơi khác: giải phóng những gì
+   * thuộc về họ ở đó. Hàm trả về sẽ chạy khi họ đến nơi, sau khi mọi người đã thấy họ rời đi.
    */
   leaving?(ctx: Ctx, c: Client, was: Floor | undefined): (() => void) | void;
-  /** `c` left the office (their socket closed): first this, for each feature... */
+  /** `c` đã rời văn phòng (socket đã đóng): chạy hàm này trước, cho từng tính năng... */
   closed?(ctx: Ctx, c: Client): void;
-  /** ...then this, on every floor, for each feature. */
+  /** ...rồi hàm này, trên mọi tầng, cho từng tính năng. */
   closedOn?(ctx: Ctx, c: Client, floor: Floor): void;
 }
 
-/** A piece of what someone arriving on a floor is sent (see FloorView), or the lobby's when `floor` is undefined. */
+/** Một phần dữ liệu gửi cho người đến tầng (xem FloorView), hoặc dữ liệu sảnh khi `floor` là undefined. */
 export type ViewPieces = { [K in Exclude<keyof FloorView, 'floor'>]: (ctx: Ctx, floor: Floor | undefined) => FloorView[K] };

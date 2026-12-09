@@ -1,9 +1,9 @@
 import type { AudioCore } from '../../sound/core';
 import { biquad, rand } from '../../sound/dsp';
 
-// ---- The dog ----------------------------------------------------------------------------------
+// ---- Chó ----------------------------------------------------------------------------------
 
-/** A few gruff woofs from where the dog is. */
+/** Vài tiếng sủa trầm khàn phát ra từ vị trí của chó. */
 export function bark(a: AudioCore, x: number, z: number, times: number) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -18,7 +18,7 @@ export function bark(a: AudioCore, x: number, z: number, times: number) {
   }
 }
 
-/** A short, high, happy yip: someone petted the dog. */
+/** Một tiếng sủa ngắn, cao và vui vẻ: có người vừa vuốt ve chó. */
 export function yip(a: AudioCore, x: number, z: number) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -28,7 +28,7 @@ export function yip(a: AudioCore, x: number, z: number) {
   woof(a, out, ctx.currentTime + 0.02, 620, 0.09, 0.3);
 }
 
-/** One bark: a buzzy voice that leaps up in pitch and falls away, shaped into a "wuh", with a breathy rasp. */
+/** Một tiếng sủa: giọng rè vút cao rồi hạ xuống, tạo âm "gâu" hơi khàn có tiếng thở. */
 function woof(a: AudioCore, out: AudioNode, t: number, f: number, len: number, gain: number) {
   const ctx = a.ctx!;
   const voice = ctx.createOscillator();

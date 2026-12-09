@@ -1,6 +1,6 @@
-// The core's slices: how the store's own fields (see Store) follow the server's messages. They're
-// registered with the feature slices, in among them (./slices/index.ts), because on `welcome` their
-// topics fire in among the features' ones.
+// Các slice của phần lõi: cách các trường riêng của store (xem Store) cập nhật theo thông điệp từ máy chủ. Chúng được
+// đăng ký cùng và xen kẽ với các slice tính năng (./slices/index.ts), vì khi nhận `welcome` các topic
+// của chúng được phát xen kẽ với các topic của tính năng.
 
 import type { PeerInfo } from '../../shared/protocol';
 import { rememberFloor } from './persist';
@@ -13,7 +13,7 @@ const peerUpdate: Take<MsgOf<'peer.join' | 'peer.update'>> = (s, m) => {
 
 const peersOf = (peers: PeerInfo[]) => new Map(peers.map((p) => [p.id, p]));
 
-/** You, and the people in the building: where they are, and what they said in the chat. */
+/** Bạn và những người trong tòa nhà: họ đang ở đâu và họ đã nói gì trong khung chat. */
 export const presence: Slice = {
   on: {
     welcome(s, m) {
@@ -46,7 +46,7 @@ export const presence: Slice = {
   },
 };
 
-/** Who you're signed in as. */
+/** Tài khoản bạn đang đăng nhập. */
 export const me: Slice = {
   on: {
     welcome(s, m) {
@@ -60,7 +60,7 @@ export const me: Slice = {
   },
 };
 
-/** The building's floors, where new ones are cloned to, and the repositories that could be one. */
+/** Các tầng của tòa nhà, nơi các tầng mới được clone tới và các kho mã nguồn có thể tạo thành tầng. */
 export const building: Slice = {
   on: {
     welcome(s, m) {
@@ -83,14 +83,14 @@ export const building: Slice = {
   },
 };
 
-/** The floor you're on: its project, its workers and their screens, its issues, pull requests and queue. */
+/** Tầng bạn đang ở: dự án, các nhân viên và màn hình của họ, các issue, pull request và hàng đợi của tầng đó. */
 export const floor: Slice = {
   enter(s, v) {
     s.floor = v.floor;
     rememberFloor(v.floor);
     s.project = v.project;
     s.workers = new Map(v.workers.map((w) => [w.id, w]));
-    s.screens.clear(); // fresh full frames follow
+    s.screens.clear(); // các khung hình đầy đủ mới sẽ gửi tới ngay sau đó
     s.issues = v.issues;
     s.pulls = v.pulls;
     s.queue = v.queue;

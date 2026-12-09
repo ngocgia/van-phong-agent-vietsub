@@ -14,31 +14,31 @@ import { outsideSetting } from './settings-sky';
 import { choiceRow } from './settings-rows';
 
 const VIEWS: [ViewMode, string, string][] = [
-  ['first', '👀 First person', 'See through your own eyes. Click the office to look around with the mouse and click things to use them. Esc frees the mouse.'],
-  ['third', '🎥 Third person', 'Follow your character from behind. Drag to orbit the camera, scroll to zoom, and click things to use them.'],
+  ['first', '👀 Góc nhìn thứ nhất', 'Nhìn qua chính đôi mắt của bạn. Nhấp vào văn phòng để nhìn xung quanh bằng chuột và nhấp vào đồ vật để sử dụng. Nhấn Esc để thả chuột.'],
+  ['third', '🎥 Góc nhìn thứ ba', 'Theo sau nhân vật của bạn từ phía sau. Kéo để xoay camera, cuộn để thu phóng và nhấp vào đồ vật để sử dụng.'],
 ];
 
-const THEME_LABEL: Record<ThemePick, string> = { auto: '📅 By the calendar', halloween: '🎃 Halloween', christmas: '🎄 Christmas', off: 'Off' };
+const THEME_LABEL: Record<ThemePick, string> = { auto: '📅 Theo lịch', halloween: '🎃 Halloween', christmas: '🎄 Giáng sinh', off: 'Tắt' };
 
-const WEBHOOK_NAME: Record<WebhookKind, string> = { slack: 'Slack', discord: 'Discord', other: 'a webhook' };
+const WEBHOOK_NAME: Record<WebhookKind, string> = { slack: 'Slack', discord: 'Discord', other: 'một webhook' };
 
 /** The categories down the side of ⚙️ Settings. */
 export type SettingsPane = 'you' | 'sound' | 'notify' | 'building' | 'workers';
 
 const PANES: { id: SettingsPane; icon: string; label: string; blurb: string }[] = [
-  { id: 'you', icon: '🧍', label: 'You', blurb: 'How you look, how you see the office, and how you’re signed in.' },
-  { id: 'sound', icon: '🔊', label: 'Sound & voice', blurb: 'How loud the office is for you, and how voice chat works.' },
-  { id: 'notify', icon: '🔔', label: 'Notifications', blurb: 'Hear about a worker that needs someone, or finished, while you’re somewhere else.' },
-  { id: 'building', icon: '🏢', label: 'Building', blurb: 'The map, the decorations, the sky, the dog, and where new floors are cloned.' },
-  { id: 'workers', icon: '🤖', label: 'Workers', blurb: 'What workers start on, how many run at once, when they go home and what the office tells them.' },
+  { id: 'you', icon: '🧍', label: 'Bạn', blurb: 'Ngoại hình của bạn, cách bạn nhìn văn phòng và cách bạn đăng nhập.' },
+  { id: 'sound', icon: '🔊', label: 'Âm thanh & giọng nói', blurb: 'Độ lớn âm thanh văn phòng đối với bạn và cách hoạt động của trò chuyện thoại.' },
+  { id: 'notify', icon: '🔔', label: 'Thông báo', blurb: 'Nhận thông báo khi nhân viên cần ai đó hoặc đã hoàn thành trong lúc bạn đang ở chỗ khác.' },
+  { id: 'building', icon: '🏢', label: 'Tòa nhà', blurb: 'Bản đồ, trang trí, bầu trời, chú chó và nơi clone các tầng mới.' },
+  { id: 'workers', icon: '🤖', label: 'Nhân viên', blurb: 'Nhân viên khởi chạy bằng gì, tối đa bao nhiêu nhân viên chạy cùng lúc, khi nào họ về nhà và văn phòng chỉ dẫn họ ra sao.' },
 ];
 
 /** Who a setting is for, shown by its name: some are yours alone, some the whole office's. */
 type Scope = 'you' | 'floor' | 'office';
 const SCOPE: Record<Scope, [label: string, title: string]> = {
-  you: ['Just you', 'Only for you, kept in this browser'],
-  floor: ['This floor', 'The same for everyone on this floor'],
-  office: ['Everyone', 'The same for everyone in the building'],
+  you: ['Chỉ bạn', 'Chỉ dành cho bạn, lưu trên trình duyệt này'],
+  floor: ['Tầng này', 'Giống nhau cho mọi người ở tầng này'],
+  office: ['Mọi người', 'Giống nhau cho mọi người trong tòa nhà'],
 };
 
 /** One setting: its name and who it's for, then whatever sets it. */
@@ -50,7 +50,7 @@ let lastPane: SettingsPane = 'you';
 
 /** `outside` describes the sky over the office (see describeSky), once the server has said. `first` opens on that category instead of the last one. */
 export function openSettings(net: Net, settings: Settings, onChange: (s: Settings) => void, onCharacter: () => void, sound: Pick<OfficeSound, 'ding' | 'needsYou'>, notifier: DesktopNotifier, onSignOut: () => void, outside?: { now: string; live: boolean }, first?: SettingsPane) {
-  const seg = h('div.seg', { role: 'radiogroup', 'aria-label': 'Camera view' });
+  const seg = h('div.seg', { role: 'radiogroup', 'aria-label': 'Góc nhìn camera' });
   const note = h('p.setting-note');
   const paint = () => {
     seg.replaceChildren(
@@ -87,8 +87,8 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       const v = Math.round(settings[level] * 100);
       slider.value = String(v);
       slider.style.setProperty('--fill', `${v}%`);
-      pct.textContent = settings[muted] ? 'Muted' : `${v}%`;
-      mute.textContent = settings[muted] ? '🔊 Unmute' : '🔇 Mute';
+      pct.textContent = settings[muted] ? 'Tắt tiếng' : `${v}%`;
+      mute.textContent = settings[muted] ? '🔊 Bật tiếng' : '🔇 Tắt tiếng';
       mute.setAttribute('aria-pressed', String(settings[muted]));
       mute.classList.toggle('danger', settings[muted]);
       row.classList.toggle('muted', settings[muted]);
@@ -108,7 +108,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     });
     return row;
   };
-  const soundRow = volumeRow('Office sounds volume', 'volume', 'muted', () => sound.ding('done'));
+  const soundRow = volumeRow('Âm lượng âm thanh văn phòng', 'volume', 'muted', () => sound.ding('done'));
 
   /** Changes some of your own settings, and has the office take them up. */
   const change = (some: Partial<Settings>) => {
@@ -116,19 +116,19 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     onChange(settings);
   };
   // Voice chat: an open mic, or muted until you hold V.
-  const talkRow = choiceRow('Voice chat', [[false, '🎙️ Open mic'], [true, '✋ Push to talk']], () => settings.pushToTalk, (pushToTalk) => change({ pushToTalk }));
-  const musicRow = volumeRow('Jukebox volume', 'music', 'musicMuted');
+  const talkRow = choiceRow('Trò chuyện thoại', [[false, '🎙️ Mic mở'], [true, '✋ Nhấn để nói']], () => settings.pushToTalk, (pushToTalk) => change({ pushToTalk }));
+  const musicRow = volumeRow('Âm lượng máy phát nhạc', 'music', 'musicMuted');
 
   // The swish of the book's pages at the bookshelf, on or off.
-  const pagesRow = choiceRow('Page turns at the bookshelf', [[true, '📖 On'], [false, 'Off']], () => settings.pageTurns, (pageTurns) => change({ pageTurns }));
+  const pagesRow = choiceRow('Âm thanh lật trang ở kệ sách', [[true, '📖 Bật'], [false, 'Tắt']], () => settings.pageTurns, (pageTurns) => change({ pageTurns }));
   // The alarm when a worker stops to ask you something; picking one plays it.
-  const alarmRow = choiceRow<NeedsYouSound>('When a worker needs you', [['once', '🔔 Ring once'], ['remind', '🔁 Keep reminding me'], ['off', '🔕 Off']], () => settings.needsYouSound, (needsYouSound) => {
+  const alarmRow = choiceRow<NeedsYouSound>('Khi nhân viên cần bạn', [['once', '🔔 Reo một lần'], ['remind', '🔁 Tiếp tục nhắc tôi'], ['off', '🔕 Tắt']], () => settings.needsYouSound, (needsYouSound) => {
     change({ needsYouSound });
     if (needsYouSound !== 'off') sound.needsYou();
   });
 
   // The building's holiday theme, for everyone.
-  const themeRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Holiday theme' });
+  const themeRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Chủ đề ngày lễ' });
   const themeNote = h('p.setting-note');
   const paintTheme = () => {
     const { pick, active, by, at } = store.theme;
@@ -151,19 +151,19 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     );
     const now =
       active === 'halloween'
-        ? 'Halloween: the workers are zombies, your hands are an undead warlock’s, the dog’s in costume, the sky’s gone creepy and there are jack-o’-lanterns everywhere.'
+        ? 'Halloween: các nhân viên biến thành thây ma, tay bạn là tay pháp sư xác sống, chú chó mặc đồ hóa trang, bầu trời trở nên rùng rợn và bí ngô phát sáng ở khắp nơi.'
         : active === 'christmas'
-          ? 'Christmas: the workers are elves, your hands are in mittens, the dog’s Rudolph, and it’s snowing outside.'
-          : 'No decorations up right now.';
-    const how = pick === 'auto' ? ' By the calendar it’s Halloween through October and Christmas through December.' : '';
-    themeNote.textContent = `${now}${how} It’s the same for everyone in the building${by ? `, set by ${by}${at ? ` ${timeAgo(at)}` : ''}` : ''}.`;
+          ? 'Giáng sinh: các nhân viên là yêu tinh, tay bạn đeo găng tay len, chú chó hóa thành Rudolph và bên ngoài tuyết đang rơi.'
+          : 'Hiện không có trang trí nào.';
+    const how = pick === 'auto' ? ' Theo lịch, Halloween diễn ra suốt tháng 10 và Giáng sinh suốt tháng 12.' : '';
+    themeNote.textContent = `${now}${how} Áp dụng giống nhau cho mọi người trong tòa nhà${by ? `, do ${by} đặt${at ? ` ${timeAgo(at)}` : ''}` : ''}.`;
   };
   paintTheme();
 
   // The building's map, for everyone: the office, the castle, the space station, or one of your own. Opening Settings
   // has the office read its folder of maps again, so one you just added or fixed shows up.
   net.send({ t: 'map.set' });
-  const mapRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Map' });
+  const mapRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Bản đồ' });
   const mapNote = h('p.setting-note');
   const mapBad = h('p.setting-note.bad', { style: 'white-space: pre-line' });
   const paintMap = () => {
@@ -179,7 +179,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
             'aria-checked': String(pick === m.id),
             class: pick === m.id ? 'on' : '',
             disabled: !!m.error,
-            title: m.error ? `${m.id} won't load: ${m.error}` : m.description,
+            title: m.error ? `Không thể tải ${m.id}: ${m.error}` : m.description,
             onclick: () => {
               if (!m.error && store.map.pick !== m.id) net.send({ t: 'map.set', map: m.id });
             },
@@ -189,9 +189,9 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       ),
     );
     const now = choices.find((m) => m.id === pick) ?? choices[0];
-    mapNote.textContent = `${now.description} It’s the same on every floor, for everyone in the building${by ? `, picked by ${by}${at ? ` ${timeAgo(at)}` : ''}` : ''}. Maps of your own go in the office’s .agent-office/maps/ folder as JSON (see docs/maps.md).`;
+    mapNote.textContent = `${now.description} Áp dụng giống nhau ở mọi tầng, cho mọi người trong tòa nhà${by ? `, do ${by} chọn${at ? ` ${timeAgo(at)}` : ''}` : ''}. Bản đồ của riêng bạn đặt trong thư mục .agent-office/maps/ của văn phòng dưới dạng JSON (xem docs/maps.md).`;
     const broken = choices.filter((m) => m.error);
-    mapBad.textContent = broken.map((m) => `⚠️ ${m.id} won't load: ${m.error}`).join('\n');
+    mapBad.textContent = broken.map((m) => `⚠️ Không thể tải ${m.id}: ${m.error}`).join('\n');
     mapBad.hidden = !broken.length;
   };
   paintMap();
@@ -218,13 +218,13 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
               paintNotify();
             },
           },
-          '🔔 Turn on notifications',
+          '🔔 Bật thông báo',
         ),
       );
     } else if (perm === 'granted') {
       for (const [value, label] of [
-        [true, '🔔 On'],
-        [false, '🔕 Off'],
+        [true, '🔔 Bật'],
+        [false, '🔕 Tắt'],
       ] as const) {
         notifyRow.append(
           h(
@@ -244,34 +244,34 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
           ),
         );
       }
-      if (on) notifyRow.append(h('button.btn', { type: 'button', onclick: () => notifier.sample() }, 'Show me one'));
+      if (on) notifyRow.append(h('button.btn', { type: 'button', onclick: () => notifier.sample() }, 'Xem thử một cái'));
     }
     notifyNote.textContent =
       perm === 'unsupported'
-        ? 'This browser can’t show notifications from the office here. They need https or localhost (an SSH tunnel counts).'
+        ? 'Trình duyệt này không thể hiển thị thông báo từ văn phòng tại đây. Cần dùng https hoặc localhost (SSH tunnel cũng được).'
         : perm === 'denied'
-          ? 'Your browser blocks notifications from the office. Allow them in the site settings (the icon left of the address), then open this again.'
-          : 'When a worker needs you or finishes while you’re in another tab or app, you get a notification. Click it to go straight to that worker: you’re put at its desk with its terminal open. The tab title counts the workers waiting on someone either way.';
+          ? 'Trình duyệt của bạn đang chặn thông báo từ văn phòng. Hãy cho phép trong cài đặt trang web (biểu tượng bên trái thanh địa chỉ), rồi mở lại mục này.'
+          : 'Khi một nhân viên cần bạn hoặc đã hoàn thành trong lúc bạn đang ở tab hay ứng dụng khác, bạn sẽ nhận được thông báo. Nhấp vào đó để đi thẳng tới nhân viên ấy: bạn sẽ đến ngay bàn của nhân viên với terminal đang mở. Tiêu đề tab luôn đếm số nhân viên đang chờ ai đó.';
   };
   paintNotify();
 
   // The office's Slack / Discord webhook, shared by everyone.
   const hookStatus = h('p.setting-note');
-  const hookInput = h('input', { type: 'text', placeholder: 'https://hooks.slack.com/services/…', 'aria-label': 'Slack or Discord webhook URL', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
-  const hookSave = h('button.btn.primary', { type: 'button' }, 'Save');
-  const hookTest = h('button.btn', { type: 'button' }, 'Send a test');
-  const hookRemove = h('button.btn.danger', { type: 'button' }, 'Remove');
+  const hookInput = h('input', { type: 'text', placeholder: 'https://hooks.slack.com/services/…', 'aria-label': 'URL webhook của Slack hoặc Discord', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const hookSave = h('button.btn.primary', { type: 'button' }, 'Lưu');
+  const hookTest = h('button.btn', { type: 'button' }, 'Gửi thử');
+  const hookRemove = h('button.btn.danger', { type: 'button' }, 'Xóa');
   const hookActions = h('div.seg', { style: 'margin-top:8px' }, hookTest, hookRemove);
   const paintHook = () => {
     const { webhook, error, lastSentAt } = store.notify;
     hookActions.classList.toggle('hidden', !webhook);
-    hookSave.textContent = webhook ? 'Replace' : 'Save';
+    hookSave.textContent = webhook ? 'Thay thế' : 'Lưu';
     hookStatus.classList.toggle('bad', !!error);
     hookStatus.textContent = !webhook
-      ? 'Paste an incoming webhook from Slack or Discord, and the office posts to that channel when a worker needs input or finishes and nobody has its terminal open. It’s for everyone in the office.'
+      ? 'Dán một incoming webhook từ Slack hoặc Discord, văn phòng sẽ gửi bài vào kênh đó khi một nhân viên cần phản hồi hoặc đã hoàn thành mà không ai đang mở terminal của nhân viên đó. Áp dụng cho mọi người trong văn phòng.'
       : error
-        ? `⚠️ Posting to ${WEBHOOK_NAME[webhook.kind]} (${webhook.hint}) failed: ${error}`
-        : `📣 Posting to ${WEBHOOK_NAME[webhook.kind]} (${webhook.hint}), set by ${webhook.by} ${timeAgo(webhook.at)}${lastSentAt ? ` · last message ${timeAgo(lastSentAt)}` : ''}.`;
+        ? `⚠️ Gửi tới ${WEBHOOK_NAME[webhook.kind]} (${webhook.hint}) thất bại: ${error}`
+        : `📣 Đang gửi tới ${WEBHOOK_NAME[webhook.kind]} (${webhook.hint}), do ${webhook.by} đặt ${timeAgo(webhook.at)}${lastSentAt ? ` · tin gần nhất ${timeAgo(lastSentAt)}` : ''}.`;
   };
   paintHook();
   const saveHook = () => {
@@ -292,7 +292,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   let agentTouched = false;
   agent.element.addEventListener('change', () => (agentTouched = true));
   agent.element.addEventListener('input', () => (agentTouched = true));
-  const agentSave = h('button.btn.primary', { type: 'button' }, 'Save');
+  const agentSave = h('button.btn.primary', { type: 'button' }, 'Lưu');
   const agentBack = h('button.btn', { type: 'button' });
   const agentActions = h('div.seg', { style: 'margin-top:8px' }, agentSave, agentBack);
   const agentNow = h('p.outside-now');
@@ -306,12 +306,12 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     agentNow.classList.toggle('hidden', admin);
     agentNow.textContent = choiceLabel(now);
     agentBack.classList.toggle('hidden', !picked);
-    agentBack.textContent = `Back to ${store.project?.agentCmd.split(' ')[0].split(/[\\/]/).pop() ?? 'the --agent'}`;
+    agentBack.textContent = `Quay lại ${store.project?.agentCmd.split(' ')[0].split(/[\\/]/).pop() ?? '--agent mặc định'}`;
     if (!agentTouched) agent.set(now);
     agentNote.textContent =
-      'Every worker starts on this: hired at a desk, handed an issue or a pull request from the boards, taken off the queue, the board agents and meetings. Where you start one, ✏️ Edit picks another just for it.' +
-      (picked ? ` Set by ${picked.by} ${timeAgo(picked.at)}.` : ' It’s the agent the office was started with, on its own default model.') +
-      (admin ? '' : ' Admins can change it.');
+      'Mọi nhân viên đều khởi chạy bằng tùy chọn này: được thuê tại bàn, nhận issue hoặc pull request từ các bảng, lấy từ hàng đợi, các agent trên bảng và cuộc họp. Ở nơi bạn khởi chạy, ✏️ Chỉnh sửa cho phép chọn một tùy chọn khác chỉ cho riêng nhân viên đó.' +
+      (picked ? ` Do ${picked.by} đặt ${timeAgo(picked.at)}.` : ' Đây là agent mà văn phòng đã khởi chạy cùng, với model mặc định của nó.') +
+      (admin ? '' : ' Quản trị viên có thể thay đổi.');
   };
   paintAgent();
   agentSave.addEventListener('click', () => {
@@ -329,17 +329,17 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   const promptsNote = h('p.setting-note');
   const paintPrompts = () => {
     const n = rewrittenPrompts();
-    promptsOpen.textContent = store.me.admin ? '📝 Edit the prompts…' : '📝 Read the prompts…';
+    promptsOpen.textContent = store.me.admin ? '📝 Sửa các lệnh…' : '📝 Xem các lệnh…';
     promptsNote.textContent =
-      'What 🤖 Hand to a worker, 🔍 Review and the boards’ other buttons tell a worker, the note the queue adds to a task, the board agents’ briefs, the meeting room’s parts and the sign writer’s instructions. ' +
-      (n ? `${n} of them rewritten.` : 'All as the office wrote them.') +
-      (store.me.admin ? '' : ' Admins can rewrite them.');
+      'Những gì nút 🤖 Giao cho nhân viên, 🔍 Đánh giá và các nút khác trên bảng truyền đạt cho nhân viên, ghi chú hàng đợi thêm vào tác vụ, tóm tắt của các agent trên bảng, vai trò trong phòng họp và hướng dẫn cho người viết biển báo. ' +
+      (n ? `Đã viết lại ${n} lệnh.` : 'Tất cả vẫn giữ nguyên theo mặc định của văn phòng.') +
+      (store.me.admin ? '' : ' Quản trị viên có thể viết lại chúng.');
   };
   paintPrompts();
 
   // The most workers the office runs at once, across every floor. Admins set it.
-  const limitInput = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Most workers at once', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
-  const limitSave = h('button.btn.primary', { type: 'button' }, 'Set limit');
+  const limitInput = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Số nhân viên tối đa cùng lúc', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const limitSave = h('button.btn.primary', { type: 'button' }, 'Đặt giới hạn');
   const limitClear = h('button.btn', { type: 'button' });
   const limitRow = h('div.webhook', {}, limitInput, limitSave, limitClear);
   const limitNote = h('p.setting-note');
@@ -347,16 +347,16 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     const m = store.machine;
     const admin = store.me.admin;
     limitRow.classList.toggle('hidden', !admin);
-    limitInput.placeholder = m.ceiling ? `1 to ${m.ceiling}` : 'e.g. 6';
-    limitClear.textContent = m.ceiling ? `Back to ${m.ceiling}` : 'No limit';
+    limitInput.placeholder = m.ceiling ? `1 đến ${m.ceiling}` : 'vd. 6';
+    limitClear.textContent = m.ceiling ? `Quay lại ${m.ceiling}` : 'Không giới hạn';
     limitClear.classList.toggle('hidden', !m.set);
     const now =
       m.limit === undefined
-        ? `No limit: the office hires a worker for every free seat. ${m.workers} ${m.workers === 1 ? 'is' : 'are'} here now, across every floor.`
-        : `At most ${m.limit} worker${m.limit === 1 ? '' : 's'} at once, across every floor (${m.workers} now), shells and board agents too. Hiring past that is refused.`;
-    const from = m.set ? ` Set by ${m.set.by} ${timeAgo(m.set.at)}.` : '';
-    const cap = m.ceiling ? ` The office was started with --max-workers ${m.ceiling}, so it can't go any higher.` : '';
-    limitNote.textContent = now + from + cap + (admin ? '' : ' Admins can change it.');
+        ? `Không giới hạn: văn phòng thuê nhân viên cho mọi chỗ ngồi trống. Hiện có ${m.workers} nhân viên ở đây, trên tất cả các tầng.`
+        : `Tối đa ${m.limit} nhân viên cùng lúc trên tất cả các tầng (hiện có ${m.workers}), bao gồm cả shell và các agent trên bảng. Vượt quá mức này sẽ không thể thuê thêm.`;
+    const from = m.set ? ` Do ${m.set.by} đặt ${timeAgo(m.set.at)}.` : '';
+    const cap = m.ceiling ? ` Văn phòng được khởi chạy với --max-workers ${m.ceiling}, nên không thể đặt cao hơn.` : '';
+    limitNote.textContent = now + from + cap + (admin ? '' : ' Quản trị viên có thể thay đổi.');
   };
   paintLimit();
   const saveLimit = () => {
@@ -372,14 +372,14 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   limitClear.addEventListener('click', () => net.send({ t: 'machine.limit', limit: null }));
 
   // Whether a worker whose pull request merged goes home by itself, for everyone.
-  const leaveRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Workers whose pull request merged' });
+  const leaveRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Nhân viên có pull request đã merge' });
   const leaveNote = h('p.setting-note');
   const paintLeave = () => {
     const { on, by, at } = store.leaveOnMerge;
     leaveRow.replaceChildren(
       ...([
-        [true, '🏠 Go home by themselves'],
-        [false, '🪑 Stay until sent home'],
+        [true, '🏠 Tự động về nhà'],
+        [false, '🪑 Ở lại đến khi được cho về'],
       ] as const).map(([value, label]) =>
         h(
           'button.btn',
@@ -397,16 +397,16 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
       ),
     );
     const now = on
-      ? 'Once a worker’s pull request merges, it goes home as soon as it isn’t working or waiting on you and nobody has its terminal open, and its worktree and branch are deleted. A worktree with uncommitted changes, or commits that aren’t on GitHub, is kept.'
-      : 'A worker whose pull request merged stays at its desk, outlined in purple, until someone sends it home. Turned on, the ones already merged go too.';
-    leaveNote.textContent = `${now} It’s the same for everyone in the building${by ? `, set by ${by}${at ? ` ${timeAgo(at)}` : ''}` : ''}.`;
+      ? 'Khi pull request của nhân viên đã được merge, nhân viên sẽ tự về nhà ngay khi không còn làm việc hay chờ bạn và không ai mở terminal của nhân viên đó, đồng thời worktree và nhánh của nhân viên sẽ bị xóa. Worktree có thay đổi chưa commit, hoặc commit chưa có trên GitHub, sẽ được giữ lại.'
+      : 'Nhân viên có pull request đã merge sẽ ở lại bàn, với viền tím, cho đến khi có người cho về nhà. Khi bật tùy chọn này, những nhân viên đã merge trước đó cũng sẽ về nhà.';
+    leaveNote.textContent = `${now} Áp dụng giống nhau cho mọi người trong tòa nhà${by ? `, do ${by} đặt${at ? ` ${timeAgo(at)}` : ''}` : ''}.`;
   };
   paintLeave();
 
   // Where the elevator clones new projects on the office's machine. Admins move it.
-  const dirInput = h('input', { type: 'text', placeholder: '~/Workspace', 'aria-label': 'Workspace folder', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
-  const dirSave = h('button.btn.primary', { type: 'button' }, 'Save');
-  const dirDefault = h('button.btn', { type: 'button' }, 'Use the default');
+  const dirInput = h('input', { type: 'text', placeholder: '~/Workspace', 'aria-label': 'Thư mục làm việc', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const dirSave = h('button.btn.primary', { type: 'button' }, 'Lưu');
+  const dirDefault = h('button.btn', { type: 'button' }, 'Dùng mặc định');
   const dirRow = h('div.webhook', {}, dirInput, dirSave);
   const dirActions = h('div.seg', { style: 'margin-top:8px' }, dirDefault);
   const dirNote = h('p.setting-note');
@@ -417,9 +417,9 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     dirRow.classList.toggle('hidden', !admin);
     dirActions.classList.toggle('hidden', !admin || !custom);
     dirNote.textContent =
-      `New projects from the elevator are cloned into ${dir}/<owner>/<repo> on the office’s machine.` +
-      (custom && by && at ? ` Set by ${by} ${timeAgo(at)}.` : '') +
-      (admin ? ' A checkout of the same repository that’s already there is used as it is. Floors you already have stay where they are.' : ' An admin can move it.');
+      `Các dự án mới từ thang máy sẽ được clone vào ${dir}/<owner>/<repo> trên máy chủ văn phòng.` +
+      (custom && by && at ? ` Do ${by} đặt ${timeAgo(at)}.` : '') +
+      (admin ? ' Bản checkout của cùng repository đã có sẵn ở đó sẽ được dùng nguyên trạng. Các tầng bạn đã có vẫn giữ nguyên vị trí.' : ' Quản trị viên có thể di chuyển thư mục này.');
   };
   paintDir();
   const saveDir = () => {
@@ -434,48 +434,48 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   dirDefault.addEventListener('click', () => net.send({ t: 'floor.projectsDir', dir: '' }));
 
   // The dog on this floor: its name, breed and coat, for everyone here (see settings-dog.ts).
-  const { section: dogSection, paint: paintDog } = dogSetting(net, (body) => setting('Office dog', 'floor', ...body));
+  const { section: dogSection, paint: paintDog } = dogSetting(net, (body) => setting('Chú chó văn phòng', 'floor', ...body));
 
   // What the sky's doing, and which clock it keeps (see settings-sky.ts).
-  const sky = outside && outsideSetting(net, outside, (body) => setting('Outside', 'office', ...body));
+  const sky = outside && outsideSetting(net, outside, (body) => setting('Bên ngoài', 'office', ...body));
   const account = store.me.account;
-  const signOut = h('button.btn', { type: 'button' }, '🚪 Sign out');
+  const signOut = h('button.btn', { type: 'button' }, '🚪 Đăng xuất');
   signOut.addEventListener('click', onSignOut);
-  const character = h('button.btn', { type: 'button' }, account ? '🧍 Change your look' : '🧍 Change your look & name');
+  const character = h('button.btn', { type: 'button' }, account ? '🧍 Đổi ngoại hình' : '🧍 Đổi ngoại hình & tên');
   const panes: Record<SettingsPane, Node[]> = {
     you: [
-      setting('Your character', null, character),
-      setting('Camera view', 'you', seg, note),
-      setting('Signed in', null, h('div.volume', {}, signOut), h('p.setting-note', {}, account ? `As ${account.name}, with your own account (${account.role}).` : 'With the shared office password.')),
+      setting('Nhân vật của bạn', null, character),
+      setting('Góc nhìn camera', 'you', seg, note),
+      setting('Đã đăng nhập', null, h('div.volume', {}, signOut), h('p.setting-note', {}, account ? `Với tên ${account.name}, bằng tài khoản riêng của bạn (${account.role}).` : 'Bằng mật khẩu dùng chung của văn phòng.')),
     ],
     sound: [
-      setting('Office sounds', 'you', soundRow, h('p.setting-note', {}, 'Workers typing, footsteps, the coffee machine, birds and rain outside, the dog, the ding when a worker is done and the alarm when one needs you. Voice chat isn’t affected.')),
-      setting('When a worker needs you', 'you', alarmRow, h('p.setting-note', {}, 'An alarm the moment a worker stops to ask you something or wants a permission. Keep reminding me rings it again, softly, every 30 seconds until someone opens that worker’s terminal. It’s as loud as the office sounds are.')),
-      setting('Page turns at the bookshelf', 'you', pagesRow, h('p.setting-note', {}, 'A soft swish each time the book in your hands turns a page, as you open a doc or scroll through one. The 🔈 at the top of the bookshelf turns it off too.')),
-      setting('Jukebox', 'you', musicRow, h('p.setting-note', {}, 'The jukebox in the lounge. Everyone on the floor hears the same song, louder the closer they are to it; this is how loud it is for you alone.')),
-      setting('Voice chat', 'you', talkRow, h('p.setting-note', {}, 'Either way, V joins voice, holding V talks and you’re muted once you let go, and M mutes or unmutes. With push to talk you join muted. Leave voice from the ☰ menu.')),
+      setting('Âm thanh văn phòng', 'you', soundRow, h('p.setting-note', {}, 'Tiếng nhân viên gõ phím, bước chân, máy pha cà phê, tiếng chim và mưa bên ngoài, chú chó, tiếng chuông khi nhân viên làm xong và âm báo khi có nhân viên cần bạn. Không ảnh hưởng đến trò chuyện thoại.')),
+      setting('Khi nhân viên cần bạn', 'you', alarmRow, h('p.setting-note', {}, 'Âm báo ngay khi nhân viên dừng lại để hỏi bạn điều gì đó hoặc xin cấp quyền. "Tiếp tục nhắc tôi" sẽ reo nhẹ lại mỗi 30 giây cho đến khi có người mở terminal của nhân viên đó. Âm lượng theo mức âm thanh văn phòng.')),
+      setting('Âm thanh lật trang ở kệ sách', 'you', pagesRow, h('p.setting-note', {}, 'Tiếng lật trang nhẹ mỗi khi cuốn sách trên tay bạn sang trang, lúc mở tài liệu hoặc cuộn đọc. Biểu tượng 🔈 ở trên kệ sách cũng có thể tắt tiếng này.')),
+      setting('Máy phát nhạc', 'you', musicRow, h('p.setting-note', {}, 'Máy phát nhạc trong phòng chờ. Mọi người trên tầng đều nghe cùng một bài, càng lại gần càng to; thanh này chỉ chỉnh âm lượng cho riêng bạn.')),
+      setting('Trò chuyện thoại', 'you', talkRow, h('p.setting-note', {}, 'Dù chọn cách nào, nhấn V để vào thoại, giữ V để nói và thả ra để tắt mic, còn M để tắt hoặc bật mic. Với chế độ nhấn để nói, bạn vào thoại trong trạng thái tắt mic. Rời khỏi thoại từ menu ☰.')),
     ],
     notify: [
-      setting('Desktop notifications', 'you', notifyRow, notifyNote),
-      setting('Team notifications (Slack / Discord)', 'office', h('div.webhook', {}, hookInput, hookSave), hookActions, hookStatus),
+      setting('Thông báo trên máy tính', 'you', notifyRow, notifyNote),
+      setting('Thông báo nhóm (Slack / Discord)', 'office', h('div.webhook', {}, hookInput, hookSave), hookActions, hookStatus),
     ],
     building: [
-      setting('Map', 'office', mapRow, mapNote, mapBad),
-      setting('Holiday theme', 'office', themeRow, themeNote),
+      setting('Bản đồ', 'office', mapRow, mapNote, mapBad),
+      setting('Chủ đề ngày lễ', 'office', themeRow, themeNote),
       ...(sky ? [sky.section] : []),
       dogSection,
-      setting('Workspace folder', 'office', dirRow, dirActions, dirNote),
+      setting('Thư mục làm việc', 'office', dirRow, dirActions, dirNote),
     ],
     workers: [
-      setting('Default worker', 'office', agentNow, agent.element, agentActions, agentNote),
-      setting('Worker limit', 'office', limitRow, limitNote),
-      setting('Workers whose pull request merged', 'office', leaveRow, leaveNote),
-      setting('Prompts', 'office', promptsOpen, promptsNote),
+      setting('Nhân viên mặc định', 'office', agentNow, agent.element, agentActions, agentNote),
+      setting('Giới hạn nhân viên', 'office', limitRow, limitNote),
+      setting('Nhân viên có pull request đã merge', 'office', leaveRow, leaveNote),
+      setting('Lệnh', 'office', promptsOpen, promptsNote),
     ],
   };
 
   // The categories down the side, the one picked on the right.
-  const nav = h('nav.settings-nav', { role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Settings' });
+  const nav = h('nav.settings-nav', { role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Cài đặt' });
   const tabs = new Map<SettingsPane, HTMLButtonElement>();
   const bodies = new Map<SettingsPane, HTMLElement>();
   for (const p of PANES) {
@@ -506,8 +506,8 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
     tabs.get(next)!.focus();
   });
 
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
-  const el = h('div.modal.settings', { role: 'dialog', 'aria-label': 'Settings' }, h('header', {}, h('h2', {}, '⚙️ Settings'), close), h('div.settings-body', {}, nav, ...bodies.values()));
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
+  const el = h('div.modal.settings', { role: 'dialog', 'aria-label': 'Cài đặt' }, h('header', {}, h('h2', {}, '⚙️ Cài đặt'), close), h('div.settings-body', {}, nav, ...bodies.values()));
   const offNotify = store.on('notify', paintHook);
   const offDog = store.on('dog', paintDog);
   const offTheme = store.on('theme', paintTheme);
@@ -517,7 +517,7 @@ export function openSettings(net: Net, settings: Settings, onChange: (s: Setting
   const offDir = [store.on('projectsDir', paintDir), store.on('me', paintDir)];
   const offPrompts = [store.on('prompts', paintAgent), store.on('prompts', paintPrompts), store.on('me', paintAgent), store.on('me', paintPrompts)];
   const modal = openModal(el, {
-    doing: '⚙️ in settings',
+    doing: '⚙️ đang trong Cài đặt',
     onClose: () => {
       offNotify();
       offDog();

@@ -2,7 +2,7 @@ import { BUZZ_SECONDS, type Caffeine } from './caffeine';
 import { $ } from '../../ui/dom';
 
 let caffeineKey = '';
-/** The caffeine meter: a cup per coffee in a row, and a bar that drains over the buzz's minute. */
+/** Thanh đo caffeine: mỗi cốc cà phê uống liên tiếp ứng với một biểu tượng cốc, cùng một thanh giảm dần trong một phút tác dụng. */
 export function renderCaffeine(caffeine: Caffeine, now: number) {
   const left = caffeine.left(now);
   const jittery = caffeine.jitter(now) > 0;
@@ -14,7 +14,7 @@ export function renderCaffeine(caffeine: Caffeine, now: number) {
   el.classList.toggle('jittery', jittery);
   if (!left) return;
   $('caffeine-cups').textContent = '☕'.repeat(Math.min(caffeine.cups, 3));
-  // The bar eases down a second at a time (see its CSS transition), so aim for where it will be in one.
+  // Thanh giảm dần mỗi giây (xem hiệu ứng chuyển tiếp CSS), nên đặt giá trị ở mức nó sẽ đạt sau một giây.
   $('caffeine-fill').style.width = `${(Math.max(0, left - 1) / BUZZ_SECONDS) * 100}%`;
   $('caffeine-left').textContent = `${Math.ceil(left)}s`;
 }

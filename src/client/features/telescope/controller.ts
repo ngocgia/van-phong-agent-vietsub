@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Just beyond the objective lens and the loft's corner post: from the eyepiece both pieces of
-// foreground geometry fill the narrow FOV, while this still reads as the telescope's sightline.
+// Ngay phía ngoài vật kính và cột góc gác lửng: khi nhìn từ thị kính, cả hai phần
+// hình học tiền cảnh đều lấp đầy trường nhìn hẹp, trong khi vị trí này vẫn cho cảm giác nhìn theo hướng kính thiên văn.
 const VIEW_POSITION = new THREE.Vector3(8.45, 3.95, 7.75);
 const VIEW_TARGET = new THREE.Vector3(-3.5, 0.75, -1.5);
 const VIEW_FOV = 16;
@@ -14,7 +14,7 @@ interface ScopeElement {
   classList: Pick<DOMTokenList, 'add' | 'remove'>;
 }
 
-/** Owns the camera and input lifecycle while looking through the boss-loft telescope. */
+/** Quản lý vòng đời camera và đầu vào khi nhìn qua kính thiên văn trên gác lửng của sếp. */
 export class TelescopeView {
   active = false;
   private readonly savedPosition = new THREE.Vector3();
@@ -69,7 +69,7 @@ export class TelescopeView {
     return true;
   };
 
-  /** PlayerController updates the shared camera every frame, so the scope reapplies its fixed view afterwards. */
+  /** PlayerController cập nhật camera dùng chung mỗi khung hình, nên kính áp dụng lại góc nhìn cố định sau đó. */
   update() {
     if (!this.active) return;
     this.camera.position.copy(VIEW_POSITION);

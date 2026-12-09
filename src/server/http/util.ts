@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 export function clientIp(req: http.IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const fwd = req.headers['x-forwarded-for'];
-    // The rightmost hop is the one our proxy appended; anything left of it is client-controlled.
+    // Chặng ngoài cùng bên phải do proxy của chúng ta thêm vào; mọi thứ bên trái đều do phía trình duyệt kiểm soát.
     if (typeof fwd === 'string' && fwd) return fwd.split(',').pop()!.trim();
   }
   return req.socket.remoteAddress ?? '?';
@@ -35,7 +35,7 @@ export function readBytes(req: http.IncomingMessage, limit: number): Promise<Buf
   });
 }
 
-/** Whether the page asking is the office itself, so another site can't open a socket with a visitor's cookie. */
+/** Kiểm tra trang gửi yêu cầu có phải chính văn phòng hay không, để trang khác không thể mở kết nối socket bằng cookie của khách truy cập. */
 export function sameOrigin(req: http.IncomingMessage, cfg: Config): boolean {
   const origin = req.headers.origin;
   const host = (cfg.trustProxy && (req.headers['x-forwarded-host'] as string)) || req.headers.host;

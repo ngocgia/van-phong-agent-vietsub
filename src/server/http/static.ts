@@ -1,4 +1,4 @@
-// The client bundle: finding it, and serving its files.
+// Gói mã phía trình duyệt: tìm và phục vụ các tệp trong gói.
 import type http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ const MIME: Record<string, string> = {
 };
 
 export function findPublicDir(): string {
-  // Two folders up from here, as from server.ts before it: src/ under tsx, dist/server/ once built.
+  // Lên hai thư mục từ đây, như từ server.ts trước đó: src/ khi chạy bằng tsx, dist/server/ sau khi biên dịch.
   const here = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const candidates = [path.resolve(here, '../../public'), path.resolve(here, '../../dist/public')];
   for (const c of candidates) if (existsSync(path.join(c, 'index.html'))) return c;
@@ -40,7 +40,7 @@ export function serveFile(res: http.ServerResponse, file: string, cache: boolean
   createReadStream(file).pipe(res);
 }
 
-/** A file of the client bundle, or undefined when it's missing, a folder, or outside the bundle. */
+/** Một tệp trong gói mã phía trình duyệt, hoặc undefined nếu không tồn tại, là thư mục hoặc nằm ngoài gói. */
 export function publicFile(publicDir: string, p: string): string | undefined {
   const file = path.join(publicDir, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
   return file.startsWith(publicDir + path.sep) && existsSync(file) && statSync(file).isFile() ? file : undefined;

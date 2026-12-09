@@ -25,7 +25,7 @@ export interface Dictation {
   drop(): void;
 }
 
-const TITLE = 'Dictate: hold to talk (or hold Ctrl+Space) and let go, and what you said is typed in. A quick click leaves it listening until you click again';
+const TITLE = 'Nhập bằng giọng nói: nhấn giữ để nói (hoặc giữ Ctrl+Space), rồi thả ra để chèn lời bạn nói thành văn bản. Nhấp nhanh một lần để tiếp tục nghe cho đến khi bạn nhấp lần nữa';
 
 /** The one that's listening now: there's one microphone, so a second 🎤 cuts off the first. */
 let active: { button: HTMLElement; abort(): void } | null = null;
@@ -51,20 +51,20 @@ export function dictation(target: DictateTarget, opts: { label?: string } = {}):
   if (speechSupport() === 'none') return { button: null, live, key: () => false, drop() {} };
   checkOnDevice();
 
-  const button = h('button.btn.dictate-mic', { type: 'button', title: TITLE, 'aria-label': 'Dictate', 'aria-pressed': 'false' }, opts.label ? `🎤 ${opts.label}` : '🎤');
+  const button = h('button.btn.dictate-mic', { type: 'button', title: TITLE, 'aria-label': 'Nhập bằng giọng nói', 'aria-pressed': 'false' }, opts.label ? `🎤 ${opts.label}` : '🎤');
   let listening: Listening | null = null;
   const paint = (interim = '') => {
     const on = !!listening;
     button.classList.toggle('live', on);
     button.setAttribute('aria-pressed', String(on));
     live.classList.toggle('hidden', !on);
-    live.textContent = !on ? '' : interim ? `🎙️ ${tail(interim)}` : '🎙️ Listening…';
+    live.textContent = !on ? '' : interim ? `🎙️ ${tail(interim)}` : '🎙️ Đang nghe…';
   };
 
   const start = () => {
     if (listening || target.off?.()) return;
     if (speechSupport() === 'insecure') {
-      toast('Dictation needs HTTPS (or localhost), like voice. Ask whoever runs the office to enable TLS.', 'warn');
+      toast('Nhập bằng giọng nói cần HTTPS (hoặc localhost), giống như trò chuyện thoại. Hãy nhờ người vận hành văn phòng bật TLS.', 'warn');
       return;
     }
     active?.abort();

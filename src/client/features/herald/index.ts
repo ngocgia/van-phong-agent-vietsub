@@ -1,6 +1,6 @@
 /**
- * The herald (the castle's Hand of the King): E at him, or K from the throne, sends out a new worker,
- * hired at the first free seat at the tables and running off there from beside him.
+ * Sứ giả (Cánh tay của Nhà vua trong lâu đài): nhấn E khi ở cạnh ông ấy, hoặc K từ ngai vàng, để cử một nhân viên mới đi,
+ * được tuyển vào chỗ ngồi trống đầu tiên ở các bàn rồi chạy từ bên cạnh ông ấy đến đó.
  */
 import { officeFull, pressureNote } from '../../../shared/machine';
 import type { Ctx } from '../../core/context';
@@ -12,18 +12,18 @@ import { h, toast } from '../../ui/dom';
 import { openPrompt } from '../../ui/prompt';
 import { hiringPaused } from '../../ui/usage';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     herald: true;
   }
 }
 
-/** Registers K (the herald, from the throne). */
+/** Đăng ký phím K (gọi sứ giả từ ngai vàng). */
 export function installHerald(ctx: Ctx, parts: Pick<Parts, 'place' | 'you' | 'actions' | 'views'>) {
   const { plan } = ctx;
 
-  // On the throne: the herald beside you, whoever's in line.
+  // Trên ngai vàng: sứ giả ở bên cạnh bạn, bất kể ai đang xếp hàng.
   ctx.keys.bind({
     code: 'KeyK',
     when: () => parts.place.onThrone() && !!ctx.world().herald,
@@ -33,17 +33,17 @@ export function installHerald(ctx: Ctx, parts: Pick<Parts, 'place' | 'you' | 'ac
     },
   });
   /**
-   * E at the herald (the castle's Hand of the King): what should a new worker do? It's hired at the
-   * first free seat at the tables, and runs off there from beside him (see cameFrom).
+   * Nhấn E khi ở cạnh sứ giả (Cánh tay của Nhà vua trong lâu đài): nhân viên mới nên làm gì? Họ được tuyển vào
+   * chỗ ngồi trống đầu tiên ở các bàn rồi chạy từ bên cạnh ông ấy đến đó (xem cameFrom).
    */
   function hireFromHerald() {
     const { actions, views } = parts;
     const h = plan().herald;
     if (!h || actions.officeIsFull()) return;
-    if (!actions.firstFreeSeat()) return toast(`${h.name}: every seat at the tables is taken — send someone home first`, 'warn');
+    if (!actions.firstFreeSeat()) return toast(`${h.name}: mọi chỗ ngồi ở các bàn đều đã có người — hãy cho ai đó về trước`, 'warn');
     openPrompt({
-      title: `${plan().icon} ${h.name}: send out a worker`,
-      subtitle: `Say what it’s to do. A new worker runs off to a free seat and gets started${plan().lineup.length ? `, and comes back to line up${plan().throne ? ' before your throne' : ''} once it’s done or needs you` : ''}.`,
+      title: `${plan().icon} ${h.name}: cử một nhân viên đi`,
+      subtitle: `Hãy mô tả việc cần làm. Một nhân viên mới sẽ chạy đến chỗ ngồi trống và bắt đầu làm việc${plan().lineup.length ? `, rồi quay lại xếp hàng${plan().throne ? ' trước ngai vàng của bạn' : ''} khi hoàn thành hoặc cần bạn hỗ trợ` : ''}.`,
       warning: pressureNote(store.machine),
       placeholder: h.ask,
       submitLabel: h.button,
@@ -52,9 +52,9 @@ export function installHerald(ctx: Ctx, parts: Pick<Parts, 'place' | 'you' | 'ac
       worktreeOption: !!store.project?.branch,
       repoOptions: repoChoices(),
       onSubmit: (text, o) => {
-        // Whichever seat is free now (someone may have sat down while you were thinking).
+        // Chọn chỗ ngồi hiện đang trống (có thể ai đó đã ngồi xuống trong lúc bạn suy nghĩ).
         const deskId = views.heraldSeat();
-        if (!deskId) return toast('Every seat at the tables is taken now', 'warn');
+        if (!deskId) return toast('Hiện mọi chỗ ngồi ở các bàn đều đã có người', 'warn');
         views.heraldHires.set(deskId, { floor: store.floor, at: performance.now() });
         actions.hire(deskId, text || undefined, o.worktree, o.provider, o.model, o.effort, undefined, o.repos, 'herald');
       },
@@ -67,8 +67,8 @@ export function installHerald(ctx: Ctx, parts: Pick<Parts, 'place' | 'you' | 'ac
       const hd = plan().herald;
       const full = !parts.actions.firstFreeSeat();
       const m = store.machine;
-      const why = full ? 'every seat is taken' : officeFull(m) ? `🚫 Office full · ${m.workers} of ${m.limit} workers` : hiringPaused() ? '💸 Budget spent — hiring resumes tomorrow' : '';
-      return { k: `${hd?.name}|${why}`, parts: [hintTitle(`${plan().icon} ${hd?.name ?? 'Herald'}`), why ? h('span.cost', {}, why) : aside(hd?.says ?? ''), why ? '' : key('E', 'Send out a new worker')] };
+      const why = full ? 'mọi chỗ ngồi đều đã có người' : officeFull(m) ? `🚫 Văn phòng đã đầy · ${m.workers} trên ${m.limit} nhân viên` : hiringPaused() ? '💸 Đã hết ngân sách — ngày mai sẽ tiếp tục tuyển nhân viên' : '';
+      return { k: `${hd?.name}|${why}`, parts: [hintTitle(`${plan().icon} ${hd?.name ?? 'Sứ giả'}`), why ? h('span.cost', {}, why) : aside(hd?.says ?? ''), why ? '' : key('E', 'Cử một nhân viên mới đi')] };
     },
     use: onE(() => hireFromHerald()),
   });

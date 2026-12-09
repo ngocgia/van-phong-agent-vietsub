@@ -7,7 +7,7 @@ import { boulder } from './flora';
 import { G, beside, box, flat, flatMesh, indexAt, strip, withTangents, type Along, type ScenicKit } from './kit';
 import type { Road } from './road';
 
-/** The creek under the bridge, the lake under the mountains and the sea past the beach. Returns the water's ripples and the surf, to move. */
+/** Con suối dưới cầu, hồ dưới chân núi và biển ngoài bãi cát. Trả về gợn nước và sóng vỗ để tạo chuyển động. */
 export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[]; surf: THREE.MeshToonMaterial[] } {
   const { root, rand, parts, colliders, cullable, taken } = kit;
   const { creekLine, bridge } = road;
@@ -29,7 +29,7 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
       }
     });
   const waters: THREE.Texture[] = [];
-  // The creek: a ribbon of water between muddy banks, under the bridge.
+  // Con suối: một dải nước giữa hai bờ bùn, chảy dưới cầu.
   {
     const line = withTangents(creekLine);
     const t = ripples('#4ea8de', '#9bd4f5');
@@ -43,7 +43,7 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
       cullable(m, Math.min(...xs) - 5, Math.max(...xs) + 5, Math.min(...zs) - 5, Math.max(...zs) + 5);
     }
     for (const p of creekLine) taken.push({ x: p.x, z: p.z, r: 5 });
-    // The bridge's wooden railings, either side of the road over it.
+    // Lan can gỗ của cầu, dọc hai bên con đường trên cầu.
     const wood = toon('#8b5e34');
     for (const side of [-1, 1]) {
       const i0 = indexAt(bridge - 9);
@@ -60,7 +60,7 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
       }
     }
   }
-  // The lake under the mountains, a shore of sand round it and a little dock.
+  // Hồ dưới chân núi, bờ cát bao quanh và một bến thuyền nhỏ.
   {
     const t = ripples('#3a86c8', '#76b7e0');
     t.repeat.set(6, 3);
@@ -92,7 +92,7 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
       boulder(parts.mountains, LAKE.x + Math.cos(a) * (LAKE.rx + 2), LAKE.z + Math.sin(a) * (LAKE.rz + 2), 0.8 + rand() * 1.4, rand() * 6);
     }
   }
-  // The sea, west past the beach as far as you can see, the sand sloping down into it, and surf.
+  // Biển phía tây ngoài bãi cát trải dài tới tận tầm mắt, cát dốc xuống biển và sóng vỗ.
   const surf: THREE.MeshToonMaterial[] = [];
   {
     const t = ripples('#2a9bd4', '#62c2e8');
@@ -105,8 +105,8 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
     const coast: Along[] = [];
     for (let z = -900; z <= 900; z += z > -300 && z < 600 ? 4 : 30) coast.push({ x: shoreX(z), z, tx: 0, tz: 0 });
     const line = withTangents(coast);
-    // Going south (+z) along it, the land's on the left (+): flat sand up from the water's edge, and
-    // under the water it slopes away, so the sea's surface meets it right at the edge.
+    // Đi về phía nam (+z) dọc bờ, đất liền nằm bên trái (+): cát phẳng từ mép nước trở lên, còn
+    // dưới nước thì dốc xuống, để mặt biển tiếp giáp với cát ngay tại mép nước.
     const sand = flat('#f2dfae', 1);
     root.add(flatMesh(strip(line, 4, 28, G - 0.015, () => 0), sand));
     root.add(flatMesh(strip(line, -10, 4, (_i, side) => (side === 'l' ? G - 0.015 : G - 0.5), () => 0), sand));
@@ -114,7 +114,7 @@ export function buildWater(kit: ScenicKit, road: Road): { waters: THREE.Texture[
     foam.depthWrite = false;
     surf.push(foam);
     root.add(flatMesh(strip(line, -2.6, 0.2, G - 0.135, () => 0), foam));
-    // Walk into the shallows, or out along the pier, but not out to sea.
+    // Có thể đi vào vùng nước nông hoặc ra dọc cầu tàu, nhưng không thể đi ra biển.
     const bands: [number, number][] = [
       [-400, PIER.z - PIER.width / 2],
       [PIER.z + PIER.width / 2, 640],

@@ -1,9 +1,9 @@
 /**
- * Every part of the office main.ts makes and installs, by name, for the parts that need one another.
- * Each is set as it's made (see the install list in main.ts) and read when something happens (a
- * message, a key, a frame), never while installing: so the order parts are installed in is only the
- * order they register in, and a part can reach one installed after it. Each part names the ones it
- * reaches for (a `Pick` of these). Types only.
+ * Mọi phần của văn phòng mà main.ts tạo và cài đặt, theo tên, dành cho các phần cần dùng lẫn nhau.
+ * Mỗi phần được gán ngay khi tạo (xem danh sách cài đặt trong main.ts) và chỉ đọc khi có sự kiện (một
+ * thông điệp, phím bấm, khung hình), không bao giờ đọc lúc cài đặt: nên thứ tự cài đặt chỉ là
+ * thứ tự đăng ký, và một phần có thể truy cập phần cài sau nó. Mỗi phần liệt kê các phần nó
+ * cần dùng (bằng `Pick`). Chỉ chứa kiểu dữ liệu.
  */
 import type { Net } from '../net';
 import type { DesktopNotifier } from '../notify';
@@ -59,30 +59,30 @@ import type { Puff, installYou } from './you';
 type Made<F extends (...args: never[]) => unknown> = ReturnType<F>;
 
 export interface Parts {
-  // ---- What the office is made of ------------------------------------------------------------------
+  // ---- Cấu tạo của văn phòng ----------------------------------------------------------------------
   stage: Stage;
-  /** The building's map as it's built, and the one it's on (see core/worlds.ts). */
+  /** Bản đồ của tòa nhà khi được dựng, và bản đồ hiện tại đang dùng (xem core/worlds.ts). */
   worlds: Made<typeof createWorlds>;
   net: Net;
   voice: Voice;
-  /** Your own character. */
+  /** Nhân vật của chính bạn. */
   me: Person;
   settings: Settings;
   player: PlayerController;
-  /** Your hands, in first person. */
+  /** Đôi tay của bạn ở góc nhìn thứ nhất. */
   hands: Hands;
-  /** The system asks for less motion: no shaking the view, no swaying. */
+  /** Hệ thống yêu cầu giảm chuyển động: không rung góc nhìn, không lắc lư. */
   reduceMotion: MediaQueryList;
-  /** Cigarette smoke, from anyone on a smoke break. */
+  /** Khói thuốc lá, từ bất kỳ ai đang nghỉ giải lao hút thuốc. */
   smoke: Smoke;
-  /** A puff of it off someone's cigarette. */
+  /** Một làn khói tỏa ra từ điếu thuốc của ai đó. */
   puff: Puff;
   sound: OfficeSound;
-  /** Confetti for merges, landing on whatever it falls on. */
+  /** Pháo giấy mừng khi merge, rơi xuống bất cứ bề mặt nào bên dưới. */
   confetti: Confetti;
   notifier: DesktopNotifier;
 
-  // ---- The office's own parts ----------------------------------------------------------------------
+  // ---- Các phần cốt lõi của văn phòng --------------------------------------------------------------
   place: Made<typeof installPlace>;
   you: Made<typeof installYou>;
   travel: Made<typeof installTravel>;
@@ -92,7 +92,7 @@ export interface Parts {
   focus: Made<typeof installFocus>;
   pointer: Made<typeof installPointer>;
 
-  // ---- Features ------------------------------------------------------------------------------------
+  // ---- Các tính năng -------------------------------------------------------------------------------
   boards: Made<typeof installBoards>;
   gallery: Made<typeof installGallery>;
   tv: Made<typeof installTv>;

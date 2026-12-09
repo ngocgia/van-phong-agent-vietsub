@@ -1,10 +1,10 @@
-/** The office telescope up on the loft, overlooking the worker floor: E looks through it. */
+/** Kính thiên văn của văn phòng trên gác lửng, nhìn xuống tầng nhân viên: nhấn E để nhìn qua kính. */
 import type { Ctx } from '../../core/context';
 import { aside, hintTitle, key, onE } from '../../core/hint';
 import { TelescopeView } from './controller';
 import { $, modalOpen } from '../../ui/dom';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     telescope: true;
@@ -12,13 +12,13 @@ declare module '../../world/types' {
 }
 
 export interface TelescopeDeps {
-  /** Lets go of what you were pointing at (see the aim tick in input/pointer.ts). */
+  /** Bỏ chọn đối tượng đang được trỏ tới (xem bước cập nhật ngắm trong input/pointer.ts). */
   clearTarget(): void;
-  /** Gives the game the keyboard and, in first person, the mouse back (see backToGame in input/focus.ts). */
+  /** Trả quyền điều khiển bàn phím và chuột ở góc nhìn thứ nhất cho trò chơi (xem backToGame trong input/focus.ts). */
   backToGame(): void;
 }
 
-/** Registers the first of the key guards: install it before any other. */
+/** Đăng ký bộ chặn phím đầu tiên: cài đặt trước mọi bộ chặn khác. */
 export function installTelescope(ctx: Ctx, deps: TelescopeDeps): TelescopeView {
   const telescope = new TelescopeView(
     ctx.camera,
@@ -45,7 +45,7 @@ export function installTelescope(ctx: Ctx, deps: TelescopeDeps): TelescopeView {
       if (!modalOpen()) setTimeout(deps.backToGame, 0);
     },
   );
-  // Looking through the telescope, Esc, E or F takes you away from it, and no key does anything else.
+  // Khi nhìn qua kính thiên văn, Esc, E hoặc F giúp thoát ra, còn mọi phím đều không thực hiện hành động nào khác.
   ctx.keys.add('guard', (e) => {
     if (!telescope.active) return false;
     if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyF') telescope.exit();
@@ -54,11 +54,11 @@ export function installTelescope(ctx: Ctx, deps: TelescopeDeps): TelescopeView {
   });
   ctx.interactions.define('telescope', {
     reach: 3.5,
-    hint: () => ({ k: '', parts: [hintTitle('🔭 Office telescope'), aside('overlooks the worker floor'), key('E', 'Look through')] }),
+    hint: () => ({ k: '', parts: [hintTitle('🔭 Kính thiên văn văn phòng'), aside('nhìn xuống tầng nhân viên'), key('E', 'Nhìn qua kính')] }),
     use: onE(() => telescope.enter()),
   });
-  // Looking through it, the view is the telescope's (once you've moved and the camera's followed), and
-  // it has the screen to itself: no hands drawn over it.
+  // Khi nhìn qua kính, góc nhìn thuộc về kính thiên văn (sau khi bạn di chuyển và camera di chuyển theo), và
+  // góc nhìn chiếm toàn bộ màn hình: không vẽ bàn tay đè lên.
   ctx.view.add({ update: () => telescope.update(), covers: () => telescope.active });
   return telescope;
 }

@@ -6,20 +6,20 @@ import { bulb, type NightParts } from '../../world/outside';
 import { canvasTexture } from '../../world/texture';
 import { disposeSprite, mergeByMaterial, mesh, textPlane, textSprite, toon } from '../../world/toon';
 
-// The rooftop bar's games corner (see shared/bargames.ts): an axe-throwing booth against the north
-// edge with its target on the back wall, and a dart board in a cabinet on the outside of the booth,
-// each with a chalkboard for the round being thrown. The darts and axes flying at them, and stuck in
-// them, are everyone's: whoever throws, every page up there flies it the same way to the same spot.
+// Góc trò chơi tại quầy bar sân thượng (xem shared/bargames.ts): buồng ném rìu sát mép bắc
+// với bia trên tường sau và bảng phi tiêu trong tủ ở mặt ngoài buồng,
+// mỗi trò có một bảng phấn ghi vòng đang chơi. Phi tiêu và rìu đang bay tới hoặc găm vào
+// bia đều được chia sẻ: dù ai ném, mọi trang đang ở trên đó đều mô phỏng cùng đường bay tới cùng điểm.
 
-/** Seconds a dart takes to the board, and an axe to the target (a turn and a bit on the way). */
+/** Số giây phi tiêu bay tới bảng và rìu bay tới bia (xoay hơn một vòng trên đường bay). */
 const DART_FLIGHT = 0.3;
 const AXE_FLIGHT = 0.62;
 /**
- * The axe, in its own frame: the handle up +y from where the hands hold it (0), the head at the top
- * with its edge forward (+z). `edge` is the middle of the edge, `mass` where it turns about in flight.
+ * Rìu trong hệ tọa độ riêng: cán hướng lên +y từ chỗ tay cầm (0), đầu rìu ở trên cùng
+ * với lưỡi hướng về trước (+z). `edge` là tâm lưỡi, `mass` là tâm quay khi bay.
  */
 const AXE = { edge: new THREE.Vector3(0, 0.365, 0.113), mass: new THREE.Vector3(0, 0.28, 0.02) } as const;
-/** How far an axe that sticks is turned past upright (its handle's top toward the target), radians. */
+/** Góc rìu găm vào bia xoay quá phương thẳng đứng (đầu cán hướng về bia), tính bằng radian. */
 const AXE_HIT = 0.42;
 
 const WOOD = '#6b4428';
@@ -27,14 +27,14 @@ const WOOD_LIGHT = '#8a5a34';
 const INK = '#2b2d42';
 const CHALK = '#f1f1ea';
 
-/** A toon material with a picture on it, banded like everything else. */
+/** Vật liệu hoạt hình có hình ảnh, chia dải màu như các vật khác. */
 function toonMap(map: THREE.Texture): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ map, gradientMap: (toon('#fff') as THREE.MeshToonMaterial).gradientMap });
   m.userData.outlineParameters = { visible: false };
   return m;
 }
 
-/** The dart board's face: the numbers' wedges, the treble and double rings, the bulls and the ring of numbers round it. */
+/** Mặt bảng phi tiêu: các ô hình quạt có điểm số, vòng nhân ba và nhân đôi, các vùng tâm và vòng số xung quanh. */
 function dartboardTexture(): THREE.CanvasTexture {
   const S = 1024;
   const px = S / 2 / DART.board;
@@ -53,7 +53,7 @@ function dartboardTexture(): THREE.CanvasTexture {
       g.fill();
     };
     for (let i = 0; i < 20; i++) {
-      // Clockwise from the top: on the canvas, y runs down, so that's clockwise from -π/2.
+      // Theo chiều kim đồng hồ từ trên: trên canvas, y hướng xuống, nên bắt đầu từ -π/2 theo chiều kim đồng hồ.
       const a = -Math.PI / 2 + (i * Math.PI) / 10;
       const dark = i % 2 === 0;
       wedge(DART.outer, DART.doubleOut, a, dark ? '#1b1b1b' : '#efe3c8');
@@ -68,7 +68,7 @@ function dartboardTexture(): THREE.CanvasTexture {
     g.beginPath();
     g.arc(c, c, DART.bull * px, 0, Math.PI * 2);
     g.fill();
-    // The wire: round the rings, and out along the wedges' edges.
+    // Dây kim loại: bao quanh các vòng và chạy dọc mép các ô hình quạt.
     g.strokeStyle = '#c9ccd3';
     g.lineWidth = 2.5;
     for (const r of [DART.outer, DART.trebleIn, DART.trebleOut, DART.doubleIn, DART.doubleOut]) {
@@ -95,13 +95,13 @@ function dartboardTexture(): THREE.CanvasTexture {
   });
 }
 
-/** The axe target: rings painted on pale planks, a number in each, and the two blue killshot dots. */
+/** Bia ném rìu: các vòng sơn trên ván sáng màu, mỗi vòng có số điểm, cùng hai chấm xanh ghi điểm đặc biệt. */
 function axeTargetTexture(): THREE.CanvasTexture {
   const px = 512;
   const W = Math.round(AXE_TARGET.width * px);
   const H = Math.round(AXE_TARGET.height * px);
   return canvasTexture(W, H, (g) => {
-    // Upright planks, each its own shade, with a little grain.
+    // Các tấm ván dựng đứng, mỗi tấm một sắc độ, có chút vân gỗ.
     const planks = 5;
     for (let i = 0; i < planks; i++) {
       const x = (i * W) / planks;
@@ -156,7 +156,7 @@ function axeTargetTexture(): THREE.CanvasTexture {
   });
 }
 
-/** A toon material of its own, left out of the outlines (they'd swamp something as thin as a dart). */
+/** Vật liệu hoạt hình riêng, không có đường viền (đường viền sẽ lấn át vật mảnh như phi tiêu). */
 function plain(color: string, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
   const m = new THREE.MeshToonMaterial({ color, side, gradientMap: (toon('#fff') as THREE.MeshToonMaterial).gradientMap });
   m.userData.outlineParameters = { visible: false };
@@ -166,8 +166,8 @@ function plain(color: string, side: THREE.Side = THREE.FrontSide): THREE.MeshToo
 let dartParts: { steel: THREE.Material; barrel: THREE.Material; shaft: THREE.Material; flights: Map<string, THREE.Material> } | null = null;
 
 /**
- * A dart, its tip at the origin pointing +z: steel tip, tungsten barrel, shaft, and flights in
- * `color`. Half as big again as a real one, like everything here, so it shows from the oche.
+ * Phi tiêu với mũi ở gốc tọa độ hướng +z: mũi thép, thân vonfram, trục và cánh đuôi có
+ * màu `color`. Lớn gấp rưỡi phi tiêu thật, như mọi thứ ở đây, để nhìn rõ từ vạch ném.
  */
 export function dartModel(color: string): THREE.Group {
   const m = (dartParts ??= { steel: plain('#dfe3ea'), barrel: plain('#4a4e69'), shaft: plain('#eaeaea'), flights: new Map() });
@@ -187,12 +187,12 @@ export function dartModel(color: string): THREE.Group {
   return g;
 }
 
-/** An axe (see AXE): a wooden handle with black tape round the grip, and a steel head with its edge forward. */
+/** Rìu (xem AXE): cán gỗ quấn băng đen ở chỗ cầm, đầu thép với lưỡi hướng về trước. */
 export function axeModel(): THREE.Group {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.017, 0.02, 0.46, 8), toon('#c68b59'), 0, 0.17, 0, false));
   g.add(mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), toon('#1d1d1d'), 0, -0.01, 0, false));
-  // The head: a block round the top of the handle, the blade flaring out forward from it to the edge.
+  // Đầu rìu: khối bao quanh đầu cán, lưỡi xòe về phía trước từ đó tới mép cắt.
   const steel = toon('#8d99ae');
   g.add(mesh(new THREE.BoxGeometry(0.04, 0.08, 0.07), steel, 0, 0.365, 0, false));
   const blade = new THREE.Shape();
@@ -203,27 +203,27 @@ export function axeModel(): THREE.Group {
   blade.closePath();
   const geo = new THREE.ExtrudeGeometry(blade, { depth: 0.012, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.006, 0, 0);
   g.add(mesh(geo, steel, 0, 0, 0, false));
-  // A bright line along the edge, freshly sharpened.
+  // Đường sáng dọc mép lưỡi vừa được mài sắc.
   g.add(mesh(new THREE.BoxGeometry(0.014, 0.12, 0.012), toon('#e9ecef'), 0, 0.365, 0.112, false));
   return g;
 }
 
-/** Something flying at a target, or stuck in it, or lying where it fell. */
+/** Vật đang bay tới bia, găm vào bia hoặc nằm tại nơi rơi xuống. */
 interface Thrown {
   game: BarGame;
   obj: THREE.Object3D;
   t: number;
   from: THREE.Vector3;
   to: THREE.Vector3;
-  /** How high it arcs over the straight line, in the middle. */
+  /** Độ cao của cung bay so với đường thẳng tại điểm giữa. */
   arc: number;
   stage: 'fly' | 'stuck' | 'fall' | 'lie';
-  /** An axe: its turn over the handle at the start and at the target, and the way it's thrown. */
+  /** Rìu: góc xoay quanh cán lúc bắt đầu và khi tới bia, cùng hướng ném. */
   a0: number;
   a1: number;
   yaw: THREE.Quaternion;
   stick: boolean;
-  /** Falling off the target: how fast, and how fast it turns. */
+  /** Rơi khỏi bia: tốc độ rơi và tốc độ xoay. */
   vel: THREE.Vector3;
   spin: number;
   land: () => void;
@@ -233,23 +233,23 @@ export interface BarGamesView {
   group: THREE.Group;
   colliders: Collider[];
   interactables: Interactable[];
-  /** Where (u, v) on a game's target is, `into` meters into its face (out of it, if negative). */
+  /** Vị trí (u, v) trên bia của trò chơi, sâu `into` mét vào mặt bia (ra ngoài nếu âm). */
   point(game: BarGame, u: number, v: number, out: THREE.Vector3, into?: number): THREE.Vector3;
   /**
-   * A throw: it flies from `from` (an axe held turned `a0` over its handle, see AXE) to where `toss`
-   * says on its target, and sticks there (an axe that doesn't bounces off and falls). `color` is the
-   * thrower's, for the flights. `land` is called as it gets there.
+   * Cú ném: bay từ `from` (rìu được cầm xoay góc `a0` quanh cán, xem AXE) tới vị trí `toss`
+   * chỉ định trên bia rồi găm vào đó (rìu không găm được sẽ bật ra và rơi). `color` là
+   * màu của người ném, dùng cho cánh đuôi. `land` được gọi khi vật ném tới bia.
    */
   launch(toss: Toss, from: THREE.Vector3, a0: number, color: string, land: () => void): void;
-  /** Pulls the darts out of the board (or the axes out of the target and up off the floor). */
+  /** Lấy phi tiêu khỏi bảng (hoặc lấy rìu khỏi bia và nhặt khỏi sàn). */
   clear(game: BarGame): void;
-  /** The round being thrown on a game's chalkboard, or a blank one. */
+  /** Vòng đang chơi trên bảng phấn của một trò, hoặc bảng trống. */
   chalk(game: BarGame, round: { name: string; color: string; scores: Score[] } | null): void;
-  /** Where you're aiming on a game's target, while you are (null: nowhere). */
+  /** Điểm bạn đang ngắm trên bia của trò chơi (null: không ngắm đâu cả). */
   aim(game: BarGame | null, u?: number, v?: number): void;
-  /** What a throw scored, floating up off its target and fading, on the thrower's color. */
+  /** Điểm của cú ném, nổi lên khỏi bia rồi mờ dần, mang màu của người ném. */
   pop(game: BarGame, text: string, color: string): void;
-  /** An axe that bounced off landed on the mat here. */
+  /** Rìu bật khỏi bia đã rơi xuống thảm tại đây. */
   onDrop: ((at: THREE.Vector3) => void) | null;
   update(dt: number, dark: number): void;
 }
@@ -265,13 +265,13 @@ export function buildBarGames(night: NightParts): BarGamesView {
   const back = FLOOR.minZ;
   const front = back + L.depth;
 
-  // ---- The axe lane --------------------------------------------------------------------------------
-  // The back wall, right across the booth, and a side wall either side, open to the south.
+  // ---- Làn ném rìu --------------------------------------------------------------------------------
+  // Tường sau chạy ngang toàn bộ buồng, mỗi bên có một tường bên, phía nam để mở.
   const outerW = L.maxX - L.minX + 2 * L.wall;
   const midX = (L.minX + L.maxX) / 2;
   const backT = L.target.z - 0.1 - back;
-  // The walls stand side-on to the sun much of the day, which speckles them with their own shadow:
-  // they cast one, but don't take any.
+  // Các bức tường nằm nghiêng so với nắng phần lớn thời gian trong ngày, khiến bóng của chính chúng tạo vết lốm đốm:
+  // chúng đổ bóng nhưng không nhận bóng.
   const walls = new THREE.Group();
   walls.add(mesh(new THREE.BoxGeometry(outerW, L.height, backT), wood, midX, L.height / 2, back + backT / 2));
   colliders.push({ minX: L.minX - L.wall, maxX: L.maxX + L.wall, minZ: back, maxZ: back + backT, top: 99 });
@@ -281,16 +281,16 @@ export function buildBarGames(night: NightParts): BarGamesView {
     colliders.push({ minX: x - L.wall / 2, maxX: x + L.wall / 2, minZ: back, maxZ: front, top: 99 });
   }
   statics.add(mesh(new THREE.BoxGeometry(outerW + 0.06, 0.08, backT + 0.06), trim, midX, L.height + 0.04, back + backT / 2, false));
-  // The target, on planks bolted to the back wall.
+  // Bia đặt trên các tấm ván bắt bu lông vào tường sau.
   const t = L.target;
   const target = new THREE.Group();
   target.add(mesh(new THREE.BoxGeometry(AXE_TARGET.width, AXE_TARGET.height, 0.1), trim, t.x, t.y, t.z - 0.05));
   target.add(mesh(new THREE.PlaneGeometry(AXE_TARGET.width, AXE_TARGET.height), toonMap(axeTargetTexture()), t.x, t.y, t.z + 0.001, false));
   group.add(target);
-  // A rubber mat down the lane, and the red line to throw from.
+  // Thảm cao su dọc làn và vạch đỏ để đứng ném.
   statics.add(mesh(new THREE.PlaneGeometry(L.maxX - L.minX, L.line).rotateX(-Math.PI / 2), toon('#3a3d4f'), midX, 0.006, t.z + L.line / 2, false));
   statics.add(mesh(new THREE.PlaneGeometry(L.maxX - L.minX + 2 * L.wall + 0.3, 0.08).rotateX(-Math.PI / 2), toon('#e63946'), midX, 0.01, t.z + L.line, false));
-  // Two spare axes on pegs on the inside of the east wall, by the front.
+  // Hai chiếc rìu dự phòng trên chốt treo ở mặt trong tường đông, gần phía trước.
   for (const [i, z] of [-9.95, -10.35].entries()) {
     const spare = axeModel();
     spare.position.set(L.maxX - 0.03, 1.1 + i * 0.05, z);
@@ -298,13 +298,13 @@ export function buildBarGames(night: NightParts): BarGamesView {
     group.add(spare);
     statics.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 6).rotateZ(Math.PI / 2), toon(INK), L.maxX - 0.03, 1.43 + i * 0.05, z, false));
   }
-  // A lamp over the target, on an arm off the top of the back wall.
+  // Đèn phía trên bia, gắn trên tay đỡ nhô ra từ đỉnh tường sau.
   const lampMat = bulb(night, '#fff1c9', 0.5);
   statics.add(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.7), toon(INK), t.x, L.height - 0.1, back + backT + 0.3, false));
   group.add(mesh(new THREE.ConeGeometry(0.22, 0.2, 16, 1, true), plain(INK, THREE.DoubleSide), t.x, L.height - 0.18, t.z + 0.6, false));
   statics.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), lampMat, t.x, L.height - 0.25, t.z + 0.6, false));
-  // Its sign, standing on top of the back wall.
-  const axeSign = textPlane('🪓 AXE THROWING', { bg: '#1d1d1d', color: '#ffd166', size: 64, border: '#ffd166' });
+  // Biển hiệu đặt trên đỉnh tường sau.
+  const axeSign = textPlane('🪓 NÉM RÌU', { bg: '#1d1d1d', color: '#ffd166', size: 64, border: '#ffd166' });
   axeSign.position.set(midX, L.height + 0.42, back + backT + 0.02);
   group.add(axeSign);
 
@@ -313,36 +313,36 @@ export function buildBarGames(night: NightParts): BarGamesView {
   interactables.push(axeIt);
   target.userData.interact = axeIt;
 
-  // ---- The dart board ------------------------------------------------------------------------------
-  // In a cabinet on the outside of the booth's east wall, its doors open flat either side.
+  // ---- Bảng phi tiêu ------------------------------------------------------------------------------
+  // Trong tủ ở mặt ngoài tường đông của buồng, hai cánh cửa mở áp phẳng sang hai bên.
   const D = DARTBOARD;
   const wallX = L.maxX + L.wall;
   const cabinet = new THREE.Group();
   cabinet.position.set(wallX, D.y, D.z);
-  // Built facing +z, then turned to face +x like the board.
+  // Dựng hướng +z, rồi xoay sang +x như bảng phi tiêu.
   cabinet.rotation.y = Math.PI / 2;
   cabinet.add(mesh(new THREE.BoxGeometry(0.66, 0.66, 0.035), wood, 0, 0, 0.0175));
   for (const s of [-1, 1]) {
     cabinet.add(mesh(new THREE.BoxGeometry(0.66, 0.035, 0.1), trim, 0, s * 0.33, 0.05));
     cabinet.add(mesh(new THREE.BoxGeometry(0.035, 0.66, 0.1), trim, s * 0.33, 0, 0.05));
-    // A door, swung right round against the wall.
+    // Cánh cửa mở hết cỡ áp vào tường.
     cabinet.add(mesh(new THREE.BoxGeometry(0.33, 0.66, 0.025), wood, s * (0.33 + 0.18), 0, 0.0125));
   }
-  // The board's face is D.x: as you face it, the picture's right is your right.
+  // Mặt bảng ở D.x: khi nhìn vào, bên phải hình cũng là bên phải của bạn.
   const face = D.x - wallX;
   cabinet.add(mesh(new THREE.CylinderGeometry(DART.board + 0.005, DART.board + 0.005, 0.045, 48).rotateX(Math.PI / 2), toon('#141414'), 0, 0, face - 0.0235));
   cabinet.add(mesh(new THREE.CircleGeometry(DART.board, 64), toonMap(dartboardTexture()), 0, 0, face, false));
-  // A ring of light round it.
+  // Vòng đèn bao quanh bảng.
   const ringMat = bulb(night, '#fff6e0', 0.35);
   cabinet.add(mesh(new THREE.TorusGeometry(0.29, 0.012, 6, 40), ringMat, 0, 0, 0.1, false));
   group.add(cabinet);
   colliders.push({ minX: wallX, maxX: wallX + 0.12, minZ: D.z - 0.7, maxZ: D.z + 0.7, top: 99 });
-  // The oche: a raised strip on a mat running back from the board.
+  // Vạch ném phi tiêu: gờ nổi trên thảm trải từ bảng ra phía sau.
   const oche = D.x + D.oche;
   const matLen = D.oche + 0.5;
   statics.add(mesh(new THREE.PlaneGeometry(matLen, 0.7).rotateX(-Math.PI / 2), toon('#3a3d4f'), wallX + matLen / 2, 0.006, D.z, false));
   statics.add(mesh(new THREE.BoxGeometry(0.05, 0.035, 0.66), toon('#c0a062'), oche, 0.0175, D.z, false));
-  const dartSign = textPlane('🎯 DARTS', { bg: '#1d1d1d', color: '#8ecae6', size: 64, border: '#8ecae6' });
+  const dartSign = textPlane('🎯 PHI TIÊU', { bg: '#1d1d1d', color: '#8ecae6', size: 64, border: '#8ecae6' });
   dartSign.position.set(wallX + 0.02, L.height + 0.3, D.z);
   dartSign.rotation.y = Math.PI / 2;
   group.add(dartSign);
@@ -352,7 +352,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
   interactables.push(dartIt);
   cabinet.userData.interact = dartIt;
 
-  // ---- The chalkboards -----------------------------------------------------------------------------
+  // ---- Các bảng phấn -----------------------------------------------------------------------------
   const chalkboard = (w: number, h: number) => {
     const tex = canvasTexture(512, Math.round((512 * h) / w), () => {});
     const g = new THREE.Group();
@@ -362,7 +362,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
     g.add(face);
     return { g, tex };
   };
-  // To the right of the dart board as you face it (north), and on the inside of the booth's west wall.
+  // Bên phải bảng phi tiêu khi nhìn vào (phía bắc) và mặt trong tường tây của buồng.
   const dartChalk = chalkboard(0.72, 0.82);
   dartChalk.g.position.set(wallX, 1.6, D.z - 1.12);
   dartChalk.g.rotation.y = Math.PI / 2;
@@ -372,8 +372,8 @@ export function buildBarGames(night: NightParts): BarGamesView {
   axeChalk.g.rotation.y = Math.PI / 2;
   group.add(axeChalk.g);
   const boards: Record<BarGame, { tex: THREE.CanvasTexture; title: string }> = {
-    darts: { tex: dartChalk.tex, title: '🎯 Darts' },
-    axe: { tex: axeChalk.tex, title: '🪓 Axes' },
+    darts: { tex: dartChalk.tex, title: '🎯 Phi tiêu' },
+    axe: { tex: axeChalk.tex, title: '🪓 Ném rìu' },
   };
 
   const drawChalk = (game: BarGame, round: { name: string; color: string; scores: Score[] } | null) => {
@@ -394,8 +394,8 @@ export function buildBarGames(night: NightParts): BarGamesView {
     if (!round) {
       g.font = font(40);
       g.globalAlpha = 0.75;
-      g.fillText('Step up and', W / 2, H / 2 - 10);
-      g.fillText('press E!', W / 2, H / 2 + 42);
+      g.fillText('Bước tới và', W / 2, H / 2 - 10);
+      g.fillText('nhấn E!', W / 2, H / 2 + 42);
       g.globalAlpha = 1;
       tex.needsUpdate = true;
       return;
@@ -423,7 +423,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
     const total = round.scores.reduce((a, s) => a + s.points, 0);
     g.fillRect(40, H - 78, W - 80, 3);
     g.font = font(44);
-    g.fillText('Total', 60, H - 40);
+    g.fillText('Tổng', 60, H - 40);
     g.textAlign = 'right';
     g.fillText(String(total), W - 60, H - 40);
     tex.needsUpdate = true;
@@ -431,7 +431,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
   drawChalk('darts', null);
   drawChalk('axe', null);
 
-  // A warm light over the corner, once it's getting dark.
+  // Ánh sáng ấm chiếu lên góc này khi trời bắt đầu tối.
   const light = new THREE.PointLight('#ffd8a8', 0, 10, 1.2);
   light.position.set(wallX + 0.8, 2.9, D.z + 0.8);
   group.add(light);
@@ -441,7 +441,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
   wallMesh.traverse((o) => (o.receiveShadow = false));
   group.add(wallMesh);
 
-  // ---- Aiming ----------------------------------------------------------------------------------------
+  // ---- Ngắm ----------------------------------------------------------------------------------------
   const reticle = (r: number) => {
     const g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, opacity: 0.95 });
@@ -466,17 +466,17 @@ export function buildBarGames(night: NightParts): BarGamesView {
     return out.set(f.x + f.right.x * u - f.out.x * into, f.y + v, f.z + f.right.z * u - f.out.z * into);
   };
 
-  // ---- Throws ------------------------------------------------------------------------------------------
+  // ---- Các cú ném ------------------------------------------------------------------------------------------
   const thrown: Thrown[] = [];
   const dir = new THREE.Vector3();
   const tmp = new THREE.Vector3();
-  /** Where along its way a throw is: poseAxe has `tmp`. */
+  /** Vị trí của vật ném dọc đường bay: poseAxe dùng `tmp`. */
   const along = new THREE.Vector3();
   const FWD = new THREE.Vector3(0, 0, 1);
   const X = new THREE.Vector3(1, 0, 0);
   const turn = new THREE.Quaternion();
 
-  /** An axe's pose `a` turned over its handle, with its middle at `mass`. */
+  /** Tư thế rìu xoay góc `a` quanh cán, với tâm tại `mass`. */
   const poseAxe = (th: Thrown, a: number, mass: THREE.Vector3) => {
     th.obj.quaternion.copy(th.yaw).multiply(turn.setFromAxisAngle(X, a));
     th.obj.position.copy(mass).sub(tmp.copy(AXE.mass).applyQuaternion(th.obj.quaternion));
@@ -492,16 +492,16 @@ export function buildBarGames(night: NightParts): BarGamesView {
       th.arc = 0.2;
     } else {
       th.obj = axeModel();
-      // Where its middle is once its edge is in the target (or it's just hitting it), turned right for
-      // sticking, or with the handle coming in first for bouncing off.
+      // Vị trí tâm khi lưỡi đã găm vào bia (hoặc vừa chạm bia), xoay đúng góc để
+      // găm vào, hoặc để cán chạm trước nếu bật ra.
       th.a1 = Math.PI * 2 + (toss.stick ? AXE_HIT + (Math.random() - 0.5) * 0.25 : AXE_HIT + 1.9);
       const q = new THREE.Quaternion().copy(yaw).multiply(turn.setFromAxisAngle(X, th.a1));
       point(game, toss.u, toss.v, th.to, toss.stick ? 0.03 : -0.02).sub(tmp.copy(AXE.edge).sub(AXE.mass).applyQuaternion(q));
-      // It leaves the hands turned a0 about where they hold it: its middle starts out from there.
+      // Rìu rời tay với góc xoay a0 quanh chỗ cầm: tâm rìu bắt đầu từ vị trí đó.
       th.from.add(tmp.copy(AXE.mass).applyQuaternion(q.copy(yaw).multiply(turn.setFromAxisAngle(X, a0))));
       th.arc = 0.3;
     }
-    // Nothing to use: looking at the board goes straight through it.
+    // Không có gì để tương tác: tia nhìn xuyên qua vật ném tới bảng.
     th.obj.traverse((o) => (o.raycast = () => {}));
     group.add(th.obj);
     thrown.push(th);
@@ -527,7 +527,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
         th.stage = 'stuck';
         return;
       }
-      // Off the target it bounces, turning back over, and drops to the mat.
+      // Rìu bật khỏi bia, xoay ngược lại rồi rơi xuống thảm.
       const f = targetFrame(th.game);
       th.stage = 'fall';
       th.t = 0;
@@ -545,7 +545,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
         poseAxe(th, th.a1, th.from);
         return;
       }
-      // Lying on its side on the mat.
+      // Nằm nghiêng trên thảm.
       th.stage = 'lie';
       view.onDrop?.(th.from.clone());
       th.obj.quaternion.copy(th.yaw).multiply(turn.setFromAxisAngle(FWD, Math.PI / 2)).multiply(new THREE.Quaternion().setFromAxisAngle(X, th.a1));
@@ -569,7 +569,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
     onDrop: null,
     pop(game, text, color) {
       const sprite = textSprite(text, { bg: color, color: '#ffffff', size: 64, border: INK });
-      // Over the target, out in front of it a little.
+      // Phía trên bia, hơi nhô ra phía trước.
       const f = targetFrame(game);
       const y = f.y + (game === 'darts' ? 0.45 : 1.1);
       sprite.position.set(f.x + f.out.x * 0.3, y, f.z + f.out.z * 0.3);
@@ -581,7 +581,7 @@ export function buildBarGames(night: NightParts): BarGamesView {
     clear(game) {
       for (let i = thrown.length - 1; i >= 0; i--) {
         const th = thrown[i];
-        // One still on its way in lands first.
+        // Vật còn đang bay phải chạm đích trước.
         if (th.game !== game || th.stage === 'fly') continue;
         dispose(th);
         thrown.splice(i, 1);

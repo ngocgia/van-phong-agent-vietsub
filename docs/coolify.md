@@ -1,13 +1,13 @@
-# Coolify reference
+# Tài liệu tham khảo Coolify
 
-The full story behind `deploy/coolify.sh`. The short version is in the [README](../README.md#deploy-to-coolify).
+Câu chuyện đầy đủ đằng sau `deploy/coolify.sh`. Phiên bản ngắn gọn nằm trong [README](../README.md#deploy-to-coolify).
 
-You need a **[Coolify](https://coolify.io) v4 server** with its API turned on, an **API token** for it, plus `ssh`, `curl`, `git`, Node.js and a clone of this repo:
+Bạn cần có một **máy chủ [Coolify](https://coolify.io) v4** đã bật API, một **API token** cho nó, cùng với `ssh`, `curl`, `git`, Node.js và một bản clone của repo này:
 
-- **API Access on.** On a self-hosted Coolify an admin turns it on under **Settings → Configuration → Advanced → API Access**. Until then every call gets `403 API is disabled`.
-- **A token with read, write and deploy.** Make it under **Keys & Tokens → API tokens**, in the team the office should belong to, as an admin or owner of that team: Coolify gives a member's token read access only.
-- **A free port on the server** for the office's SSH: 2222 unless you pick another with `--ssh-port`.
-- **HEAD pushed to a public repository.** Coolify builds from git, never from your files (see below).
+- **Bật API Access.** Trên Coolify tự lưu trữ (self-hosted), quản trị viên bật tính năng này trong **Settings → Configuration → Advanced → API Access**. Cho đến lúc đó mọi lệnh gọi đều nhận `403 API is disabled`.
+- **Một token có quyền đọc, ghi và triển khai.** Tạo nó trong **Keys & Tokens → API tokens**, thuộc team mà văn phòng sẽ thuộc về, với tư cách admin hoặc owner của team đó: Coolify chỉ cấp quyền đọc cho token của member.
+- **Một cổng trống trên máy chủ** cho SSH của văn phòng: 2222 trừ khi bạn chọn cổng khác với `--ssh-port`.
+- **HEAD đã được push lên một repository công khai.** Coolify build từ git, không bao giờ từ các tệp cục bộ của bạn (xem bên dưới).
 
 ```bash
 git clone https://github.com/AgentSystemLabs/agent-office && cd agent-office
@@ -15,7 +15,7 @@ export COOLIFY_API_TOKEN=<your token>
 deploy/coolify.sh up --url https://coolify.example.com --claude-token "$(claude setup-token)"
 ```
 
-Leave out `COOLIFY_API_TOKEN` and `up` asks for the token instead. After that:
+Nếu bỏ qua `COOLIFY_API_TOKEN`, `up` sẽ hỏi token thay thế. Sau đó:
 
 ```bash
 deploy/coolify.sh open      # tunnel to the office and open it in your browser
@@ -23,47 +23,47 @@ deploy/coolify.sh update    # build this checkout's HEAD (pushed) and redeploy i
 deploy/coolify.sh destroy   # delete the office, its volume and everything on it (asks first)
 ```
 
-On Windows, run it from Git Bash or WSL, like the other deploy scripts.
+Trên Windows, chạy nó từ Git Bash hoặc WSL, giống như các script triển khai khác.
 
-**Coolify builds pushed commits, from public repositories.** Coolify can't take an upload: it clones a repository, without signing in, and checks out one commit. So `up` and `update` pin the office to this checkout's HEAD, in the repository your branch pushes to (its upstream), or in `--repo` (a URL, or a remote's name) and `--branch`. Before they touch Coolify, they ask that repository for the branch the way Coolify will, with no credentials, and stop with the `git push` to run when the repository isn't public, the branch isn't there, or HEAD isn't on it. Your uncommitted changes aren't in the build; the script says so. A `git@github.com:` remote is cloned over `https://`. To deploy changes of your own, push them to a public fork and pass `--repo https://github.com/<you>/agent-office --branch <branch>` (each time, or make that your branch's upstream).
+**Coolify build các commit đã push, từ các repository công khai.** Coolify không thể nhận bản tải lên trực tiếp: nó clone một repository mà không đăng nhập, và checkout một commit. Vì vậy `up` và `update` ghim văn phòng vào HEAD của bản checkout này, trong repository mà nhánh của bạn push tới (upstream của nó), hoặc trong `--repo` (một URL, hoặc tên một remote) và `--branch`. Trước khi đụng tới Coolify, chúng hỏi repository đó về nhánh theo đúng cách Coolify sẽ làm, không dùng thông tin xác thực, và dừng lại kèm lệnh `git push` cần chạy khi repository không công khai, nhánh không có ở đó, hoặc HEAD không nằm trên nhánh đó. Các thay đổi chưa commit của bạn không nằm trong bản build; script sẽ thông báo rõ điều đó. Một remote dạng `git@github.com:` sẽ được clone qua `https://`. Để triển khai các thay đổi của riêng bạn, hãy push chúng lên một fork công khai và truyền `--repo https://github.com/<you>/agent-office --branch <branch>` (mỗi lần chạy, hoặc đặt nó làm upstream cho nhánh của bạn).
 
-What `up` does, in about five minutes the first time:
+Những gì `up` thực hiện, trong khoảng năm phút ở lần đầu tiên:
 
-1. Creates an SSH key pair. It's kept in `~/.config/agent-office/coolify/<name>/`, with your Coolify's address and API token (readable only by you), so later commands need neither. The token is kept as the header curl reads from a file, so it never shows in `ps`.
-2. Creates a Coolify project named after the office, with one application, `office`, in its `production` environment: a public repository built with the Dockerfile build pack. It runs on Coolify's own server, or with `--server <name>` on another of Coolify's servers (when Coolify has more than one, you have to pick).
-3. Adds a **persistent storage on `/data`**: a Docker volume Coolify names after the application, like `x1y2z3…-data`. Everything the office keeps is on it (see below).
-4. Publishes the container's SSH on **port 2222 of the server** (a ports mapping, `2222:22`; pick another port with `--ssh-port`). That's the only way in: the application has no domain (`up` turns Coolify's generated domain off, and takes off any domain added later), so Coolify's proxy never routes to it, and the office itself is never on the internet.
-5. Sets the office's own environment variables as **runtime only**, never build variables, which Coolify passes to the build as arguments. It also adds `PORT` and `HOST` with runtime and build time both off: they reach nothing, but they keep Coolify from giving the container `PORT=22` and `HOST=0.0.0.0` of its own, which workers' dev servers would pick up.
-6. Pins the application to HEAD's commit and has Coolify deploy it: Coolify clones the repository, builds [`deploy/container/Dockerfile`](../deploy/container/Dockerfile) (Node 22, git, the GitHub CLI, build tools and sshd) and starts the container. Its health check runs `curl -fs http://127.0.0.1:4600/api/health` in the container, so Coolify shows whether the office is up. **Claude Code** is installed onto the volume the first time the office starts, so it keeps updating itself.
-7. Signs the GitHub CLI in with your local `gh auth token` (kept on the volume), and gives git your name and email.
-8. Opens an SSH tunnel and your browser at `http://localhost:4600`. **The first page shows the office password once. Write it down.** The office then keeps only a hash of it.
+1. Tạo một cặp khóa SSH. Nó được lưu tại `~/.config/agent-office/coolify/<name>/`, cùng với địa chỉ Coolify và API token của bạn (chỉ bạn có quyền đọc), nên các lệnh sau không cần nhập lại cả hai. Token được lưu dưới dạng header mà curl đọc từ tệp, nên nó không bao giờ xuất hiện trong `ps`.
+2. Tạo một dự án Coolify đặt tên theo văn phòng, với một ứng dụng, `office`, trong môi trường `production` của nó: một repository công khai được build bằng build pack Dockerfile. Nó chạy trên máy chủ của chính Coolify, hoặc với `--server <name>` trên một máy chủ khác của Coolify (khi Coolify có nhiều hơn một máy chủ, bạn phải chọn).
+3. Thêm một **bộ nhớ bền vững tại `/data`**: một Docker volume được Coolify đặt tên theo ứng dụng, dạng như `x1y2z3…-data`. Mọi thứ văn phòng lưu giữ đều nằm trên đó (xem bên dưới).
+4. Mở công khai SSH của container trên **cổng 2222 của máy chủ** (ánh xạ cổng `2222:22`; chọn cổng khác với `--ssh-port`). Đó là lối vào duy nhất: ứng dụng không có tên miền (`up` tắt tên miền do Coolify tạo, và gỡ bỏ mọi tên miền được thêm sau đó), nên proxy của Coolify không bao giờ định tuyến tới nó, và bản thân văn phòng không bao giờ nằm trên internet.
+5. Đặt các biến môi trường riêng của văn phòng ở chế độ **chỉ runtime**, không bao giờ là biến build, thứ mà Coolify truyền vào quá trình build dưới dạng tham số. Nó cũng thêm `PORT` và `HOST` với cả runtime và build time đều tắt: chúng không dẫn tới đâu, nhưng giúp ngăn Coolify cấp cho container `PORT=22` và `HOST=0.0.0.0` của riêng nó, điều mà dev server của các worker sẽ nhận nhầm.
+6. Ghim ứng dụng vào commit của HEAD và để Coolify triển khai nó: Coolify clone repository, build [`deploy/container/Dockerfile`](../deploy/container/Dockerfile) (Node 22, git, GitHub CLI, các công cụ build và sshd) và khởi động container. Health check của nó chạy `curl -fs http://127.0.0.1:4600/api/health` bên trong container, nhờ đó Coolify hiển thị văn phòng đã lên hay chưa. **Claude Code** được cài đặt vào volume trong lần đầu văn phòng khởi động, vì vậy nó tiếp tục tự cập nhật.
+7. Đăng nhập GitHub CLI bằng `gh auth token` cục bộ của bạn (được lưu trên volume), và cung cấp tên cùng email của bạn cho git.
+8. Mở một đường hầm SSH và trình duyệt của bạn tại `http://localhost:4600`. **Trang đầu tiên hiển thị mật khẩu văn phòng một lần. Hãy ghi lại.** Sau đó văn phòng chỉ lưu lại mã băm của mật khẩu đó.
 
-Run `up` again at any time: it reuses the project, the application and the volume, and sets the application's settings back to the above.
+Chạy lại `up` bất cứ lúc nào: nó tái sử dụng dự án, ứng dụng và volume, và đặt lại các thiết lập của ứng dụng về như trên.
 
-The office listens on `127.0.0.1:4600` inside its container, and everyone reaches it through the tunnel. `localhost` counts as a secure origin, so voice and screen sharing work, with no certificates to manage. Your key logs in as `agentoffice`, the user that runs the office (`deploy/coolify.sh ssh` gives you its shell). The office starts with no floors: ride the elevator and pick one of the repositories your GitHub token can see.
+Văn phòng lắng nghe trên `127.0.0.1:4600` bên trong container của nó, và mọi người truy cập thông qua đường hầm. `localhost` được tính là một origin bảo mật, nên tính năng thoại và chia sẻ màn hình hoạt động mà không cần quản lý chứng chỉ. Khóa của bạn đăng nhập dưới tên `agentoffice`, người dùng chạy văn phòng (`deploy/coolify.sh ssh` mở shell của người dùng đó). Văn phòng khởi đầu không có tầng nào: hãy đi thang máy và chọn một trong các repository mà GitHub token của bạn có thể thấy.
 
-**The SSH address.** You and your teammates SSH to the server's IP as Coolify knows it. Coolify knows its own server as `host.docker.internal`, so for that one the script uses your Coolify's address from `--url` instead. If that isn't the address to use (Coolify behind Cloudflare, a DNS name, a server behind NAT), pass `--ssh-host <host>` to `up`. Docker opens published ports past `ufw`, but a firewall in front of the server (Hetzner's, an AWS security group, DigitalOcean's) has to allow TCP on the SSH port. Don't pick a port something else holds: 22 is the server's own SSH, 80, 443 and 8080 are Coolify's proxy, and on Coolify's own server 8000, 6001 and 6002 are Coolify itself.
+**Địa chỉ SSH.** Bạn và đồng đội SSH vào IP của máy chủ theo cách Coolify nhận diện nó. Coolify nhận diện máy chủ của chính nó là `host.docker.internal`, nên đối với máy chủ đó script sử dụng địa chỉ Coolify của bạn từ `--url` để thay thế. Nếu đó không phải là địa chỉ cần dùng (Coolify đứng sau Cloudflare, dùng tên DNS, hoặc máy chủ nằm sau NAT), hãy truyền `--ssh-host <host>` cho `up`. Docker mở các cổng đã công khai vượt qua `ufw`, nhưng tường lửa phía trước máy chủ (của Hetzner, AWS security group, hoặc DigitalOcean) phải cho phép TCP trên cổng SSH. Đừng chọn cổng mà dịch vụ khác đang giữ: 22 là SSH riêng của máy chủ, 80, 443 và 8080 là proxy của Coolify, và trên chính máy chủ Coolify thì 8000, 6001 và 6002 là của bản thân Coolify.
 
-**What survives a restart.** Coolify replaces the container on every restart and deploy; the volume stays. On it:
+**Những gì được giữ lại sau khi khởi động lại.** Coolify thay thế container trong mỗi lần khởi động lại và triển khai; volume vẫn giữ nguyên. Trên đó gồm:
 
-| On the volume | What it holds |
+| Trên volume | Nội dung lưu giữ |
 | --- | --- |
-| `/data/home/agent-office` | The office's own data: the password hash, accounts and invites, floors, chat, settings, arcade scores, each account's own Claude and GitHub sign-ins |
-| `/data/home/workspace` | The projects, cloned as `<owner>/<repo>`, with the workers' worktrees |
-| `/data/home/.local`, `.claude`, `.claude.json` | Claude Code itself, its sign-in, and the sessions workers resume |
-| `/data/home/.config/gh`, `.gitconfig` | The GitHub CLI's sign-in and git's name and email |
-| `/data/ssh` | The SSH host key, so ssh still trusts the office after a redeploy |
-| `/data/team` | Teammates' SSH keys, from **👥 Invite teammates** |
+| `/data/home/agent-office` | Dữ liệu riêng của văn phòng: mã băm mật khẩu, tài khoản và lời mời, các tầng, trò chuyện, thiết lập, điểm arcade, thông tin đăng nhập Claude và GitHub riêng của từng tài khoản |
+| `/data/home/workspace` | Các dự án, được clone dưới dạng `<owner>/<repo>`, cùng các worktree của các worker |
+| `/data/home/.local`, `.claude`, `.claude.json` | Bản thân Claude Code, thông tin đăng nhập của nó và các phiên mà worker tiếp tục |
+| `/data/home/.config/gh`, `.gitconfig` | Thông tin đăng nhập của GitHub CLI cùng tên và email của git |
+| `/data/ssh` | Khóa máy chủ SSH, để ssh vẫn tin cậy văn phòng sau khi triển khai lại |
+| `/data/team` | Khóa SSH của đồng đội, từ **👥 Invite teammates** |
 
-`/data/home` is `agentoffice`'s home directory, so anything else a worker keeps in `~` is on the volume too. The rest of the container (the office's code in `/opt/agent-office`, anything installed system-wide) comes fresh from the image each time. A restart or deploy stops running workers; they come back at their desks when the office does. Because a port of the server is published, Coolify stops the old container before it starts the new one (it skips its rolling update), so two offices never share the volume.
+`/data/home` là thư mục home của `agentoffice`, nên bất kỳ thứ gì khác mà worker lưu trong `~` cũng nằm trên volume. Phần còn lại của container (mã nguồn của văn phòng trong `/opt/agent-office`, bất kỳ thứ gì được cài đặt trên toàn hệ thống) đều lấy mới từ image mỗi lần. Việc khởi động lại hoặc triển khai sẽ dừng các worker đang chạy; chúng sẽ quay lại bàn làm việc khi văn phòng khởi động lại. Vì một cổng của máy chủ được mở công khai, Coolify dừng container cũ trước khi khởi động container mới (nó bỏ qua cập nhật cuốn chiếu - rolling update), nên không bao giờ có hai văn phòng dùng chung một volume.
 
-**Inviting your team.** Teammates need neither a Coolify account nor this repo, just `ssh`. In the office, click **👥 Invite teammates** in the **☰** menu and type their GitHub username, or run `deploy/coolify.sh invite octocat`. Either way they get one command, like:
+**Mời nhóm của bạn.** Đồng đội không cần tài khoản Coolify hay repo này, chỉ cần `ssh`. Trong văn phòng, nhấp vào **👥 Invite teammates** trong menu **☰** và nhập tên người dùng GitHub của họ, hoặc chạy `deploy/coolify.sh invite octocat`. Dù bằng cách nào họ cũng nhận được một lệnh, dạng như:
 
 ```
 ssh -L 4600:localhost:4600 ssh://office@203.0.113.7:2222
 ```
 
-They leave it running, open http://localhost:4600 and sign in. Their keys log in as the `office` user, which can **only** forward to the office's port: no shell, no other ports, no `-R`. The SSH port answers any IP, but sshd accepts only your key and invited keys, and never a password. **🌐 Services** tunnels to workers' web servers work the same way (`deploy/coolify.sh service 5173` for you).
+Họ giữ lệnh đó chạy, mở http://localhost:4600 và đăng nhập. Khóa của họ đăng nhập dưới tài khoản người dùng `office`, tài khoản này **chỉ** có thể chuyển tiếp tới cổng của văn phòng: không shell, không cổng nào khác, không `-R`. Cổng SSH chấp nhận kết nối từ mọi IP, nhưng sshd chỉ chấp nhận khóa của bạn và các khóa được mời, và không bao giờ chấp nhận mật khẩu. Các đường hầm **🌐 Services** tới máy chủ web của worker cũng hoạt động tương tự (`deploy/coolify.sh service 5173` cho bạn).
 
 ```bash
 deploy/coolify.sh open                 # tunnel + open the office in your browser
@@ -78,24 +78,24 @@ deploy/coolify.sh reset-password       # new password, shown once; signs everyon
 deploy/coolify.sh ssh | logs           # a shell in the container / follow the office's logs
 ```
 
-**Updating.** Pull the latest agent-office into your clone (or commit your own changes), push, and run `deploy/coolify.sh update`. It pins the application to the new HEAD, and Coolify builds it (or, when it has that commit's image already, just starts it again). **⬆️ Upgrade the office** in the **☰** menu is for servers set up with `deploy/provision.sh`: a container's code comes from its image. Automatic deploys on push are off, since the script pins the commit. Coolify's own **Redeploy** and **Restart** buttons work too, for the pinned commit.
+**Cập nhật.** Pull phiên bản agent-office mới nhất vào bản clone của bạn (hoặc commit các thay đổi của riêng bạn), push, và chạy `deploy/coolify.sh update`. Lệnh này ghim ứng dụng vào HEAD mới, và Coolify build nó (hoặc, khi đã có sẵn image của commit đó, chỉ khởi động lại nó). **⬆️ Upgrade the office** trong menu **☰** dành cho các máy chủ được thiết lập bằng `deploy/provision.sh`: mã nguồn của container lấy từ image của nó. Tự động triển khai khi push đã được tắt, vì script ghim commit cụ thể. Các nút **Redeploy** và **Restart** của riêng Coolify cũng hoạt động cho commit đã được ghim đó.
 
-**Claude sign-in.** Pass `--claude-token "$(claude setup-token)"` (your Claude subscription) or `--anthropic-api-key <key>`; either becomes a runtime environment variable of the application. Or pass neither, and run `/login` in the first worker's terminal: that sign-in is kept on the volume.
+**Đăng nhập Claude.** Truyền `--claude-token "$(claude setup-token)"` (gói đăng ký Claude của bạn) hoặc `--anthropic-api-key <key>`; một trong hai sẽ trở thành biến môi trường runtime của ứng dụng. Hoặc không truyền cái nào, và chạy `/login` trong terminal của worker đầu tiên: thông tin đăng nhập đó được lưu trên volume.
 
-**GitHub.** By default your local `gh auth token` signs the GitHub CLI in, in the office: it goes over SSH, never into an environment variable. Anyone who can use the office can use that token, so pass `--github-token <fine-grained token>` or `--no-github-token` if that's too much. Codex and OpenCode aren't in the image: add them to `deploy/container/Dockerfile` if you use them.
+**GitHub.** Theo mặc định, `gh auth token` cục bộ của bạn sẽ đăng nhập GitHub CLI trong văn phòng: nó đi qua SSH, không bao giờ đi vào biến môi trường. Bất kỳ ai có thể sử dụng văn phòng đều có thể dùng token đó, vì vậy hãy truyền `--github-token <fine-grained token>` hoặc `--no-github-token` nếu quyền đó quá rộng. Codex và OpenCode không có sẵn trong image: hãy thêm chúng vào `deploy/container/Dockerfile` nếu bạn sử dụng.
 
-**Other settings.** The office reads the same environment variables as anywhere else ([configuration](configuration.md)). Add them on the application's **Environment Variables** tab in Coolify, like `AGENT_OFFICE_CITY=Portland, Oregon`, leave **Build Variable** off for anything secret, then run `deploy/coolify.sh restart`. `up` sets only its own variables there and keeps the rest.
+**Các thiết lập khác.** Văn phòng đọc cùng các biến môi trường như ở bất kỳ đâu khác ([cấu hình](configuration.md)). Thêm chúng trên tab **Environment Variables** của ứng dụng trong Coolify, như `AGENT_OFFICE_CITY=Portland, Oregon`, tắt **Build Variable** đối với mọi thứ bí mật, rồi chạy `deploy/coolify.sh restart`. `up` chỉ đặt các biến của riêng nó ở đó và giữ nguyên phần còn lại.
 
-**Several offices.** `--name <name>` (3 characters or more) gives each its own project, application, volume and state directory; give each its own `--ssh-port` too.
+**Nhiều văn phòng.** `--name <name>` (từ 3 ký tự trở lên) cấp cho mỗi văn phòng một dự án, ứng dụng, volume và thư mục trạng thái riêng; cũng hãy cấp cho mỗi cái một `--ssh-port` riêng.
 
-**Troubleshooting.**
+**Khắc phục sự cố.**
 
-- **`403`: its API is off.** An admin turns on API Access under **Settings → Configuration → Advanced**. If Coolify says it only lets some IP addresses in, add yours there too.
-- **`403`: Missing required permissions** (or permissions that exceed your role). The token needs read, write and deploy, from an admin or owner of the team. Make a new one and run the command again with `COOLIFY_API_TOKEN=<token>`: a token given that way replaces the remembered one.
-- **`401`: Coolify refused the API token.** It was revoked, or it's from another Coolify. The script forgets it, so the next run asks again (or takes `COOLIFY_API_TOKEN`).
-- **HEAD isn't on the branch, or the repository can't be read without signing in.** Push HEAD (the message says the exact `git push`), or pass `--repo` and `--branch` for a public repository that has it.
-- **Coolify has more than one server.** Pick one with `--server <name>` (`deploy/coolify.sh status` shows which one an office is on).
-- **The build failed.** The script prints a link to the deployment's log in Coolify. (It can't read build logs itself: that takes a token that can read sensitive data, which it doesn't need otherwise.)
-- **The office didn't come up.** Run `deploy/coolify.sh logs`. If it's running, check that the SSH port is free on the server and open in any firewall in front of it, and that `--ssh-host` is the server's address.
+- **`403`: API đã bị tắt.** Quản trị viên bật API Access trong **Settings → Configuration → Advanced**. Nếu Coolify báo chỉ cho phép một số địa chỉ IP nhất định truy cập, hãy thêm IP của bạn vào đó nữa.
+- **`403`: Missing required permissions** (hoặc các quyền vượt quá vai trò của bạn). Token cần quyền đọc, ghi và triển khai, từ một admin hoặc owner của team. Hãy tạo một token mới và chạy lại lệnh với `COOLIFY_API_TOKEN=<token>`: token được truyền theo cách đó sẽ thay thế token đã lưu trước đó.
+- **`401`: Coolify từ chối API token.** Token đã bị thu hồi, hoặc thuộc về một Coolify khác. Script sẽ quên nó đi, nên lần chạy tiếp theo sẽ hỏi lại (hoặc nhận `COOLIFY_API_TOKEN`).
+- **HEAD không nằm trên nhánh, hoặc không thể đọc repository mà không đăng nhập.** Hãy push HEAD (thông báo sẽ nêu chính xác lệnh `git push`), hoặc truyền `--repo` và `--branch` cho một repository công khai có chứa nó.
+- **Coolify có nhiều hơn một máy chủ.** Chọn một máy chủ bằng `--server <name>` (`deploy/coolify.sh status` hiển thị văn phòng đang nằm trên máy chủ nào).
+- **Build thất bại.** Script in ra một liên kết dẫn tới nhật ký triển khai trong Coolify. (Bản thân nó không thể tự đọc nhật ký build: việc đó đòi hỏi một token có quyền đọc dữ liệu nhạy cảm, thứ mà script không cần cho mục đích khác.)
+- **Văn phòng không khởi động được.** Chạy `deploy/coolify.sh logs`. Nếu nó đang chạy, hãy kiểm tra xem cổng SSH có trống trên máy chủ và được mở trong mọi tường lửa phía trước hay không, và rằng `--ssh-host` là địa chỉ của máy chủ.
 
-**Cost.** The office runs on your Coolify server, beside whatever else is there. Give it room for the workers: 4 vCPUs and 8 to 16 GB of memory is comfortable. `deploy/coolify.sh destroy` deletes the application with its volume, and waits until Coolify has it gone; Coolify then stops and removes the container, the volume and the application's files on the server in the background, and cleans up unused images. Last it deletes the project, if nothing else is in it.
+**Chi phí.** Văn phòng chạy trên máy chủ Coolify của bạn, bên cạnh những dịch vụ khác đang có ở đó. Hãy chừa tài nguyên cho các worker: 4 vCPU và 8 đến 16 GB bộ nhớ là thoải mái. `deploy/coolify.sh destroy` xóa ứng dụng cùng với volume của nó, và đợi cho đến khi Coolify xóa xong; sau đó Coolify dừng và gỡ bỏ container, volume và các tệp của ứng dụng trên máy chủ ở chế độ nền, rồi dọn dẹp các image chưa dùng. Cuối cùng nó xóa dự án, nếu không còn gì khác trong đó.

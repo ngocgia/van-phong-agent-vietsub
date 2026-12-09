@@ -1,5 +1,5 @@
-// ⚙️ Settings: team notifications, the worker limit, upgrades, the holiday theme, the building's map,
-// the office's prompts and default worker, and whether merged workers go home by themselves.
+// ⚙️ Cài đặt: thông báo nhóm, giới hạn nhân viên, nâng cấp, chủ đề ngày lễ, bản đồ tòa nhà,
+// lời nhắc và nhân viên mặc định của văn phòng, cùng việc nhân viên tự về nhà sau khi hợp nhất.
 import path from 'node:path';
 import { OPEN_CODE_MODEL_MAX } from '../../../shared/providers.js';
 import { MAX_WORKER_LIMIT, parseWorkerLimit } from '../../machine.js';
@@ -11,13 +11,13 @@ import type { Ctx } from '../../office/context.js';
 import { str } from '../../office/input.js';
 import type { HandlerMap, ViewPieces } from './types.js';
 
-/** The floor's Services board: its own workers' web servers. */
+/** Bảng Dịch vụ của tầng: các máy chủ web của nhân viên trên tầng. */
 export const servicesView: ViewPieces['services'] = (ctx, floor) => ctx.servicesState(floor);
 
 /**
- * Tells everyone about the maps, after a pick or a read of the folder. When the map everyone's on
- * changed (`was` before), everyone's off their seats (each browser forgets them too, see the
- * client's 'map'), and hears what it is now: `who` picked it, or a map of your own broke or came back.
+ * Thông báo bản đồ cho mọi người sau khi chọn hoặc đọc thư mục. Khi bản đồ mọi người đang dùng
+ * thay đổi (trước đó là `was`), mọi người rời ghế (trình duyệt cũng xóa trạng thái ghế, xem
+ * 'map' phía máy khách), và nhận thông báo mới: `who` đã chọn, hoặc bản đồ riêng bị lỗi hay hoạt động lại.
  */
 export const mapNews = (ctx: Ctx, was: string, who?: string) => {
   const { maps } = ctx;
@@ -26,9 +26,9 @@ export const mapNews = (ctx: Ctx, was: string, who?: string) => {
   ctx.broadcast({ t: 'map', state: maps.state() });
   if (now === was) return;
   const plan = maps.plan();
-  // Without a pick, a map of your own broke (back to the office) or was fixed (back to it).
-  const why = now === OFFICE_MAP ? `: the map "${was}" won't load (see ⚙️ Settings)` : ': it loads again';
-  ctx.toastAll(who ? `${who} changed the building's map to ${plan.icon} ${plan.name}` : `The building's map is ${plan.icon} ${plan.name} now${why}`);
+  // Nếu không có lựa chọn mới, bản đồ riêng bị lỗi (về văn phòng) hoặc đã sửa xong (quay lại bản đồ đó).
+  const why = now === OFFICE_MAP ? `: không tải được bản đồ "${was}" (xem ⚙️ Cài đặt)` : ': đã tải được trở lại';
+  ctx.toastAll(who ? `${who} đã đổi bản đồ tòa nhà thành ${plan.icon} ${plan.name}` : `Bản đồ tòa nhà hiện là ${plan.icon} ${plan.name}${why}`);
 };
 
 export const settingsHandlers = {
@@ -37,21 +37,21 @@ export const settingsHandlers = {
     const url = str(msg.url, 4096).trim();
     const err = ctx.webhook.set(url, who);
     ctx.warn(c, err);
-    if (!err) ctx.toastAll(url ? `📣 ${who} set up team notifications` : `${who} turned off team notifications`);
+    if (!err) ctx.toastAll(url ? `📣 ${who} đã thiết lập thông báo nhóm` : `${who} đã tắt thông báo nhóm`);
   },
   'notify.test'(ctx, c) {
     const who = c.peer.name;
-    void ctx.webhook.test(who).then((err) => ctx.sendTo(c, { t: 'toast', text: err ?? '📣 Sent a test message', level: err ? 'warn' : 'info' }));
+    void ctx.webhook.test(who).then((err) => ctx.sendTo(c, { t: 'toast', text: err ?? '📣 Đã gửi tin nhắn thử', level: err ? 'warn' : 'info' }));
   },
   'machine.limit'(ctx, c, msg) {
     const who = c.peer.name;
-    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Only admins can change the worker limit');
+    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Chỉ quản trị viên mới có thể thay đổi giới hạn nhân viên');
     const limit = msg.limit === null ? undefined : parseWorkerLimit(msg.limit);
-    if (msg.limit !== null && limit === undefined) return ctx.warn(c, `The worker limit is a whole number from 1 to ${MAX_WORKER_LIMIT}`);
+    if (msg.limit !== null && limit === undefined) return ctx.warn(c, `Giới hạn nhân viên phải là số nguyên từ 1 đến ${MAX_WORKER_LIMIT}`);
     const err = ctx.machine.setLimit(limit, who);
     if (err) return ctx.warn(c, err);
     const now = ctx.machine.limit;
-    ctx.toastAll(limit !== undefined ? `⚙️ ${who} set the worker limit to ${now}` : now === undefined ? `⚙️ ${who} took the worker limit off` : `⚙️ ${who} put the worker limit back to ${now} (--max-workers)`);
+    ctx.toastAll(limit !== undefined ? `⚙️ ${who} đã đặt giới hạn nhân viên là ${now}` : now === undefined ? `⚙️ ${who} đã bỏ giới hạn nhân viên` : `⚙️ ${who} đã khôi phục giới hạn nhân viên về ${now} (--max-workers)`);
     ctx.pumpQueues();
   },
   'upgrade.check'(ctx) {
@@ -61,7 +61,7 @@ export const settingsHandlers = {
     const who = c.peer.name;
     void ctx.upgrader.start(who).then((err) => {
       if (err) ctx.warn(c, err);
-      else ctx.toastAll(`${who} is upgrading the office — it restarts when the new version is built`);
+      else ctx.toastAll(`${who} đang nâng cấp văn phòng — văn phòng sẽ khởi động lại khi bản dựng phiên bản mới hoàn tất`);
     });
   },
   'theme.set'(ctx, c, msg) {
@@ -72,28 +72,28 @@ export const settingsHandlers = {
     const now = ctx.themes.state().active;
     ctx.toastAll(
       msg.pick === 'halloween'
-        ? `🎃 ${who} dressed the office up for Halloween`
+        ? `🎃 ${who} đã trang trí văn phòng cho Halloween`
         : msg.pick === 'christmas'
-          ? `🎄 ${who} dressed the office up for Christmas`
+          ? `🎄 ${who} đã trang trí văn phòng cho Giáng sinh`
           : msg.pick === 'off'
-            ? `${who} took the holiday decorations down`
-            : `📅 ${who} set the decorations to follow the calendar${now ? ` (it's ${now === 'halloween' ? 'Halloween 🎃' : 'Christmas 🎄'} season)` : ''}`,
+            ? `${who} đã gỡ đồ trang trí ngày lễ`
+            : `📅 ${who} đã đặt trang trí theo lịch${now ? ` (đang là mùa ${now === 'halloween' ? 'Halloween 🎃' : 'Giáng sinh 🎄'})` : ''}`,
     );
   },
   'sky.clock'(ctx, c, msg) {
     const real = msg.real === true;
     if (real === !!ctx.sky.state.realTime) return;
     ctx.sky.setClock(real);
-    ctx.toastAll(real ? `🕰️ ${c.peer.name} put the sky on the real time of day` : `⏩ ${c.peer.name} set the sky to a whole day every hour`);
+    ctx.toastAll(real ? `🕰️ ${c.peer.name} đã đặt bầu trời theo thời gian thực trong ngày` : `⏩ ${c.peer.name} đã đặt bầu trời chạy trọn một ngày mỗi giờ`);
   },
   'map.set'(ctx, c, msg) {
     const who = c.peer.name;
-    // Someone opened the list, or picked a map: either way the folder of maps of your own is read again first.
+    // Khi có người mở danh sách hoặc chọn bản đồ, thư mục bản đồ riêng đều được đọc lại trước.
     const was = ctx.maps.pick();
     const reloaded = ctx.maps.reload();
     if (msg.map === undefined || !ctx.maps.set(str(msg.map, 64), who)) {
       if (reloaded) mapNews(ctx, was);
-      if (msg.map !== undefined) ctx.warn(c, 'There’s no map by that name, or it won’t load: see ⚙️ Settings');
+      if (msg.map !== undefined) ctx.warn(c, 'Không có bản đồ mang tên đó hoặc không tải được: xem ⚙️ Cài đặt');
       return;
     }
     mapNews(ctx, was, who);
@@ -103,25 +103,25 @@ export const settingsHandlers = {
     const on = msg.on === true;
     if (on === ctx.leaveOnMerge.on) return;
     ctx.leaveOnMerge.set(on, who);
-    ctx.toastAll(on ? `🏠 ${who} set workers to go home by themselves once their pull request merges` : `🪑 ${who} set workers whose pull request merged to stay until they're sent home`);
-    // The ones already merged go now.
+    ctx.toastAll(on ? `🏠 ${who} đã đặt nhân viên tự về nhà khi yêu cầu kéo của họ được hợp nhất` : `🪑 ${who} đã đặt nhân viên có yêu cầu kéo được hợp nhất ở lại cho đến khi được cho về`);
+    // Những nhân viên đã hợp nhất yêu cầu kéo sẽ về ngay.
     if (on) for (const f of ctx.floors.values()) f.sendLandedHome();
   },
   'prompts.set'(ctx, c, msg) {
     const who = c.peer.name;
-    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Only admins can change the office’s prompts');
+    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Chỉ quản trị viên mới có thể thay đổi lời nhắc của văn phòng');
     if (!isPromptId(msg.id) || (msg.text !== null && typeof msg.text !== 'string')) return;
     const custom = !!ctx.prompts.state().custom[msg.id];
     const err = ctx.prompts.setPrompt(msg.id, msg.text === null ? null : str(msg.text, PROMPT_MAX + 1), who);
     if (err) return ctx.warn(c, err);
     const now = !!ctx.prompts.state().custom[msg.id];
     const { label } = PROMPTS[msg.id];
-    if (now) ctx.toastAll(`📝 ${who} rewrote the “${label}” prompt`);
-    else if (custom) ctx.toastAll(`📝 ${who} put the default “${label}” prompt back`);
+    if (now) ctx.toastAll(`📝 ${who} đã viết lại lời nhắc “${label}”`);
+    else if (custom) ctx.toastAll(`📝 ${who} đã khôi phục lời nhắc mặc định “${label}”`);
   },
   'prompts.agent'(ctx, c, msg) {
     const who = c.peer.name;
-    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Only admins can pick the office’s default worker');
+    if (!ctx.meOf(c.accountId).admin) return ctx.warn(c, 'Chỉ quản trị viên mới có thể chọn nhân viên mặc định của văn phòng');
     const ch = msg.choice;
     if (ch !== null && (!ch || typeof ch !== 'object')) return;
     const choice = ch && {
@@ -131,6 +131,6 @@ export const settingsHandlers = {
     };
     const err = ctx.prompts.setAgent(choice, who);
     if (err) return ctx.warn(c, err);
-    ctx.toastAll(choice ? `🤖 ${who} set the office’s default worker` : `🤖 ${who} put the office’s default worker back to ${path.basename(ctx.cfg.agentCmd)}`);
+    ctx.toastAll(choice ? `🤖 ${who} đã đặt nhân viên mặc định của văn phòng` : `🤖 ${who} đã khôi phục nhân viên mặc định của văn phòng về ${path.basename(ctx.cfg.agentCmd)}`);
   },
 } satisfies HandlerMap<SettingsClientMsg>;

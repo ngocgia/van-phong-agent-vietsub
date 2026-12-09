@@ -1,4 +1,4 @@
-// Pictures on a floor's walls.
+// Tranh trên tường của một tầng.
 import type { Floor } from '../../floor.js';
 import type { DecorClientMsg } from '../../../shared/protocol.js';
 import type { Ctx } from '../../office/context.js';
@@ -17,7 +17,7 @@ export const decorHandlers = {
     const d = floor.decor.add(msg.decor, who);
     if (typeof d === 'string') return ctx.warn(c, d);
     decorChanged(ctx, floor);
-    ctx.toastFloor(floor, `🖼️ ${who} hung ${d.title ? `“${d.title}”` : 'a picture'}`);
+    ctx.toastFloor(floor, `🖼️ ${who} đã treo ${d.title ? `“${d.title}”` : 'một bức tranh'}`);
   },
   'decor.update'(ctx, c, msg) {
     const floor = here(ctx, c);
@@ -33,6 +33,6 @@ export const decorHandlers = {
     const d = floor.decor.remove(str(msg.id, 32));
     if (!d) return;
     decorChanged(ctx, floor);
-    ctx.toastFloor(floor, `${who} took down ${d.title ? `“${d.title}”` : 'a picture'}`);
+    ctx.toastFloor(floor, `${who} đã gỡ ${d.title ? `“${d.title}”` : 'một bức tranh'}`);
   },
 } satisfies HandlerMap<DecorClientMsg>;

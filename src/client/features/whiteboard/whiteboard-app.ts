@@ -1,10 +1,10 @@
-// Inside the whiteboard window: Excalidraw, kept in step with everyone else on the floor. Loaded
-// (React and Excalidraw, a few MB) only when someone opens the whiteboard, or when there's a drawing
-// to show on the board in the office (see ui.ts).
+// Bên trong cửa sổ bảng trắng: Excalidraw, được đồng bộ theo thời gian thực với mọi người cùng tầng. Chỉ
+// được tải (React và Excalidraw, vài MB) khi có người mở bảng trắng, hoặc khi có bản vẽ cần
+// hiển thị lên mặt bảng trong văn phòng (xem ui.ts).
 //
-// Syncing works like Excalidraw's own live collaboration: every change bumps an element's version,
-// each browser sends the elements it changed, and everyone merges what arrives with
-// reconcileElements, which keeps the newer copy of each element.
+// Cơ chế đồng bộ giống cộng tác trực tiếp của Excalidraw: mỗi thay đổi tăng version của phần tử,
+// mỗi trình duyệt gửi đi các phần tử mình đã sửa, và mọi người gộp dữ liệu nhận được bằng
+// reconcileElements để giữ lại bản mới hơn của từng phần tử.
 
 import { createElement as e } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -18,28 +18,28 @@ import { WB_MAX_ELEMENT_BYTES, byIndex, newer, type WbElement, type WbPointer } 
 import { store } from '../../state';
 import { toast } from '../../ui/dom';
 
-/** How often your changes, and your mouse, go out while you draw. */
+/** Tần suất gửi thay đổi và vị trí chuột của bạn khi đang vẽ. */
 const SEND_MS = 50;
 const POINTER_MS = 40;
-/** Keeps each message well under the office socket's 2 MB limit. */
+/** Giữ mỗi gói tin thấp hơn hẳn giới hạn 2 MB của socket văn phòng. */
 const BATCH_BYTES = 900_000;
 
 const asExcalidraw = (els: readonly WbElement[]) => restoreElements(els as unknown as ExcalidrawElement[], null);
 
-// ---- Pictures ---------------------------------------------------------------------------------------
-// Kept apart from the elements, as Excalidraw does: an image element names its picture by id (a hash
-// of the picture), and the picture itself goes up and down over HTTP.
+// ---- Hình ảnh ---------------------------------------------------------------------------------------
+// Lưu tách biệt với các phần tử, giống cách của Excalidraw: phần tử ảnh tham chiếu hình qua id (mã băm
+// của hình ảnh), còn bản thân dữ liệu ảnh được tải lên và tải xuống qua HTTP.
 
 const files = new Map<string, BinaryFileData>();
-/** Pictures the office has, so they needn't go up again. */
+/** Các hình ảnh văn phòng đã có, nên không cần tải lên lại. */
 const stored = new Set<string>();
 const uploads = new Map<string, Promise<boolean>>();
-/** Pictures the office didn't have when asked, and when; asked again after a while. */
+/** Các hình ảnh văn phòng chưa có lúc hỏi kèm thời điểm; sẽ hỏi lại sau một khoảng thời gian. */
 const missing = new Map<string, number>();
 
 const fileUrl = (id?: string) => `/api/whiteboard/file?floor=${encodeURIComponent(store.floor ?? '')}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
 
-/** Fetches the pictures these elements show that this browser doesn't have yet. */
+/** Tải về những hình ảnh mà các phần tử này hiển thị nhưng trình duyệt chưa có. */
 async function loadFiles(els: readonly ExcalidrawElement[]): Promise<BinaryFileData[]> {
   const now = Date.now();
   const want = new Set<string>();
@@ -66,7 +66,7 @@ async function loadFiles(els: readonly ExcalidrawElement[]): Promise<BinaryFileD
   return got;
 }
 
-/** Puts a picture on the office's board; resolves to whether it's there now. */
+/** Tải một hình ảnh lên bảng của văn phòng; trả về việc ảnh đã có trên đó hay chưa. */
 function upload(f: BinaryFileData): Promise<boolean> {
   let p = uploads.get(f.id);
   if (p) return p;
@@ -78,11 +78,11 @@ function upload(f: BinaryFileData): Promise<boolean> {
         return true;
       }
       const { error } = (await res.json().catch(() => ({}))) as { error?: string };
-      toast(error ?? "Couldn't put that picture on the whiteboard", 'warn');
+      toast(error ?? "Không thể đưa hình ảnh đó lên bảng trắng", 'warn');
       return false;
     })
     .catch(() => {
-      // Offline: try again with the next change.
+      // Ngoại tuyến: sẽ thử lại ở lần thay đổi tiếp theo.
       uploads.delete(f.id);
       return false;
     });
@@ -90,11 +90,11 @@ function upload(f: BinaryFileData): Promise<boolean> {
   return p;
 }
 
-// ---- The board in the office ------------------------------------------------------------------------
+// ---- Mặt bảng trong văn phòng -----------------------------------------------------------------------
 
 /**
- * The drawing as a picture for the board in the office, as big as fits in `maxW` × `maxH` pixels
- * (small drawings are scaled up, but not blown up past 3×). Null when nothing is drawn.
+ * Xuất bản vẽ thành hình ảnh cho mặt bảng trong văn phòng, phóng to tối đa trong khung `maxW` × `maxH` pixel
+ * (bản vẽ nhỏ được phóng lên nhưng không vượt quá 3×). Trả về null khi chưa vẽ gì.
  */
 export async function renderPreview(elements: readonly WbElement[], maxW: number, maxH: number): Promise<HTMLCanvasElement | null> {
   const live = asExcalidraw(elements.filter((el) => !el.isDeleted));
@@ -112,9 +112,9 @@ export async function renderPreview(elements: readonly WbElement[], maxW: number
   });
 }
 
-// ---- The window ---------------------------------------------------------------------------------------
+// ---- Cửa sổ -----------------------------------------------------------------------------------------
 
-/** Excalidraw's own hash of a collaborator id. */
+/** Hàm băm riêng của Excalidraw cho id người cộng tác. */
 function hashToInteger(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash << 5) - hash + id.charCodeAt(i);
@@ -132,8 +132,8 @@ function hueOf(hex: string): number {
 
 const tints = new Map<string, string>();
 /**
- * Excalidraw colors each collaborator's cursor with a pastel it picks from a hash of their id, and
- * takes no color of ours. So this picks an id for them whose pastel is the nearest to their own color.
+ * Excalidraw tô màu con trỏ của mỗi người cộng tác bằng màu pastel lấy từ mã băm id của họ, chứ
+ * không dùng màu ta truyền vào. Nên hàm này chọn cho họ một id có màu pastel gần với màu gốc nhất.
  */
 function tintedId(peerId: string, color: string): string {
   const key = `${peerId}|${color}`;
@@ -155,25 +155,25 @@ function tintedId(peerId: string, color: string): string {
 }
 
 export interface WhiteboardApp {
-  /** Nothing under way that Esc should finish first: no text being typed, no shape being drawn, no menu open, no tool picked. */
+  /** Không có thao tác nào cần Esc kết thúc trước: không đang gõ chữ, không đang vẽ hình, không mở menu, không chọn công cụ. */
   idle(): boolean;
-  /** Lets go of whatever is selected; false when nothing was. */
+  /** Bỏ chọn mọi thứ đang chọn; trả về false nếu vốn không chọn gì. */
   deselect(): boolean;
-  /** Whiteboard messages from the office (the store has already taken them in). */
+  /** Các thông điệp bảng trắng từ văn phòng (store đã tiếp nhận trước đó). */
   receive(msg: ServerMsg): void;
-  /** Back after the connection dropped: merges the board as the office has it, and sends what was drawn meanwhile. */
+  /** Kết nối lại sau khi rớt mạng: gộp trạng thái bảng từ văn phòng và gửi những gì vừa vẽ trong lúc đó. */
   resync(): void;
-  /** Sends what's left to send, and takes Excalidraw down. */
+  /** Gửi nốt các thay đổi còn lại rồi gỡ bỏ Excalidraw. */
   unmount(): void;
 }
 
 export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => void, name: string): WhiteboardApp {
   let api: ExcalidrawImperativeAPI | null = null;
-  /** Your changes on their way out: the live elements, sent as they are when the timer fires. */
+  /** Các thay đổi của bạn chờ gửi đi: các phần tử hiện tại sẽ được gửi đúng trạng thái khi hết giờ hẹn. */
   const pending = new Map<string, ExcalidrawElement>();
   let sendTimer = 0;
   const pointers = new Map<string, WbPointer & { selected?: string[] }>();
-  /** Elements too big to send, which you've been told about. */
+  /** Các phần tử quá lớn để gửi đi mà bạn đã được thông báo. */
   const tooBig = new Set<string>();
   let lastPointer = 0;
   let collabFrame = 0;
@@ -182,7 +182,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
     if (pending.size && !sendTimer) sendTimer = window.setTimeout(flush, SEND_MS);
   };
 
-  /** Notes every element that's newer here than what the office last had of it. */
+  /** Ghi nhận mọi phần tử ở đây mới hơn phiên bản gần nhất mà văn phòng đang có. */
   const noteChanges = (els: readonly ExcalidrawElement[]) => {
     for (const el of els) if (newer(el, store.whiteboard.get(el.id))) pending.set(el.id, el);
     schedule();
@@ -193,7 +193,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
     sendTimer = 0;
     const out: WbElement[] = [];
     for (const [id, el] of pending) {
-      // A picture goes up before the element that shows it, so nobody gets an image they can't load.
+      // Hình ảnh phải được tải lên trước phần tử hiển thị nó, để không ai nhận phải ảnh lỗi không tải được.
       if (el.type === 'image' && el.fileId && !el.isDeleted && !stored.has(el.fileId)) {
         const f = api?.getFiles()[el.fileId];
         if (f) void upload(f).then((ok) => ok && schedule());
@@ -208,9 +208,9 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
     let size = 0;
     for (const el of out) {
       const n = JSON.stringify(el).length;
-      // The office would refuse it (or drop the connection over it), so it stays on your screen only.
+      // Văn phòng sẽ từ chối (hoặc ngắt kết nối vì nó), nên phần tử này chỉ hiển thị trên màn hình của bạn.
       if (n > WB_MAX_ELEMENT_BYTES) {
-        if (!tooBig.has(el.id)) toast("That's too big for the whiteboard, so only you can see it. Try it in smaller pieces.", 'warn');
+        if (!tooBig.has(el.id)) toast("Phần tử này quá lớn cho bảng trắng nên chỉ mình bạn thấy. Hãy thử chia nhỏ ra.", 'warn');
         tooBig.add(el.id);
         continue;
       }
@@ -225,7 +225,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
     if (batch.length) send({ t: 'wb.update', elements: batch });
   }
 
-  /** Merges elements from the office into the drawing; whatever you're in the middle of stays yours. */
+  /** Gộp các phần tử từ văn phòng vào bản vẽ; những gì bạn đang vẽ dở vẫn được giữ nguyên. */
   const merge = (remote: readonly WbElement[]) => {
     if (!api || !remote.length) return;
     const restored = asExcalidraw(remote) as RemoteExcalidrawElement[];
@@ -234,7 +234,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
     void loadFiles(restored).then((got) => got.length && api?.addFiles(got));
   };
 
-  /** Everyone else with the whiteboard open, with their cursors and selections. */
+  /** Những người khác đang mở bảng trắng, kèm con trỏ và vùng chọn của họ. */
   const showCollaborators = () => {
     collabFrame = 0;
     if (!api) return;
@@ -285,7 +285,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
         langCode: 'en',
         autoFocus: true,
         aiEnabled: false,
-        // Opening a file would replace the drawing for you alone; everything else in the menu works for everyone.
+        // Mở tệp sẽ thay thế bản vẽ cho riêng bạn; mọi mục khác trong menu đều hoạt động cho tất cả mọi người.
         UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, changeViewBackgroundColor: false } },
       },
       e(
@@ -305,7 +305,7 @@ export function mountWhiteboard(host: HTMLElement, send: (msg: ClientMsg) => voi
         e(WelcomeScreen.Hints.MenuHint),
         e(WelcomeScreen.Hints.ToolbarHint),
         e(WelcomeScreen.Hints.HelpHint),
-        e(WelcomeScreen.Center, null, e(WelcomeScreen.Center.Heading, null, 'Draw together: everyone on this floor sees it live, and it stays up on the board')),
+        e(WelcomeScreen.Center, null, e(WelcomeScreen.Center.Heading, null, 'Cùng nhau vẽ: mọi người ở tầng này đều thấy trực tiếp, và bản vẽ sẽ hiện trên bảng')),
       ),
     ),
   );

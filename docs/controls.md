@@ -1,49 +1,49 @@
-# Controls
+# Điều khiển
 
-Back to the [README](../README.md).
+Quay lại [README](../README.md).
 
-| Key | Action |
+| Phím | Hành động |
 | --- | --- |
-| W A S D / arrows | Walk (hold Shift to run); on the ladder, W and S climb; in a car, W is the gas, S brakes and reverses, A and D steer |
-| Space | Jump (you can land on desks, couches and the cars in the garage); in a car, brake |
-| Mouse drag / wheel | Orbit / zoom the camera |
-| E | Interact: hire a worker, open its terminal, read a board, take an issue's note off the board, prompt a board agent, call a meeting in the meeting room, draw on the whiteboard, read the docs at the bookshelf, watch the TV, sit down (or get up), ride the elevator, climb the ladder (or get off it), slide down a fire pole, grab a coffee, take a smoke break, tee off at the golf tee, pet the dog, pick up the basketball (then hold E and let go to shoot), order a drink at the rooftop bar, blow the DJ's air horn, step up to the dart board or the axe lane on the roof (then hold Space and let go to throw), get into one of the cars in the garage (behind the wheel, or beside whoever's driving) or out of it, knock through the north wall past the gong for 2 more desks (at the **🚧 Room to grow** sign). In the [castle](maps.md#the-castle): sit on the throne, where E is for whoever's first in line (or the Hand of the King, with nobody waiting), and speak to the Hand to send out a new worker. On the [space station](maps.md#the-space-station) it's the captain's chair and the First Officer |
-| K | On the castle's throne (or in the station's captain's chair): speak to the Hand of the King (the First Officer), to send out a new worker |
-| P | Prompt: give a task to a new worker, or to the one at this desk |
-| C | Changes: the files the worker at this desk changed and their diff; commit, discard or open a PR |
-| B | Open a shared shell at an empty desk |
-| R | Resume a sleeping worker (or restart a shell) |
-| X | Send a worker home (frees the desk; a worker with its own worktree asks what to do with it). In the [castle](maps.md#the-castle), the Kingsguard takes it down to the dungeon; on the [space station](maps.md#the-space-station), Security puts it out of the airlock |
-| L | Hang a big sign over the desk you face (*Operations*, *Code cleanup*), in one of seven colors; again to change it or take it down |
-| O | Open a pull request for a worker on its own branch, or see the one it has (a worker across several projects gets one in each) |
-| N | Go to the worker that has waited longest on someone; again for the next one |
-| F | Hang a picture from the web on a wall (scroll to size it, click to hang it) |
-| Q | Put back the issue card you're carrying, or drop the basketball |
-| H | These controls; in a car, honk the horn |
-| T / Enter | Chat |
-| G / 1–6 | Emote: hold G for the wheel (point and let go) or press 1–6 to wave, give a thumbs up, clap, dance, point or facepalm; everyone on your floor sees it |
-| / | Search the chat and every terminal on your floor |
-| Ctrl + K (⌘K on a Mac) | Command palette: find a worker, issue, PR, service, board, teammate or action; Enter opens it, Shift+Enter walks you there first |
-| V | Join voice; in voice, hold to talk (you're muted when you let go) |
-| M | Mute / unmute in voice |
-| Ctrl + Space | Dictate, in a worker's terminal or a prompt box: hold it and talk, and what you said is typed in when you let go. A quick tap leaves it listening until the next tap. The **🎤** does the same |
-| Tab | The ☰ menu: every window, and what shows on screen |
-| Esc | Close any window and get back to looking around. In a terminal, **Hide**, **✕** and Esc only hide the terminal; the worker keeps running |
-| Ctrl + [ | Send Esc to a terminal instead, to close a menu like Claude's `/skills` or interrupt Claude. **⎋ Esc** in the terminal's header does the same |
+| W A S D / phím mũi tên | Đi bộ (giữ Shift để chạy); trên thang, W và S để leo; trong xe ô tô, W là ga, S phanh và lùi, A và D lái |
+| Space | Nhảy (bạn có thể đáp lên bàn làm việc, ghế sofa và xe trong gara); trong xe ô tô, phanh |
+| Kéo chuột / con lăn | Xoay / thu phóng camera |
+| E | Tương tác: thuê worker, mở terminal của worker, đọc bảng, lấy ghi chú issue khỏi bảng, giao prompt cho agent trên bảng, triệu tập họp trong phòng họp, vẽ lên bảng trắng, đọc tài liệu ở giá sách, xem TV, ngồi xuống (hoặc đứng dậy), đi thang máy, leo thang (hoặc xuống thang), trượt xuống cột cứu hỏa, lấy cà phê, nghỉ hút thuốc, phát bóng tại tee golf, vuốt ve chó, nhặt bóng rổ (rồi giữ E và thả ra để ném rổ), gọi đồ uống tại quầy bar sân thượng, thổi kèn hơi của DJ, bước lên bảng phi tiêu hoặc làn ném rìu trên sân thượng (rồi giữ Space và thả ra để ném), lên một trong các xe ô tô trong gara (vào ghế lái hoặc ngồi cạnh người đang lái) hoặc xuống xe, đập xuyên bức tường phía bắc qua chiếc cồng để mở thêm 2 bàn làm việc (tại biển **🚧 Room to grow**). Trong [lâu đài](maps.md#the-castle): ngồi lên ngai vàng, nơi E dành cho người đứng đầu hàng (hoặc Hand of the King nếu không có ai đang chờ), và nói chuyện với Hand để cử một worker mới đi làm việc. Trên [trạm không gian](maps.md#the-space-station), đó là ghế thuyền trưởng và First Officer |
+| K | Khi ngồi trên ngai vàng của lâu đài (hoặc ghế thuyền trưởng trên trạm không gian): nói chuyện với Hand of the King (hoặc First Officer) để cử một worker mới |
+| P | Prompt: giao nhiệm vụ cho một worker mới hoặc cho worker đang ở bàn này |
+| C | Thay đổi: xem các tệp worker tại bàn này đã chỉnh sửa và phần diff của chúng; commit, hủy bỏ hoặc mở PR |
+| B | Mở một shell dùng chung tại một bàn trống |
+| R | Đánh thức worker đang ngủ (hoặc khởi động lại shell) |
+| X | Cho worker về nhà (giải phóng bàn; worker có worktree riêng sẽ hỏi bạn muốn xử lý thế nào). Trong [lâu đài](maps.md#the-castle), Kingsguard sẽ đưa nó xuống ngục tối; trên [trạm không gian](maps.md#the-space-station), lực lượng An ninh sẽ đưa nó ra khỏi khoang khóa khí |
+| L | Treo một biển hiệu lớn phía trên bàn bạn đang hướng mặt vào (*Operations*, *Code cleanup*) với một trong bảy màu; nhấn lại để đổi hoặc gỡ xuống |
+| O | Mở pull request cho worker đang chạy trên branch riêng, hoặc xem PR hiện có (worker làm việc trên nhiều dự án sẽ có một PR ở mỗi dự án) |
+| N | Đi tới worker đã chờ phản hồi từ ai đó lâu nhất; nhấn lại để chuyển sang worker tiếp theo |
+| F | Treo một bức ảnh từ web lên tường (cuộn chuột để chỉnh kích thước, nhấp chuột để treo) |
+| Q | Đặt lại thẻ issue bạn đang cầm hoặc thả quả bóng rổ xuống |
+| H | Xem bảng điều khiển này; trong xe ô tô, bấm còi |
+| T / Enter | Trò chuyện |
+| G / 1–6 | Biểu cảm: giữ G để mở vòng tròn chọn (trỏ vào rồi thả ra) hoặc nhấn 1–6 để vẫy tay, giơ ngón cái, vỗ tay, nhảy, chỉ tay hoặc ôm mặt; mọi người cùng tầng đều thấy |
+| / | Tìm kiếm trong khung trò chuyện và mọi terminal trên tầng của bạn |
+| Ctrl + K (⌘K trên Mac) | Bảng lệnh (Command palette): tìm worker, issue, PR, service, bảng, đồng đội hoặc hành động; Enter để mở, Shift+Enter để đi tới chỗ đó trước |
+| V | Tham gia kênh thoại; khi đang trong kênh thoại, giữ để nói (thả ra sẽ tự tắt mic) |
+| M | Tắt / bật mic trong kênh thoại |
+| Ctrl + Space | Đọc chính tả trong terminal của worker hoặc ô nhập prompt: giữ phím và nói, nội dung bạn nói sẽ được gõ vào khi thả ra. Nhấn nhanh một lần sẽ giữ chế độ nghe cho đến lần nhấn tiếp theo. Nút **🎤** cũng có tác dụng tương tự |
+| Tab | Menu ☰: mọi cửa sổ và những gì hiển thị trên màn hình |
+| Esc | Đóng mọi cửa sổ và quay lại chế độ nhìn xung quanh. Trong terminal, **Hide**, **✕** và Esc chỉ ẩn cửa sổ terminal đi; worker vẫn tiếp tục chạy |
+| Ctrl + [ | Gửi Esc vào terminal để đóng menu như `/skills` của Claude hoặc ngắt Claude. Nút **⎋ Esc** trên thanh tiêu đề của terminal cũng có tác dụng tương tự |
 
-You can also click a nearby desk to interact with it, or click a worker in the Workers panel (**🤖 Workers**, top right) to open its terminal.
+Bạn cũng có thể nhấp vào một bàn làm việc ở gần để tương tác, hoặc nhấp vào một worker trong bảng Workers (**🤖 Workers**, góc trên bên phải) để mở terminal của worker đó.
 
-On a phone, use the 2D view at `/lite` instead: a terminal there has a row of keys under it (**1** **2** **3**, the arrows, Enter, Tab, Esc, Ctrl+C) and a box to send a prompt. See [Features](features.md).
+Trên điện thoại, hãy dùng giao diện 2D tại `/lite`: terminal ở đó có một hàng phím bên dưới (**1** **2** **3**, các phím mũi tên, Enter, Tab, Esc, Ctrl+C) và một ô để gửi prompt. Xem thêm [Tính năng](features.md).
 
-## In a terminal
+## Trong terminal
 
-The prompt edits the way it does in your own terminal (iTerm2's *Natural Text Editing*, or VS Code's), in Claude Code, Codex, OpenCode and a shell alike:
+Ô nhập prompt hỗ trợ thao tác chỉnh sửa giống như trong terminal của bạn (*Natural Text Editing* của iTerm2 hoặc VS Code), áp dụng đồng nhất cho Claude Code, Codex, OpenCode và shell:
 
-| Key | Action |
+| Phím | Hành động |
 | --- | --- |
-| Shift + Enter | A new line in an agent's prompt, without sending it (in a shell it runs the line, like Enter) |
-| Ctrl + Space | Dictate: hold it and talk, and what you said is typed in at the cursor when you let go (see [Features](features.md)). **🎤 Dictate** in the terminal's header does the same |
-| Ctrl + ⌫ / ⌥ + ⌫ | Delete the word before the cursor |
-| ⌘ + ⌫ | Delete to the start of the line (Mac) |
-| ⌘ + ⌦ | Delete to the end of the line (Mac) |
-| ⌘ + ← / → | Jump to the start / end of the line (Mac) |
+| Shift + Enter | Xuống dòng mới trong prompt của agent mà không gửi đi (trong shell sẽ chạy dòng lệnh, giống như Enter) |
+| Ctrl + Space | Đọc chính tả: giữ phím và nói, nội dung bạn nói sẽ được gõ tại vị trí con trỏ khi thả ra (xem [Tính năng](features.md)). Nút **🎤 Dictate** trên thanh tiêu đề của terminal cũng có tác dụng tương tự |
+| Ctrl + ⌫ / ⌥ + ⌫ | Xóa từ đứng trước con trỏ |
+| ⌘ + ⌫ | Xóa đến đầu dòng (Mac) |
+| ⌘ + ⌦ | Xóa đến cuối dòng (Mac) |
+| ⌘ + ← / → | Nhảy tới đầu / cuối dòng (Mac) |

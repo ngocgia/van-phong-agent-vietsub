@@ -7,40 +7,40 @@ import type { DeskView } from '../../world/types';
 import type { Ways } from '../../world/world';
 import { mesh, toonUnique } from '../../world/toon';
 
-/** Walking pace on the way out, in m/s: no hurry any more. */
+/** Tốc độ đi ra, tính bằng m/s: không còn gì phải vội. */
 const PACE = 2.3;
-/** Seconds sat at the desk while its things go in the box and the laptop shuts. */
+/** Số giây ngồi tại bàn để xếp đồ vào hộp và đóng máy tính xách tay. */
 const PACK = 0.9;
-/** Seconds hopping down off the chair (or the bean bag). */
+/** Số giây nhảy xuống khỏi ghế (hoặc ghế lười). */
 const HOP = 0.55;
-/** A worker's feet are this far above its origin, so standing on something its origin is this far below the top. */
+/** Chân nhân viên cao hơn gốc tọa độ một khoảng này, nên khi đứng trên vật gì, gốc tọa độ nằm dưới mặt vật đúng khoảng đó. */
 const FEET = 0.07;
-/** Seconds to shrink away once it's off down the sidewalk. */
+/** Số giây thu nhỏ rồi biến mất sau khi đi dọc vỉa hè. */
 const GONE = 0.6;
-/** Seconds for a shut laptop to shrink away. */
+/** Số giây để máy tính xách tay đã đóng thu nhỏ rồi biến mất. */
 const LAPTOP_GONE = 0.3;
 
-const FAREWELLS = ['😢 bye, everyone', '🥲 it was fun', '📦 welp', '😞 cleaning out my desk', '🥺 but my PR…', '😶 security is walking me out'];
+const FAREWELLS = ['😢 chào tạm biệt mọi người', '🥲 đã vui lắm', '📦 thôi vậy', '😞 đang dọn bàn của mình', '🥺 nhưng PR của tôi…', '😶 bảo vệ đang đưa tôi ra ngoài'];
 
-// Leaving a floor with no exit door, by parachute off the balcony.
-/** Seconds climbing up onto the railing, then teetering on it. */
+// Rời tầng không có cửa ra bằng cách nhảy dù từ ban công.
+/** Số giây leo lên lan can rồi đứng chênh vênh trên đó. */
 const CLIMB = 0.6;
 const TEETER = 0.8;
-/** Seconds falling before the chute opens, and how hard it jumped out (m/s, out and up). */
+/** Số giây rơi trước khi dù mở và vận tốc bật nhảy (m/s, hướng ra ngoài và lên trên). */
 const FREEFALL = 0.7;
 const LEAP = { out: 2.6, up: 2.4 };
 const GRAVITY = 9.8;
-/** How fast it sinks under the chute (m/s): quicker while it's a long way up, gently at the end. */
+/** Tốc độ hạ xuống khi treo dưới dù (m/s): nhanh khi còn ở cao, nhẹ nhàng lúc gần đất. */
 const SINK = { min: 2.2, max: 9, per: 4 };
-/** How fast it circles down onto the spot it lands on (rad/s). */
+/** Tốc độ xoay vòng xuống điểm tiếp đất (rad/s). */
 const TURN = 1.2;
-/** Seconds for the chute to pop open, and to crumple on the ground once it's down. */
+/** Số giây để dù bung mở và xẹp xuống đất sau khi tiếp đất. */
 const POP = 0.45;
 const CRUMPLE = 1.3;
-const JUMPS = ['🪂 geronimo!', '🪂 see ya!', '🪂 wheee!', '🪂 bye bye!', '🪂 I quit!'];
+const JUMPS = ['🪂 nhảy nào!', '🪂 hẹn gặp lại!', '🪂 ú òa!', '🪂 tạm biệt nhé!', '🪂 tôi nghỉ việc đây!'];
 const CANOPIES = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#8338ec', '#ff8a5b'];
 
-/** Seen from below too, so both sides of the fabric. */
+/** Cũng nhìn thấy từ bên dưới, nên cần hiển thị cả hai mặt vải. */
 const fabric = new Map<string, THREE.MeshToonMaterial>();
 function cloth(color: string): THREE.MeshToonMaterial {
   let m = fabric.get(color);
@@ -54,8 +54,8 @@ function cloth(color: string): THREE.MeshToonMaterial {
 const CORD = new THREE.LineBasicMaterial({ color: '#2b2d42' });
 
 /**
- * A parachute, to hang from a worker's shoulders: striped gores in a dome over its head, and the
- * cords down to it. Its origin is where it's strapped on, so it pops open (and crumples) from there.
+ * Dù treo trên vai nhân viên: các múi vải sọc tạo thành vòm trên đầu, cùng các
+ * dây nối xuống vai. Gốc tọa độ ở chỗ đeo dù, nên dù bung mở (và xẹp lại) từ đó.
  */
 function parachute(color: string): { group: THREE.Group; dome: THREE.Group } {
   const group = new THREE.Group();
@@ -71,7 +71,7 @@ function parachute(color: string): { group: THREE.Group; dome: THREE.Group } {
   dome.scale.y = 0.62;
   dome.position.y = 1.25;
   group.add(dome);
-  // A cord from each seam at the rim down to a shoulder.
+  // Một dây từ mỗi đường may ở mép dù nối xuống vai.
   const ends: number[] = [];
   const rimY = 1.25 + R * Math.cos(rim) * 0.62;
   for (let i = 0; i < gores; i++) {
@@ -86,18 +86,18 @@ function parachute(color: string): { group: THREE.Group; dome: THREE.Group } {
   return { group, dome };
 }
 
-/** How it gets down from a floor with no exit door, and how far along it is. */
+/** Cách xuống khỏi tầng không có cửa ra và tiến độ hiện tại. */
 interface Chute {
-  /** Walking out to the railing, up on it, over it, under the open chute, down on the ground, then off. */
+  /** Đi tới lan can, leo lên, nhảy qua, treo dưới dù mở, tiếp đất rồi rời đi. */
   phase: 'walk' | 'climb' | 'teeter' | 'fall' | 'glide' | 'down' | 'off';
-  /** Seconds into the phase. */
+  /** Số giây đã trôi qua trong giai đoạn. */
   t: number;
   color: string;
-  /** Once it's open. */
+  /** Sau khi dù đã mở. */
   canopy: { group: THREE.Group; dome: THREE.Group } | null;
   from: THREE.Vector3;
   vel: THREE.Vector3;
-  /** Where it lands (its origin's height there), the way round to it now, how wide it circles, and from how high. */
+  /** Điểm tiếp đất (độ cao gốc tọa độ tại đó), góc xoay hiện tại quanh điểm đó, bán kính lượn và độ cao ban đầu. */
   land: THREE.Vector3;
   angle: number;
   radius: number;
@@ -108,30 +108,30 @@ interface Leaver {
   model: Worker;
   deskId: string;
   way: Pt[];
-  /** The point on `way` it's walking to; 0 until it has hopped down. */
+  /** Điểm trên `way` đang đi tới; bằng 0 cho tới khi nhảy xuống. */
   next: number;
-  /** Seconds since it was sent home. */
+  /** Số giây kể từ khi được cho về. */
   t: number;
-  /** Where it sat. */
+  /** Vị trí đã ngồi. */
   seat: THREE.Vector3;
-  /** The way it's walking (rotation around y; 0 is +z). */
+  /** Hướng đang đi (góc xoay quanh y; 0 là +z). */
   heading: number;
-  /** Seconds until its next footstep. */
+  /** Số giây tới bước chân tiếp theo. */
   stepIn: number;
-  /** The desk chair it got up from, spinning after it (null for a bean bag, or once someone new sits there). */
+  /** Ghế ở bàn vừa rời khỏi, còn quay theo đà (null nếu là ghế lười hoặc đã có người mới ngồi). */
   chair: THREE.Object3D | null;
   spin: number;
   scale: number;
-  /** 0 → 1 as it shrinks away at the end. */
+  /** 0 → 1 khi thu nhỏ rồi biến mất ở cuối. */
   gone: number;
-  /** Off a floor with no exit door: out over the balcony railing by parachute. */
+  /** Rời tầng không có cửa ra: nhảy dù qua lan can ban công. */
   chute: Chute | null;
 }
 
 interface Closing {
   laptop: Laptop;
   deskId: string;
-  /** 0 → 1 as it shrinks away, once the lid is shut. */
+  /** 0 → 1 khi thu nhỏ rồi biến mất sau khi đóng nắp. */
   gone: number;
 }
 
@@ -139,11 +139,11 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
 /**
- * Workers who've been sent home. Each one packs its things into a cardboard box while its laptop
- * shuts, hops down off its chair, and walks out of the building with the box (see wayHome): out the
- * exit door, down the steps and off along the sidewalk, where it's gone. Only the bottom floor has
- * an exit door, so from the floors above it goes out onto the balcony instead, climbs up on the
- * railing and jumps, and its parachute brings it down onto the lot out front, box and all.
+ * Các nhân viên được cho về. Mỗi người xếp đồ vào hộp bìa trong lúc máy tính xách tay
+ * đóng lại, nhảy xuống khỏi ghế rồi mang hộp ra khỏi tòa nhà (xem wayHome): qua
+ * cửa ra, xuống bậc thềm rồi đi dọc vỉa hè và biến mất. Chỉ tầng dưới cùng có
+ * cửa ra, nên ở các tầng trên, nhân viên đi ra ban công, leo lên
+ * lan can rồi nhảy; dù đưa họ cùng cả hộp đồ xuống khu đất phía trước.
  */
 export class Departures {
   private leavers: Leaver[] = [];
@@ -151,29 +151,29 @@ export class Departures {
 
   constructor(
     private parent: THREE.Object3D,
-    /** The top of whatever is underfoot at (x, z) for feet at `y`: the floor, a step, the street. */
+    /** Mặt trên của vật dưới chân tại (x, z) khi chân ở `y`: sàn, bậc thềm hoặc đường phố. */
     private ground: (x: number, z: number, y: number) => number,
     private footstep: (x: number, y: number, z: number) => void,
-    /** It has got up from `deskId`, so the seat is free to see. */
+    /** Đã đứng dậy khỏi `deskId`, nên có thể thấy ghế đã trống. */
     private onUp: (deskId: string) => void,
-    /** The way out of the building, on the map you're on (see Ways.home). */
+    /** Đường ra khỏi tòa nhà trên bản đồ hiện tại (xem Ways.home). */
     private ways: () => Ways,
   ) {}
 
   /**
-   * Takes over a worker's model and laptop the moment it's sent home from `desk`. `from` is where it
-   * stands if it's up out of its seat (in line for the throne, say): it sets off from there.
+   * Tiếp quản mô hình và máy tính xách tay của nhân viên ngay khi được cho về từ `desk`. `from` là nơi
+   * đang đứng nếu đã rời ghế (chẳng hạn đang xếp hàng chờ ngai vàng): sẽ khởi hành từ đó.
    */
   add(model: Worker, laptop: Laptop, desk: DeskView, from?: Pt) {
-    // Off the desk first if it was up there dancing: it packs up in its seat.
+    // Xuống khỏi bàn trước nếu đang nhảy múa trên đó: ngồi vào ghế để thu dọn.
     model.stopDancing();
     const seat = model.root.getWorldPosition(new THREE.Vector3());
     const scale = model.root.getWorldScale(new THREE.Vector3()).x;
     const facing = from ? model.root.getWorldQuaternion(new THREE.Quaternion()) : null;
     this.parent.add(model.root);
     model.root.position.copy(seat);
-    // On the seat it faces the desk: the seat anchor is turned round from the desk's own rotation.
-    // Upright, as a heading, so turning from there never flips it round.
+    // Khi ngồi thì quay mặt về bàn: điểm neo ghế xoay ngược với góc xoay của bàn.
+    // Giữ thẳng đứng theo hướng nhìn để khi xoay từ đó không bao giờ bị lật.
     if (facing) model.root.rotation.set(0, new THREE.Euler().setFromQuaternion(facing, 'YXZ').y, 0);
     else model.root.rotation.set(0, desk.def.rotY + Math.PI, 0);
     model.root.scale.setScalar(scale);
@@ -185,12 +185,12 @@ export class Departures {
     this.laptops.push({ laptop, deskId: desk.def.id, gone: 0 });
   }
 
-  /** Whether someone sent home from `deskId` is still sitting there, packing up. */
+  /** Người được cho về từ `deskId` có còn ngồi đó thu dọn hay không. */
   seated(deskId: string): boolean {
     return this.leavers.some((l) => l.deskId === deskId && l.next === 0);
   }
 
-  /** Someone new sat down at `deskId`: the old laptop goes at once, and whoever was packing there gets up. */
+  /** Người mới ngồi vào `deskId`: máy tính xách tay cũ biến mất ngay, người đang thu dọn đứng dậy. */
   vacate(deskId: string) {
     for (const c of this.laptops) if (c.deskId === deskId) this.dropLaptop(c);
     this.laptops = this.laptops.filter((c) => c.deskId !== deskId);
@@ -201,7 +201,7 @@ export class Departures {
     }
   }
 
-  /** Off to another floor: nobody from this one is left walking out. */
+  /** Chuyển sang tầng khác: không còn ai ở tầng này đang đi ra. */
   clear() {
     const [laptops, leavers] = [this.laptops, this.leavers];
     this.laptops = [];
@@ -210,7 +210,7 @@ export class Departures {
     for (const l of leavers) this.drop(l);
   }
 
-  /** Where each of them is, for the doors to open. */
+  /** Vị trí từng người để mở cửa. */
   positions(): THREE.Vector3[] {
     return this.leavers.map((l) => l.model.root.position);
   }
@@ -232,7 +232,7 @@ export class Departures {
     });
   }
 
-  /** Moves one along; false once it's gone. */
+  /** Di chuyển một người; trả về false khi đã biến mất. */
   private step(l: Leaver, dt: number): boolean {
     l.t += dt;
     const { root } = l.model;
@@ -248,7 +248,7 @@ export class Departures {
     if (l.next === 0) {
       const floor = this.ground(x0, z0, l.seat.y) - FEET;
       if (l.t < PACK + HOP) {
-        // Down off the seat in a little arc, turning round on the way to face where it's going.
+        // Nhảy xuống khỏi ghế theo một cung nhỏ, đồng thời xoay mặt về hướng đi.
         const p = (l.t - PACK) / HOP;
         if (l.chair && !l.spin) l.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 3);
         pos.set(THREE.MathUtils.lerp(l.seat.x, x0, p), THREE.MathUtils.lerp(l.seat.y, floor, p) + Math.sin(p * Math.PI) * 0.35, THREE.MathUtils.lerp(l.seat.z, z0, p));
@@ -280,7 +280,7 @@ export class Departures {
         move = 0;
       }
     }
-    // Down the steps a stair at a time.
+    // Xuống từng bậc thềm.
     const g = this.ground(pos.x, pos.z, pos.y + FEET) - FEET;
     pos.y += (g - pos.y) * Math.min(1, dt * 14);
     root.rotation.y += wrap(l.heading - root.rotation.y) * Math.min(1, dt * 8);
@@ -294,26 +294,26 @@ export class Departures {
       return true;
     }
     if (c?.phase === 'walk') {
-      // At the railing: up and over it.
+      // Đã tới lan can: leo lên rồi vượt qua.
       c.phase = 'climb';
       c.t = 0;
       c.from.copy(pos);
       return true;
     }
-    // Off down the sidewalk: gone.
+    // Đi dọc vỉa hè rồi biến mất.
     l.gone = Math.min(1, l.gone + dt / GONE);
     root.scale.setScalar(Math.max(0.001, l.scale * (1 - l.gone * l.gone)));
     return l.gone < 1;
   }
 
-  /** Over the balcony railing and down by parachute, then onto its feet on the lot out front. */
+  /** Vượt qua lan can ban công và hạ xuống bằng dù, rồi đứng trên khu đất phía trước. */
   private jump(l: Leaver, c: Chute, dt: number): boolean {
     c.t += dt;
     const { root } = l.model;
     const pos = root.position;
     const turn = (to: number, rate: number) => (root.rotation.y += wrap(to - root.rotation.y) * Math.min(1, dt * rate));
     if (c.phase === 'climb') {
-      // Up onto the top rail in a little hop, turning to face out over the street.
+      // Nhảy nhẹ lên thanh trên cùng của lan can, xoay mặt ra phía đường.
       const p = Math.min(1, c.t / CLIMB);
       const e = p * p * (3 - 2 * p);
       pos.set(c.from.x, THREE.MathUtils.lerp(c.from.y, PARACHUTE.railTop - FEET, e) + Math.sin(p * Math.PI) * 0.35, THREE.MathUtils.lerp(c.from.z, BALCONY.maxZ - 0.06, e));
@@ -325,7 +325,7 @@ export class Departures {
       return true;
     }
     if (c.phase === 'teeter') {
-      // A wobble up there, then the leap.
+      // Lắc lư trên đó rồi bật nhảy.
       root.rotation.z = Math.sin(c.t * 11) * 0.1 * (1 - c.t / TEETER);
       turn(0, 8);
       if (c.t < TEETER) return true;
@@ -338,10 +338,10 @@ export class Departures {
     if (c.phase === 'fall') {
       c.vel.y -= GRAVITY * dt;
       pos.addScaledVector(c.vel, dt);
-      // Tumbling forward a little on the way down.
+      // Chúi người về trước một chút khi rơi.
       root.rotation.x = Math.min(0.6, c.t * 0.9);
       if (c.t < FREEFALL) return true;
-      // The chute pops open, and it'll circle down onto a spot out on the lot.
+      // Dù bung mở rồi lượn vòng xuống một điểm trên khu đất.
       const chute = parachute(c.color);
       chute.group.scale.setScalar(0.05);
       root.add(chute.group);
@@ -359,7 +359,7 @@ export class Departures {
     }
     const canopy = c.canopy!;
     if (c.phase === 'glide') {
-      // Open with a pop that overshoots a little, then swaying under it on the way down.
+      // Bung mở hơi quá cỡ rồi ổn định, sau đó đung đưa bên dưới khi hạ xuống.
       const p = Math.min(1, c.t / POP);
       const u = p - 1;
       canopy.group.scale.setScalar(Math.max(0.05, 1 + 2.7 * u * u * u + 1.7 * u * u));
@@ -369,7 +369,7 @@ export class Departures {
       const sink = THREE.MathUtils.clamp(h / SINK.per, SINK.min, SINK.max);
       c.vel.y += (-sink - c.vel.y) * Math.min(1, dt * 4);
       pos.y += c.vel.y * dt;
-      // Round and round, closing in on the spot as it gets lower.
+      // Lượn vòng, càng xuống thấp càng tiến gần điểm tiếp đất.
       c.angle += TURN * dt;
       const r = c.radius * THREE.MathUtils.clamp(h / c.height, 0, 1);
       const x = c.land.x + Math.sin(c.angle) * r;
@@ -382,7 +382,7 @@ export class Departures {
       if (Math.hypot(dx, dz) > 1e-4) l.heading = Math.atan2(dx, dz);
       turn(l.heading, 3);
       if (pos.y > c.land.y) return true;
-      // Down, with a thump.
+      // Tiếp đất đánh bịch.
       pos.y = c.land.y;
       root.rotation.x = 0;
       this.footstep(pos.x, pos.y, pos.z);
@@ -390,7 +390,7 @@ export class Departures {
       c.t = 0;
       return true;
     }
-    // On the ground: the chute sags down behind it and is bundled away, and off it goes.
+    // Đã tiếp đất: dù xẹp xuống phía sau rồi được thu lại, sau đó tiếp tục rời đi.
     const p = Math.min(1, c.t / CRUMPLE);
     canopy.group.rotation.set(-1.35 * Math.min(1, p * 1.6), 0, 0);
     canopy.dome.scale.y = 0.62 * (1 - 0.65 * p);
@@ -427,42 +427,42 @@ interface Arriver {
   model: Worker;
   desk: DeskView;
   way: Pt[];
-  /** The point on `way` it's walking to. */
+  /** Điểm trên `way` đang đi tới. */
   next: number;
-  /** Seconds before it steps out of the elevator (they come out one after another), then seconds walking. */
+  /** Số giây trước khi bước ra khỏi thang máy (từng người lần lượt ra), rồi số giây đi bộ. */
   t: number;
   heading: number;
   stepIn: number;
-  /** Where the hop up onto its chair starts, once it's beside it. */
+  /** Vị trí bắt đầu nhảy lên ghế khi đã tới bên cạnh. */
   from?: THREE.Vector3;
   hop: number;
 }
 
-/** Walking pace on the way in to a meeting: a little brisker than on the way out. */
+/** Tốc độ đi vào cuộc họp: nhanh hơn một chút so với lúc đi ra. */
 const IN_PACE = 2.8;
-/** Seconds between one and the next stepping out of the elevator. */
+/** Số giây giữa hai người liên tiếp bước ra khỏi thang máy. */
 const IN_SPACING = 0.9;
 
 /**
- * Workers called to a meeting. Each steps out of the elevator, walks round the furniture to its chair
- * at the meeting table (see wayIn), hops up onto it and sits down, and from then on it's an ordinary
- * worker at its seat.
+ * Các nhân viên được gọi đi họp. Mỗi người bước ra khỏi thang máy, đi vòng qua đồ đạc tới ghế
+ * ở bàn họp (xem wayIn), nhảy lên rồi ngồi xuống; từ đó trở thành một
+ * nhân viên bình thường tại chỗ ngồi.
  */
 export class Arrivals {
   private walkers: Arriver[] = [];
-  /** When (performance.now(), in seconds) the next one to arrive may step out: they come one at a time. */
+  /** Thời điểm (performance.now(), tính bằng giây) người tiếp theo được bước ra: mỗi lần một người. */
   private nextAt = 0;
 
   constructor(
     private parent: THREE.Object3D,
-    /** The top of whatever is underfoot at (x, z) for feet at `y`. */
+    /** Mặt trên của vật dưới chân tại (x, z) khi chân ở `y`. */
     private ground: (x: number, z: number, y: number) => number,
     private footstep: (x: number, y: number, z: number) => void,
-    /** The way in, on the map you're on (see Ways.in). */
+    /** Đường vào trên bản đồ hiện tại (xem Ways.in). */
     private ways: () => Ways,
   ) {}
 
-  /** Walks `model` in to its seat at `desk`, a moment after whoever stepped out of the elevator last. */
+  /** Đưa `model` đi vào chỗ ngồi tại `desk`, ngay sau người vừa bước ra khỏi thang máy. */
   add(model: Worker, desk: DeskView) {
     const now = performance.now() / 1000;
     const delay = Math.max(0, this.nextAt - now);
@@ -477,7 +477,7 @@ export class Arrivals {
     this.walkers.push({ model, desk, way, next: 1, t: -delay, heading: 0, stepIn: 0, hop: 0 });
   }
 
-  /** Stops walking `model` in: it was sent home before it sat down, or it's gone. */
+  /** Dừng đưa `model` vào: đã được cho về trước khi ngồi xuống hoặc đã biến mất. */
   forget(model: Worker) {
     const w = this.walkers.find((x) => x.model === model);
     if (!w) return;
@@ -486,13 +486,13 @@ export class Arrivals {
     this.walkers = this.walkers.filter((x) => x !== w);
   }
 
-  /** Off to another floor: whoever is still on the way goes with the rest of that floor's workers. */
+  /** Chuyển sang tầng khác: người còn đang đi vào sẽ đi cùng các nhân viên khác của tầng đó. */
   clear() {
     for (const w of this.walkers) w.model.walking = false;
     this.walkers = [];
   }
 
-  /** Where each of them is, for the doors to open. */
+  /** Vị trí từng người để mở cửa. */
   positions(): THREE.Vector3[] {
     return this.walkers.filter((w) => w.t >= 0).map((w) => w.model.root.position);
   }
@@ -505,7 +505,7 @@ export class Arrivals {
     });
   }
 
-  /** Moves one along; false once it's in its seat. */
+  /** Di chuyển một người; trả về false khi đã ngồi vào ghế. */
   private step(w: Arriver, dt: number): boolean {
     w.t += dt;
     const { root } = w.model;
@@ -513,7 +513,7 @@ export class Arrivals {
     root.visible = true;
     const pos = root.position;
     if (w.from) {
-      // Up onto the chair in a little arc, turning to face the table.
+      // Nhảy lên ghế theo một cung nhỏ, đồng thời xoay mặt về bàn.
       w.hop = Math.min(1, w.hop + dt / HOP);
       const seat = w.desk.seatAnchor.getWorldPosition(new THREE.Vector3());
       pos.set(THREE.MathUtils.lerp(w.from.x, seat.x, w.hop), THREE.MathUtils.lerp(w.from.y, seat.y, w.hop) + Math.sin(w.hop * Math.PI) * 0.35, THREE.MathUtils.lerp(w.from.z, seat.z, w.hop));
@@ -552,7 +552,7 @@ export class Arrivals {
     return true;
   }
 
-  /** In its seat: from here on it's where every worker sits. */
+  /** Đã ngồi vào ghế: từ đây ở đúng vị trí ngồi của mọi nhân viên. */
   private sit(w: Arriver) {
     const { root } = w.model;
     w.model.walking = false;

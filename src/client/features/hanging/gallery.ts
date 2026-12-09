@@ -2,13 +2,13 @@ import type { Ctx } from '../../core/context';
 import { store } from '../../state';
 import { Gallery } from './world';
 
-/** The pictures people hung on the walls, as the office has them. */
+/** Các bức tranh mọi người đã treo trên tường theo dữ liệu của văn phòng. */
 export function installGallery(ctx: Ctx): Gallery {
-  // Pictures people hung on the walls
+  // Các bức tranh mọi người đã treo trên tường
   const gallery = new Gallery();
   ctx.office.group.add(gallery.group);
   store.on('decor', () => gallery.sync(store.decor));
-  // What's hung on the walls is there to use (and to aim at: it's on the building).
+  // Tranh trên tường có thể tương tác (và ngắm vào vì nằm trên tòa nhà).
   ctx.usables.add({ usable: () => gallery.interactables });
   return gallery;
 }

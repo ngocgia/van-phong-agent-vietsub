@@ -1,12 +1,12 @@
-// DeepSeek Harness as a fourth provider, over ACP (see docs/dsh-acp-integration.md).
+// DeepSeek Harness là nhà cung cấp thứ tư, qua ACP (xem docs/dsh-acp-integration.md).
 //
-// `dsh` has no interactive terminal: its ACP profile speaks newline-delimited JSON-RPC v1 over
-// stdio instead. A DSH worker therefore keeps the office's headless terminal, but nothing is
-// mirrored into it — committed assistant messages, thoughts, tool lifecycles and permission
-// prompts are rendered into it here, as ANSI lines.
+// `dsh` không có terminal tương tác: cấu hình ACP truyền JSON-RPC v1 phân cách bằng dòng mới qua
+// stdio. Vì vậy nhân viên DSH vẫn dùng terminal không giao diện của văn phòng, nhưng không có nội dung nào được
+// sao chép vào đó — tin nhắn trợ lý đã chốt, suy nghĩ, vòng đời công cụ và lời nhắc
+// xin quyền được hiển thị tại đây dưới dạng các dòng ANSI.
 //
-// This module owns the wire. The translation core above the connection is pure, so the test suite
-// can drive a fake ACP agent over stdio without a DSH install (tests/dsh.test.ts).
+// Mô-đun này quản lý kết nối. Lõi chuyển đổi phía trên kết nối là thuần túy, nên bộ kiểm thử
+// có thể điều khiển agent ACP giả qua stdio mà không cần cài DSH (tests/dsh.test.ts).
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { commandAction, toolAction } from '../shared/actions.js';
 import type { AgentEffort, Usage, WorkerAction, WorkerStatus } from '../shared/protocol.js';
 
 export const DSH_PROFILE_DEFAULT = 'acp';
-/** Where a floor keeps the sessions the office lists and resumes (under its .agent-office dir). */
+/** Nơi tầng lưu các phiên mà văn phòng liệt kê và tiếp tục (trong thư mục .agent-office của tầng). */
 export const DSH_SESSIONS_DIR = 'dsh-sessions';
 export const DSH_PATCH_FILE = 'dsh-patch.yml';
 
@@ -26,46 +26,46 @@ const BOLD = `${ESC}1m`;
 const ITALIC = `${ESC}3m`;
 const UNDERLINE = `${ESC}4m`;
 
-/** 24-bit foreground, for the harness's own semantic colors on the office's dark terminal. */
+/** Màu chữ 24 bit, dùng cho màu mang ý nghĩa riêng của harness trên terminal tối của văn phòng. */
 function fg(hex: string): string {
   const n = Number.parseInt(hex.replace('#', ''), 16);
   return `${ESC}38;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}m`;
 }
 
-/** 24-bit background, for the harness's code blocks. */
+/** Màu nền 24 bit cho các khối mã của harness. */
 function bg(hex: string): string {
   const n = Number.parseInt(hex.replace('#', ''), 16);
   return `${ESC}48;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}m`;
 }
 
 /**
- * DeepSeek Harness's own design tokens, read off its theme (`body[data-ds-dark-theme]`, the mode
- * the office's dark terminal matches) and carried into ANSI here. Every color in this file comes
- * from this table, so the transcript and the harness's web chat agree.
+ * Các token thiết kế riêng của DeepSeek Harness, lấy từ giao diện (`body[data-ds-dark-theme]`, chế độ
+ * tương ứng với terminal tối của văn phòng) và chuyển sang ANSI tại đây. Mọi màu trong tệp đều lấy
+ * từ bảng này, để bản ghi và trò chuyện web của harness thống nhất.
  */
 const V = {
-  /** `label-primary`: assistant prose. */
+  /** `label-primary`: văn bản của trợ lý. */
   text: fg('#F9FAFB'),
-  /** `label-secondary`: a tool's title. */
+  /** `label-secondary`: tiêu đề công cụ. */
   secondary: fg('#CFD3D6'),
-  /** `label-tertiary`: reasoning, tool summaries, captions. */
+  /** `label-tertiary`: suy luận, tóm tắt công cụ, chú thích. */
   muted: fg('#ADB2B8'),
-  /** `label-caption`: the dot between a tool's title and its summary. */
+  /** `label-caption`: dấu chấm giữa tiêu đề công cụ và tóm tắt. */
   faint: fg('#81858C'),
-  /** `link` (dark): the harness's blue, for notices and the person's own line. */
+  /** `link` (tối): màu xanh của harness cho thông báo và dòng nhập của người dùng. */
   brand: fg('#7AAAFF'),
   /** `state-success-primary`. */
   ok: fg('#22C55E'),
-  /** `state-warn-primary`, with `-secondary` for the approval edge. */
+  /** `state-warn-primary`, với `-secondary` cho viền phê duyệt. */
   warn: fg('#F59E0B'),
   warnEdge: fg('#F7AD31'),
-  /** `state-error-primary` (dark). */
+  /** `state-error-primary` (tối). */
   bad: fg('#F25A5A'),
-  /** Code: the harness renders it in the body color on a subtle block of its own. */
+  /** Mã: harness hiển thị bằng màu nội dung trên khối nền riêng dịu nhẹ. */
   code: fg('#E1E5EE'),
   inlineCodeBg: bg('#292929'),
   blockCodeBg: bg('#1B1B1C'),
-  /** `label-dimmed`, for a fenced block's gutter. */
+  /** `label-dimmed`, dùng cho lề của khối mã có hàng rào. */
   faintBg: fg('#81858C'),
   reset: RESET,
   bold: BOLD,
@@ -74,21 +74,21 @@ const V = {
   dim: DIM,
 } as const;
 
-/** The left rule that marks a block as reasoning rather than the answer. */
+/** Đường kẻ trái đánh dấu khối suy luận, phân biệt với câu trả lời. */
 const THOUGHT_RULE = '│';
-/** The marker a tool call's outcome hangs from. */
+/** Dấu nối tới kết quả của lời gọi công cụ. */
 const TOOL_ELBOW = '└';
 
-/** Bounds on everything read off the wire, so a chatty or hostile agent can't grow a terminal. */
+/** Giới hạn nội dung đọc từ kết nối, để agent dài dòng hoặc độc hại không làm terminal phình ra. */
 const MAX_TEXT = 4000;
 const MAX_LINE = 2000;
 const MAX_FRAME = 4_000_000;
-/** A line typed into a DSH terminal, before Enter: about what a prompt box takes. */
+/** Một dòng nhập vào terminal DSH trước Enter: xấp xỉ sức chứa của ô lời nhắc. */
 const MAX_TYPED = 20_000;
-/** A permission request never needs more choices than a person can read. */
+/** Yêu cầu cấp quyền không cần nhiều lựa chọn hơn mức người dùng có thể đọc. */
 const MAX_OPTIONS = 20;
 const CONTROL_TIMEOUT_MS = 30_000;
-/** Tool output shown per update: enough to be useful, not enough to bury the turn. */
+/** Đầu ra công cụ mỗi lần cập nhật: đủ hữu ích mà không lấn át lượt xử lý. */
 const MAX_TOOL_OUTPUT_LINES = 8;
 
 type Rec = Record<string, unknown>;
@@ -119,18 +119,18 @@ function reason(err: unknown): string {
 }
 
 // ---------------------------------------------------------------------------
-// The wire, as far as this office needs it
+// Phần giao thức kết nối mà văn phòng cần
 // ---------------------------------------------------------------------------
 
 export interface DshPermissionOption {
   optionId: string;
   name: string;
   kind: string;
-  /** One-shot choices are the only ones ACP offers; kept for the rendered prompt. */
+  /** ACP chỉ cung cấp lựa chọn dùng một lần; giữ lại để hiển thị lời nhắc. */
   once: boolean;
 }
 
-/** The choices a permission request offers, defensively read off the wire. */
+/** Các lựa chọn của yêu cầu cấp quyền, được đọc thận trọng từ kết nối. */
 export function permissionOptions(params: unknown): DshPermissionOption[] {
   const raw = isRec(params) && Array.isArray(params.options) ? params.options : [];
   const options: DshPermissionOption[] = [];
@@ -145,7 +145,7 @@ export function permissionOptions(params: unknown): DshPermissionOption[] {
   return options;
 }
 
-/** What a typed line means while a permission prompt is open: an option, or nothing. */
+/** Ý nghĩa dòng nhập khi lời nhắc cấp quyền đang mở: một lựa chọn, hoặc không có gì. */
 export function permissionChoice(line: string, options: DshPermissionOption[]): DshPermissionOption | undefined {
   const text = line.trim();
   if (!text) return undefined;
@@ -153,7 +153,7 @@ export function permissionChoice(line: string, options: DshPermissionOption[]): 
   return options.find((o) => o.optionId === text) ?? options.find((o) => o.name.toLowerCase() === text.toLowerCase());
 }
 
-/** A one-line notice from the office itself, rather than from the model. */
+/** Thông báo một dòng từ chính văn phòng, thay vì mô hình. */
 function notice(kind: 'info' | 'warn' | 'bad' | 'quiet', text: string): string {
   const glyph = kind === 'bad' ? '✖' : kind === 'warn' ? '▲' : kind === 'quiet' ? '·' : '◆';
   const paint = kind === 'bad' ? V.bad : kind === 'warn' ? V.warn : kind === 'quiet' ? V.muted : V.brand;
@@ -162,51 +162,51 @@ function notice(kind: 'info' | 'warn' | 'bad' | 'quiet', text: string): string {
 }
 
 /**
- * The prompted lines for an outstanding permission request. `remembered` is what the tool call's own
- * row said it would do (see DshRenderer.toolDetail), for a request that carries only the call's id.
+ * Các dòng lời nhắc cho yêu cầu cấp quyền đang chờ. `remembered` là việc dòng của lời gọi công cụ
+ * cho biết sẽ thực hiện (xem DshRenderer.toolDetail), dùng khi yêu cầu chỉ mang id lời gọi.
  */
 export function renderPermission(params: unknown, options: DshPermissionOption[], remembered?: string): string {
   const toolCall = isRec(params) && isRec(params.toolCall) ? params.toolCall : {};
-  // The approval card names the tool the way the harness does, and shows what it will run under it,
-  // in full: what is being approved must never be cut off or left to the model's own description.
+  // Thẻ phê duyệt đặt tên công cụ giống harness và hiển thị nội dung sẽ chạy bên dưới,
+  // đầy đủ: nội dung được phê duyệt không được cắt bớt hay chỉ dựa vào mô tả của mô hình.
   const label = str(toolCall.title) ?? str(toolCall.name);
   const detail = (isRec(toolCall.rawInput) ? toolSummary(toolCall.rawInput, DETAIL_KEYS) : undefined) ?? remembered;
   const what = label ? oneLine(label, 120) : undefined;
   const lines = [
-    `\r\n${V.warn}${BOLD}  ▲ Waiting for approval${V.reset} ${V.secondary}${what ? `Tool ${escapeText(what)} requests privileged execution` : 'A tool call requests privileged execution'}${V.reset}\r\n`,
+    `\r\n${V.warn}${BOLD}  ▲ Đang chờ phê duyệt${V.reset} ${V.secondary}${what ? `Công cụ ${escapeText(what)} yêu cầu thực thi với đặc quyền` : 'Một lời gọi công cụ yêu cầu thực thi với đặc quyền'}${V.reset}\r\n`,
   ];
   if (detail && detail !== label) lines.push(`    ${V.code}${escapeText(oneLine(detail, MAX_TEXT))}${V.reset}\r\n`);
   const width = options.reduce((max, option) => Math.max(max, option.name.length), 0);
   options.forEach((option, index) => {
-    // The card paints reject in the error color and allow in the warning's own; so does this.
+    // Thẻ tô từ chối bằng màu lỗi và cho phép bằng màu cảnh báo; ở đây cũng vậy.
     const paint = /reject|cancel|deny/.test(option.kind) ? V.bad : V.warnEdge;
     lines.push(`  ${paint}${BOLD}${index + 1}${V.reset}${V.faint})${V.reset} ${V.secondary}${escapeText(option.name.padEnd(width))}${V.reset}  ${V.faint}${escapeText(option.kind)}${V.reset}\r\n`);
   });
-  const hint = allowOption(options) ? 'Enter allows once, Esc rejects, or type a number for another choice.' : 'Type a number to choose, or Esc to reject.';
+  const hint = allowOption(options) ? 'Enter cho phép một lần, Esc từ chối, hoặc nhập số để chọn mục khác.' : 'Nhập số để chọn, hoặc Esc để từ chối.';
   lines.push(`  ${V.muted}${hint}${V.reset}\r\n`);
   return lines.join('');
 }
 
 /**
- * The choice the harness's Enter key means: allow once, and only that. A request with no one-shot
- * allow (only "always", say) needs a number typed, so a stray Enter never grants more than one call.
+ * Lựa chọn khi nhấn Enter trong harness: chỉ cho phép một lần. Yêu cầu không có lựa chọn cho phép
+ * một lần (chẳng hạn chỉ có "luôn luôn") cần nhập số, để Enter nhầm không cho phép nhiều lần gọi.
  */
 function allowOption(options: DshPermissionOption[]): DshPermissionOption | undefined {
   return options.find((option) => option.once && /allow|approve|accept/.test(option.kind));
 }
 
-/** What a tool call will act on, most specific first: the approval card shows this, not the model's description of it. */
+/** Đối tượng lời gọi công cụ tác động, cụ thể nhất trước: thẻ phê duyệt hiển thị nội dung này thay mô tả của mô hình. */
 const DETAIL_KEYS = ['command', 'path', 'file_path', 'query', 'pattern', 'url', 'description'];
 
-/** The choice its Escape key means: reject, if the tool offers one. */
+/** Lựa chọn khi nhấn Escape: từ chối, nếu công cụ có cung cấp. */
 function rejectOption(options: DshPermissionOption[]): DshPermissionOption | undefined {
   return options.find((option) => /reject|cancel|deny/.test(option.kind));
 }
 
 /**
- * The ACP `ToolKind` → office action mapping (docs/dsh-acp-integration.md). Kinds are semantic, so
- * they are trusted ahead of the tool's name; a call with no usable kind falls back to the same
- * name-based mapper the other providers use.
+ * Ánh xạ `ToolKind` của ACP → hành động văn phòng (docs/dsh-acp-integration.md). Loại mang ý nghĩa ngữ nghĩa,
+ * nên được ưu tiên hơn tên công cụ; lời gọi không có loại dùng được sẽ quay về cùng bộ ánh xạ
+ * theo tên mà các nhà cung cấp khác sử dụng.
  */
 export function toolKindAction(kind: unknown, name: unknown, title: unknown, rawInput: unknown): WorkerAction | undefined {
   const k = str(kind);
@@ -218,19 +218,19 @@ export function toolKindAction(kind: unknown, name: unknown, title: unknown, raw
     return command ? commandAction(command) : undefined;
   }
   if (k === 'search') {
-    // A code search reads; a web search browses. The title is where the difference shows.
+    // Tìm trong mã là đọc; tìm trên web là duyệt web. Tiêu đề thể hiện sự khác biệt.
     const haystack = `${str(title) ?? ''} ${str(name) ?? ''}`.toLowerCase();
     return /web|fetch|http|url|brows/.test(haystack) ? 'web' : 'read';
   }
   if (!k) return toolAction(name ?? title, rawInput);
-  return undefined; // think, switch_mode, other: plain typing
+  return undefined; // think, switch_mode, other: chỉ gõ văn bản
 }
 
 /**
- * ACP's `usage_update` is context occupancy plus, possibly, a cumulative cost — not the
- * input/output/cache split the office's Usage type wants. Context tokens are reported as `input`
- * with an authoritative `totalTokens`, and cost is only shown when the agent supplies it
- * (docs/dsh-acp-integration.md, usage option 1).
+ * `usage_update` của ACP là mức sử dụng ngữ cảnh cộng chi phí tích lũy nếu có — không phải
+ * phân chia đầu vào/đầu ra/bộ nhớ đệm mà kiểu Usage cần. Token ngữ cảnh được báo là `input`
+ * với `totalTokens` chuẩn xác, và chi phí chỉ hiển thị khi agent cung cấp
+ * (docs/dsh-acp-integration.md, phương án sử dụng 1).
  */
 export function dshUsage(update: unknown): Usage | undefined {
   if (!isRec(update)) return undefined;
@@ -254,42 +254,42 @@ export function dshUsage(update: unknown): Usage | undefined {
 }
 
 export interface RenderedUpdate {
-  /** ANSI text for the worker's terminal (empty when the update is not worth a line). */
+  /** Văn bản ANSI cho terminal nhân viên (rỗng nếu cập nhật không đáng hiển thị một dòng). */
   text: string;
-  /** What the worker should act out now. */
+  /** Hành động nhân viên nên thể hiện lúc này. */
   action?: WorkerAction;
-  /** A tool call that failed, for the hands-on-heads pose. */
+  /** Lời gọi công cụ thất bại, dùng cho tư thế ôm đầu. */
   failed?: boolean;
-  /** Context usage, when the update carried any. */
+  /** Mức sử dụng ngữ cảnh, nếu cập nhật có chứa. */
   usage?: Usage;
 }
 
 /**
- * Renders committed ACP updates into terminal lines, in the harness's own visual language.
+ * Hiển thị các cập nhật ACP đã chốt thành dòng terminal, theo phong cách trực quan của harness.
  *
- * Text is buffered by line rather than written as it streams: a line is emitted only once it is
- * complete, so markdown is formatted whole, a span never splits across chunks, and every line ends
- * CRLF (a bare LF drifting the cursor is what made the first version's output staircase). Reasoning
- * is the harness's "Think" block, each tool call is one row with the harness's own title and
- * summary, a finished tool call is left collapsed the way the chat leaves it, and an approval reads
- * like its approval card. Anything the office does not understand is skipped, never fatal.
+ * Văn bản được đệm theo dòng thay vì ghi ngay khi truyền: dòng chỉ được xuất khi
+ * hoàn chỉnh, để markdown được định dạng trọn vẹn, đoạn không bị chia giữa các khối và mỗi dòng kết thúc bằng
+ * CRLF (LF đơn làm con trỏ lệch, khiến đầu ra bản đầu tiên thành bậc thang). Suy luận
+ * là khối "Suy nghĩ" của harness, mỗi lời gọi công cụ là một dòng có tiêu đề và
+ * tóm tắt riêng; lời gọi hoàn tất được thu gọn như trong trò chuyện, còn phê duyệt hiển thị
+ * như thẻ phê duyệt. Nội dung văn phòng không hiểu sẽ bị bỏ qua, không gây lỗi nghiêm trọng.
  */
 export class DshRenderer {
   private mode: 'text' | 'thought' | undefined;
   private buffer = '';
   private fence = false;
-  /** Tool calls by id, so an update that carries only the id still knows what the tool was. */
+  /** Lời gọi công cụ theo id, để cập nhật chỉ mang id vẫn biết công cụ là gì. */
   private tools = new Map<string, ToolRow>();
   private toolCalls = 0;
 
-  /** What tool call `id` said it would act on, for the approval card. */
+  /** Nội dung lời gọi công cụ `id` cho biết sẽ tác động, dùng cho thẻ phê duyệt. */
   toolDetail(id: string | undefined): string | undefined {
     return id ? this.tools.get(id)?.detail : undefined;
   }
 
   /**
-   * Closes the turn: flush what is left, close an open code fence, and report the turn the way the
-   * chat's process row does ("Worked · 3 tool calls").
+   * Kết thúc lượt: xuất phần còn lại, đóng hàng rào mã đang mở và báo lượt xử lý theo cách
+   * dòng tiến trình trong trò chuyện thể hiện ("Đã xử lý · 3 lần gọi công cụ").
    */
   endTurn(outcome: 'Worked' | 'Stopped' | 'Failed' = 'Worked'): string {
     const out: string[] = [];
@@ -299,7 +299,7 @@ export class DshRenderer {
     const calls = this.toolCalls;
     this.toolCalls = 0;
     const paint = outcome === 'Failed' ? V.bad : outcome === 'Stopped' ? V.warn : V.muted;
-    const count = calls ? ` · ${calls} tool call${calls === 1 ? '' : 's'}` : '';
+    const count = calls ? ` · ${calls} lần gọi công cụ${calls === 1 ? '' : ''}` : '';
     out.push(`${paint}  ${outcome}${count}${V.reset}\r\n`);
     return out.join('');
   }
@@ -337,12 +337,12 @@ export class DshRenderer {
         this.closeFence(out);
         this.flush(out, true);
         const why = toolError(update);
-        out.push(`  ${V.faint}${TOOL_ELBOW}${V.reset} ${V.bad}${escapeText(row.title)} failed${V.reset}${why ? ` ${V.faint}·${V.reset} ${V.muted}${escapeText(why)}${V.reset}` : ''}\r\n`);
+        out.push(`  ${V.faint}${TOOL_ELBOW}${V.reset} ${V.bad}${escapeText(row.title)} thất bại${V.reset}${why ? ` ${V.faint}·${V.reset} ${V.muted}${escapeText(why)}${V.reset}` : ''}\r\n`);
         out.push(...this.toolOutput(update));
         return { text: out.join(''), action: 'failing', failed: true };
       }
-      // completed: the harness leaves a finished tool call collapsed, with no check mark, so there
-      // is nothing to add to the row this tool already printed.
+      // completed: harness giữ lời gọi công cụ hoàn tất ở trạng thái thu gọn, không có dấu kiểm, nên
+      // không cần thêm gì vào dòng công cụ này đã in.
       const action = toolKindAction(update.kind, update.name, update.title, update.rawInput);
       return action ? { text: '', action } : { text: '' };
     }
@@ -361,20 +361,20 @@ export class DshRenderer {
       return { text: out.join('') };
     }
 
-    // plan, current_mode, available_commands and anything newer: not part of this surface.
+    // plan, current_mode, available_commands và nội dung mới hơn: không thuộc giao diện này.
     return { text: '' };
   }
 
-  /** Buffers streamed text for `mode`, flushing whole lines as they complete. */
+  /** Đệm văn bản truyền đến cho `mode`, xuất trọn dòng khi hoàn tất. */
   private write(out: string[], mode: 'text' | 'thought', text: string): void {
     if (this.mode !== mode) {
       const wasThinking = this.mode === 'thought';
       this.closeFence(out);
       this.flush(out, true);
       this.mode = mode;
-      // The chat introduces reasoning with a "Think" row; give the block the same heading, and let
-      // the answer start clear of it.
-      if (mode === 'thought') out.push(`${V.secondary}  ✻ Think${V.reset}\r\n`);
+      // Trò chuyện mở đầu suy luận bằng dòng "Suy nghĩ"; đặt cùng tiêu đề cho khối và để
+      // câu trả lời bắt đầu tách biệt.
+      if (mode === 'thought') out.push(`${V.secondary}  ✻ Suy nghĩ${V.reset}\r\n`);
       else if (wasThinking) out.push('\r\n');
     }
     this.buffer += text;
@@ -382,9 +382,9 @@ export class DshRenderer {
   }
 
   private flush(out: string[], final: boolean): void {
-    // Model text is untrusted: keep newlines and tabs, and strip whole escape sequences (colors,
-    // cursor moves, window titles) before anything else looks at the text, so no trace of one can
-    // show up as if the model had typed it.
+    // Văn bản mô hình không đáng tin cậy: giữ xuống dòng và tab, loại toàn bộ chuỗi thoát (màu,
+    // di chuyển con trỏ, tiêu đề cửa sổ) trước mọi bước xử lý khác, để không còn dấu vết nào
+    // hiển thị như thể mô hình đã gõ chúng.
     this.buffer = escapeText(this.buffer.replace(/\r\n?/g, '\n'));
     for (;;) {
       const nl = this.buffer.indexOf('\n');
@@ -393,7 +393,7 @@ export class DshRenderer {
       this.buffer = this.buffer.slice(nl + 1);
       out.push(this.line(line));
     }
-    // A single line that never ends still has to show something before it is finished.
+    // Một dòng kéo dài không kết thúc vẫn phải hiển thị gì đó trước khi hoàn tất.
     if (this.buffer.length > 4000) {
       out.push(this.line(this.buffer));
       this.buffer = '';
@@ -404,7 +404,7 @@ export class DshRenderer {
     }
   }
 
-  /** One complete line, styled for what it is: fenced code, reasoning, or the answer. */
+  /** Một dòng hoàn chỉnh, định dạng theo nội dung: mã có hàng rào, suy luận hoặc câu trả lời. */
   private line(raw: string): string {
     const text = raw.replace(/\t/g, '  ').replace(/\s+$/, '');
     const probe = text.trim();
@@ -428,7 +428,7 @@ export class DshRenderer {
     out.push(`  ${V.faintBg}└─${V.reset}\r\n`);
   }
 
-  /** A failing tool's own output, tail-first, so it says why without burying the turn. */
+  /** Đầu ra công cụ thất bại, lấy phần cuối trước, để nêu lý do mà không lấn át lượt xử lý. */
   private toolOutput(update: Rec): string[] {
     const text = contentText(update);
     if (!text) return [];
@@ -437,50 +437,50 @@ export class DshRenderer {
     const shown = lines.slice(-MAX_TOOL_OUTPUT_LINES);
     const omitted = lines.length - shown.length;
     const out = shown.map((line) => `      ${V.muted}${escapeText(oneLine(line, MAX_LINE))}${V.reset}\r\n`);
-    if (omitted > 0) out.unshift(`      ${V.faint}… ${omitted} more line${omitted === 1 ? '' : 's'}${V.reset}\r\n`);
+    if (omitted > 0) out.unshift(`      ${V.faint}… ${omitted} dòng nữa${omitted === 1 ? '' : ''}${V.reset}\r\n`);
     return out;
   }
 }
 
-/** One tool call as the chat draws it: a leading icon, a title, and a one-line summary. */
+/** Một lời gọi công cụ như trong trò chuyện: biểu tượng đầu dòng, tiêu đề và tóm tắt một dòng. */
 interface ToolRow {
   icon: string;
   title: string;
   summary?: string;
-  /** What it acts on (the command, the path), for an approval that names only the call's id. */
+  /** Đối tượng tác động (lệnh, đường dẫn), dùng khi phê duyệt chỉ nêu id lời gọi. */
   detail?: string;
 }
 
 /**
- * The harness's own tool rows: it picks a title and which argument to summarize by the tool's wire
- * name (its client has no per-ToolKind icon table), so this mirrors that table as closely as a
- * terminal can. The icons are glyphs standing in for the SVGs the chat draws.
+ * Các dòng công cụ riêng của harness: chọn tiêu đề và đối số cần tóm tắt theo tên công cụ trên
+ * kết nối (ứng dụng khách không có bảng biểu tượng theo ToolKind), nên mô phỏng bảng đó sát nhất trong
+ * khả năng terminal. Các ký tự biểu tượng thay cho SVG giao diện trò chuyện vẽ.
  */
 const TOOL_ROWS: { name: RegExp; icon: string; title: string; keys: string[] }[] = [
   { name: /^(pwsh|bash)$/, icon: '❯', title: 'Bash', keys: ['description', 'command'] },
-  { name: /^run_code$/, icon: '{ }', title: 'Code', keys: ['description'] },
-  { name: /^read_image$/, icon: '▤', title: 'Read image', keys: ['path', 'file_path'] },
-  { name: /^read$/, icon: '▤', title: 'Read', keys: ['path', 'file_path', 'url'] },
-  { name: /^web_fetch$/, icon: '⇅', title: 'Fetch', keys: ['url'] },
-  { name: /^web_search$/, icon: '⌕', title: 'Search', keys: ['query', 'url'] },
+  { name: /^run_code$/, icon: '{ }', title: 'Mã', keys: ['description'] },
+  { name: /^read_image$/, icon: '▤', title: 'Đọc ảnh', keys: ['path', 'file_path'] },
+  { name: /^read$/, icon: '▤', title: 'Đọc', keys: ['path', 'file_path', 'url'] },
+  { name: /^web_fetch$/, icon: '⇅', title: 'Tải về', keys: ['url'] },
+  { name: /^web_search$/, icon: '⌕', title: 'Tìm kiếm', keys: ['query', 'url'] },
   { name: /^grep$/, icon: '⌕', title: 'Grep', keys: ['pattern', 'path'] },
   { name: /^glob$/, icon: '⌕', title: 'Glob', keys: ['pattern', 'path'] },
-  { name: /^write$/, icon: '✎', title: 'Write', keys: ['path', 'file_path'] },
-  { name: /^edit$/, icon: '✎', title: 'Edit', keys: ['path', 'file_path'] },
+  { name: /^write$/, icon: '✎', title: 'Ghi', keys: ['path', 'file_path'] },
+  { name: /^edit$/, icon: '✎', title: 'Chỉnh sửa', keys: ['path', 'file_path'] },
 ];
 
-/** The fallback for a tool this office does not know, from its semantic kind. */
+/** Phương án dự phòng cho công cụ văn phòng không biết, dựa trên loại ngữ nghĩa. */
 function kindRow(kind: unknown): { icon: string; title: string; keys: string[] } {
   const k = str(kind);
-  if (k === 'read') return { icon: '▤', title: 'Read', keys: ['path', 'file_path'] };
-  if (k === 'edit' || k === 'delete' || k === 'move') return { icon: '✎', title: 'Edit', keys: ['path', 'file_path'] };
+  if (k === 'read') return { icon: '▤', title: 'Đọc', keys: ['path', 'file_path'] };
+  if (k === 'edit' || k === 'delete' || k === 'move') return { icon: '✎', title: 'Chỉnh sửa', keys: ['path', 'file_path'] };
   if (k === 'execute') return { icon: '❯', title: 'Bash', keys: ['description', 'command'] };
-  if (k === 'search') return { icon: '⌕', title: 'Search', keys: ['query', 'pattern'] };
-  if (k === 'fetch') return { icon: '⇅', title: 'Fetch', keys: ['url'] };
-  return { icon: '✦', title: 'Tool call', keys: [] };
+  if (k === 'search') return { icon: '⌕', title: 'Tìm kiếm', keys: ['query', 'pattern'] };
+  if (k === 'fetch') return { icon: '⇅', title: 'Tải về', keys: ['url'] };
+  return { icon: '✦', title: 'Lời gọi công cụ', keys: [] };
 }
 
-/** The first of the harness's summary keys the tool actually sent, else its first short string. */
+/** Khóa tóm tắt đầu tiên của harness mà công cụ thực sự gửi, nếu không thì chuỗi ngắn đầu tiên. */
 function toolSummary(input: Rec, keys: string[]): string | undefined {
   for (const key of keys) {
     const value = str(input[key]);
@@ -492,31 +492,31 @@ function toolSummary(input: Rec, keys: string[]): string | undefined {
   return undefined;
 }
 
-/** The row for a tool call, keeping what was already shown when an update carries only its id. */
+/** Dòng lời gọi công cụ, giữ nội dung đã hiển thị khi cập nhật chỉ mang id. */
 function toolRow(update: Rec, remembered?: ToolRow): ToolRow {
   const wireName = (str(update.name) ?? str(update.title) ?? '').toLowerCase();
   const known = TOOL_ROWS.find((row) => row.name.test(wireName));
   const kind = str(update.kind);
-  // A tool this office knows by name, else by what the call is doing, else what the row already said.
+  // Chọn công cụ biết theo tên, rồi theo việc lời gọi thực hiện, rồi theo nội dung dòng đã có.
   const described = known ?? (wireName || kind ? kindRow(kind) : undefined);
   const base = described ?? remembered ?? kindRow(undefined);
   const input = isRec(update.rawInput) ? update.rawInput : undefined;
   let summary = input ? toolSummary(input, described?.keys ?? []) : undefined;
   if (!summary) summary = remembered?.summary;
-  // An unknown tool's row leads with the tool's own name, the way the chat's generic row does.
+  // Dòng công cụ chưa biết mở đầu bằng tên riêng của công cụ, giống dòng chung trong trò chuyện.
   const raw = str(update.title) ?? str(update.name);
   if (!described && raw) summary = summary && summary !== raw ? `${oneLine(raw, 60)} · ${summary}` : oneLine(raw, 60);
   const detail = (input ? toolSummary(input, DETAIL_KEYS) : undefined) ?? remembered?.detail;
   return { icon: base.icon, title: base.title, summary: summary ? oneLine(summary, 160) : undefined, detail: detail ? bounded(detail) : undefined };
 }
 
-/** A tool row: icon, title, then the harness's dot separator before the summary. */
+/** Một dòng công cụ: biểu tượng, tiêu đề, rồi dấu chấm phân cách của harness trước tóm tắt. */
 function toolLine(row: ToolRow): string {
   const summary = row.summary ? ` ${V.faint}·${V.reset} ${V.muted}${escapeText(row.summary)}${V.reset}` : '';
   return `  ${V.faint}${row.icon}${V.reset} ${V.secondary}${escapeText(row.title)}${V.reset}${summary}\r\n`;
 }
 
-/** Why a tool failed, from its raw output or its content blocks. */
+/** Lý do công cụ thất bại, lấy từ đầu ra thô hoặc các khối nội dung. */
 function toolError(update: Rec): string | undefined {
   const raw = update.rawOutput;
   if (isRec(raw)) {
@@ -528,7 +528,7 @@ function toolError(update: Rec): string | undefined {
   return text ? oneLine(text, 200) : undefined;
 }
 
-/** The text of a tool update's content blocks, in order. */
+/** Văn bản các khối nội dung trong cập nhật công cụ, theo thứ tự. */
 function contentText(update: Rec): string | undefined {
   const items = Array.isArray(update.content) ? update.content : [];
   const parts: string[] = [];
@@ -548,26 +548,26 @@ function contentText(update: Rec): string | undefined {
 }
 
 /**
- * Drop control characters and whole escape sequences from text the harness sent, so it cannot drive
- * the terminal — and so the remains of a sequence (`[2J`) never show up as if the model typed it.
+ * Loại ký tự điều khiển và toàn bộ chuỗi thoát khỏi văn bản harness gửi, để chúng không điều khiển
+ * terminal — và để phần còn lại của chuỗi (`[2J`) không hiển thị như thể mô hình đã gõ.
  */
 function escapeText(text: string): string {
   return text
-    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '') // OSC … BEL/ST (titles, hyperlinks)
-    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '') // CSI (colors, cursor, clears)
-    .replace(/\x1b[@-Z\\-_]/g, '') // other two-byte escapes
-    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, ''); // whatever is left: BEL, 8-bit C1 (CSI, OSC), bidi overrides
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '') // OSC … BEL/ST (tiêu đề, siêu liên kết)
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '') // CSI (màu, con trỏ, xóa)
+    .replace(/\x1b[@-Z\\-_]/g, '') // các chuỗi thoát hai byte khác
+    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, ''); // phần còn lại: BEL, C1 8 bit (CSI, OSC), ghi đè hướng văn bản
 }
 
-/** Text the office writes into a DSH terminal that did not come through the renderer (a prompt, an error). */
+/** Văn bản văn phòng ghi vào terminal DSH không đi qua bộ hiển thị (lời nhắc, lỗi). */
 export function terminalSafe(text: string): string {
   return escapeText(text);
 }
 
 /**
- * A small markdown renderer for the terminal, standing in for the chat's rich text: headings, rules,
- * quotes, bullets, bold, italic, inline code and links. Streaming is line-buffered upstream, so a
- * span is never split across chunks.
+ * Bộ hiển thị markdown nhỏ cho terminal, thay văn bản có định dạng: tiêu đề, đường kẻ,
+ * trích dẫn, dấu đầu dòng, đậm, nghiêng, mã nội dòng và liên kết. Luồng được đệm theo dòng phía trước, nên
+ * đoạn văn bản không bị chia giữa các khối.
  */
 function markdown(text: string, base: string): string {
   const heading = /^\s{0,3}(#{1,6})\s+(.*)$/.exec(text);
@@ -581,11 +581,11 @@ function markdown(text: string, base: string): string {
 }
 
 /**
- * Inline spans, always falling back to the line's own color after each one.
+ * Các đoạn nội dòng, luôn trở về màu của dòng sau mỗi đoạn.
  *
- * Every span is swapped for a placeholder before the next pattern runs, and the ANSI is substituted
- * at the end: the escapes themselves contain `[`, which the link pattern would otherwise match
- * backwards into, corrupting every span on the line.
+ * Mỗi đoạn được thay bằng ký hiệu giữ chỗ trước khi chạy mẫu tiếp theo, rồi ANSI được thay vào
+ * ở cuối: bản thân chuỗi thoát chứa `[`, nếu không mẫu liên kết sẽ khớp ngược
+ * vào đó, làm hỏng mọi đoạn trên dòng.
  */
 function inline(raw: string, base: string): string {
   const painted: string[] = [];
@@ -602,7 +602,7 @@ function inline(raw: string, base: string): string {
   return text.replace(/\u0001(\d+)\u0001/g, (_all, index: string) => painted[Number(index)] ?? '');
 }
 
-/** The choices a select configuration option advertises, flattened across its groups. */
+/** Các lựa chọn của tùy chọn cấu hình dạng danh sách, được làm phẳng qua các nhóm. */
 export function configOptionValues(option: unknown): { value: string; name?: string }[] {
   if (!isRec(option) || !Array.isArray(option.options)) return [];
   const values: { value: string; name?: string }[] = [];
@@ -612,29 +612,29 @@ export function configOptionValues(option: unknown): { value: string; name?: str
     if (value) values.push({ value, name: str(entry.name) });
   };
   for (const entry of option.options) {
-    // Model options arrive grouped by provider: [{group, name, options: [...]}].
+    // Các tùy chọn mô hình được nhóm theo nhà cung cấp: [{group, name, options: [...]}].
     if (isRec(entry) && Array.isArray(entry.options)) for (const inner of entry.options) add(inner);
     else add(entry);
   }
   return values;
 }
 
-/** The model inside an advertised route value, which DSH serializes as a JSON [provider, model] pair. */
+/** Mô hình trong giá trị định tuyến được công bố, được DSH tuần tự hóa thành cặp JSON [provider, model]. */
 function routeModel(value: string): string | undefined {
   try {
     const parsed: unknown = JSON.parse(value);
     if (Array.isArray(parsed) && typeof parsed[parsed.length - 1] === 'string') return String(parsed[parsed.length - 1]);
   } catch {
-    // Not a route tuple: the value is already the id itself.
+    // Không phải bộ giá trị định tuyến: giá trị đã là chính id.
   }
   return undefined;
 }
 
 /**
- * Match what someone typed against the live catalog. DSH model values are opaque route tuples
- * (`["deepseek-official","deepseek-v4-pro"]`), so a person is far more likely to type the model
- * name: accept the exact value, the option's label, or the model inside the tuple. Anything that
- * matches nothing is passed through unchanged and the harness has the final say.
+ * Đối chiếu nội dung nhập với danh mục hiện tại. Giá trị mô hình DSH là bộ định tuyến không minh bạch
+ * (`["deepseek-official","deepseek-v4-pro"]`), nên người dùng thường nhập tên mô hình hơn:
+ * chấp nhận giá trị chính xác, nhãn lựa chọn hoặc mô hình trong bộ. Nội dung không
+ * khớp được chuyển nguyên trạng và harness quyết định cuối cùng.
  */
 export function resolveConfigValue(input: string, option: unknown): string {
   const wanted = input.trim();
@@ -649,17 +649,17 @@ export function resolveConfigValue(input: string, option: unknown): string {
 }
 
 /**
- * The office's effort levels on DSH's ladder (`off`, `low`, `high`, `max`). The office offers one
- * shared set for Claude and DSH, so the middle levels land on the nearest rung DSH has.
+ * Các mức nỗ lực của văn phòng trên thang DSH (`off`, `low`, `high`, `max`). Văn phòng dùng một
+ * bộ chung cho Claude và DSH, nên các mức giữa được quy về bậc gần nhất DSH có.
  */
 export function dshEffort(effort: AgentEffort): string {
   if (effort === 'low') return 'low';
   if (effort === 'xhigh' || effort === 'max') return 'max';
-  return 'high'; // medium and high: DSH's default balance
+  return 'high'; // medium và high: mức cân bằng mặc định của DSH
 }
 
 // ---------------------------------------------------------------------------
-// Launch configuration
+// Cấu hình khởi chạy
 // ---------------------------------------------------------------------------
 
 export function dshSessionsRoot(dataDir: string): string {
@@ -667,8 +667,8 @@ export function dshSessionsRoot(dataDir: string): string {
 }
 
 /**
- * `dsh` argv: the office's own `--agent-args` first (so a DSH worker respects them), then the
- * profile, then the patch overlays. A trailing `--profile` wins over anything prepended.
+ * argv của `dsh`: `--agent-args` của văn phòng trước (để nhân viên DSH tuân theo), rồi đến
+ * cấu hình và các bản vá phủ lên. `--profile` ở cuối ưu tiên hơn mọi giá trị thêm phía trước.
  */
 export function dshArgs(options: { profile: string; patches?: string[]; extra?: string[] }): string[] {
   const args = [...(options.extra ?? [])];
@@ -678,14 +678,14 @@ export function dshArgs(options: { profile: string; patches?: string[]; extra?: 
 }
 
 /**
- * The patch overlay that keeps a floor's DSH sessions under the office's own directory instead of
- * the user's `~/.dsh/sessions`, so the office can list and resume exactly what it started.
- * Written once per floor; the same file serves every DSH worker on it.
+ * Bản vá phủ lên giữ các phiên DSH của tầng trong thư mục riêng của văn phòng thay vì
+ * `~/.dsh/sessions` của người dùng, để văn phòng liệt kê và tiếp tục đúng các phiên đã tạo.
+ * Ghi một lần mỗi tầng; cùng một tệp phục vụ mọi nhân viên DSH trên tầng đó.
  */
 export function writeDshPatch(dataDir: string): string {
   const file = path.join(dataDir, DSH_PATCH_FILE);
   const body = [
-    '# Written by the office: keep DeepSeek Harness sessions in this checkout.',
+    '# Do văn phòng ghi: giữ các phiên DeepSeek Harness trong bản mã này.',
     '- id: session-persistence-jsonl',
     '  config:',
     `    root: ${JSON.stringify(dshSessionsRoot(dataDir))}`,
@@ -698,38 +698,38 @@ export function writeDshPatch(dataDir: string): string {
 }
 
 export interface DshLaunch {
-  /** The executable to run: the configured `dsh`, or one a test points at a fake agent. */
+  /** Tệp thực thi cần chạy: `dsh` đã cấu hình, hoặc tệp kiểm thử trỏ tới agent giả. */
   file: string;
   args: string[];
   cwd: string;
   env: NodeJS.ProcessEnv;
-  /** A model chosen for this worker, applied through `session/set_config_option`. */
+  /** Mô hình được chọn cho nhân viên này, áp dụng qua `session/set_config_option`. */
   model?: string;
   effort?: AgentEffort;
-  /** The session to carry on, when there is one (R on an exited worker, or a restart). */
+  /** Phiên cần tiếp tục, nếu có (R trên nhân viên đã thoát, hoặc khởi động lại). */
   resumeSessionId?: string;
-  /** Sent as the first prompt once the session is ready. */
+  /** Gửi làm lời nhắc đầu tiên khi phiên sẵn sàng. */
   firstPrompt?: string;
 }
 
 export interface DshEvents {
-  /** ANSI text for the worker's terminal. */
+  /** Văn bản ANSI cho terminal nhân viên. */
   output(text: string): void;
   status(status: WorkerStatus): void;
   action(action: WorkerAction | undefined): void;
   usage(usage: Usage): void;
-  /** The session id the agent handed back, for the worker's card and for resume. */
+  /** Id phiên agent trả về, dùng cho thẻ nhân viên và để tiếp tục phiên. */
   session(sessionId: string): void;
-  /** A prompt someone typed into the terminal, for the worker's task card. */
+  /** Lời nhắc nhập vào terminal, dùng cho thẻ nhiệm vụ nhân viên. */
   prompted(text: string): void;
-  /** The child process ended. `quiet` marks a close the office asked for. */
+  /** Tiến trình con đã kết thúc. `quiet` đánh dấu lần đóng do văn phòng yêu cầu. */
   exit(code: number | null, error: string | undefined, quiet: boolean): void;
 }
 
 /**
- * One DSH worker's ACP connection. Serializes prompts (ACP allows one per session), answers
- * permission requests from the person at the terminal, and renders every update into the worker's
- * headless terminal through `events.output`.
+ * Kết nối ACP của một nhân viên DSH. Tuần tự hóa lời nhắc (ACP cho phép một mỗi phiên), trả lời
+ * yêu cầu cấp quyền từ người dùng tại terminal và hiển thị mọi cập nhật vào terminal
+ * không giao diện của nhân viên qua `events.output`.
  */
 export class DshSession {
   private child?: ChildProcessWithoutNullStreams;
@@ -759,7 +759,7 @@ export class DshSession {
     return this.started && !this.finished;
   }
 
-  /** Spawns the child and runs the ACP handshake. Everything after is driven by updates. */
+  /** Tạo tiến trình con và thực hiện bắt tay ACP. Mọi thứ sau đó do các cập nhật điều khiển. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -792,18 +792,18 @@ export class DshSession {
     void this.handshake();
   }
 
-  /** Keystrokes from a browser: echoed, buffered to a line, submitted on Enter (see the doc). */
+  /** Phím từ trình duyệt: hiển thị lại, đệm thành dòng, gửi khi nhấn Enter (xem tài liệu). */
   writeInput(data: string): void {
     if (this.finished || !this.started) return;
     if (data === '\x1b') {
       this.cancelTurn();
       return;
     }
-    // Arrow/function keys arrive as escape sequences: swallow them rather than typing them in.
+    // Phím mũi tên/chức năng đến dưới dạng chuỗi thoát: bỏ qua thay vì nhập chúng.
     const cleaned = data.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\x1bO[@-~]/g, '');
-    // A browser sends each key on its own, so Enter is a lone "\r". Several characters at once are a
-    // paste, and a blank line in a paste must not press the approval's Enter (allow once); a choice
-    // typed out ("1", an option's name) still has to match one of those listed.
+    // Trình duyệt gửi riêng từng phím, nên Enter là một "\r" đơn lẻ. Nhiều ký tự cùng lúc là nội dung
+    // dán, và dòng trống trong nội dung dán không được kích hoạt Enter phê duyệt (cho phép một lần); lựa chọn
+    // được nhập ("1", tên tùy chọn) vẫn phải khớp một mục trong danh sách.
     const burst = [...cleaned].length > 1;
     let echo = '';
     const flushEcho = () => {
@@ -832,12 +832,12 @@ export class DshSession {
     flushEcho();
   }
 
-  /** A prompt from the office (the prompt box, the queue, a board agent): echoed, then submitted. */
+  /** Lời nhắc từ văn phòng (ô lời nhắc, hàng đợi, agent trên bảng): hiển thị lại rồi gửi. */
   prompt(text: string): void {
     const clean = text.replace(/\r\n?/g, '\n').trim();
     if (!clean) return;
     if (this.prompting) {
-      this.events.output(notice('warn', 'one prompt at a time — this turn is still running'));
+      this.events.output(notice('warn', 'mỗi lần một lời nhắc — lượt này vẫn đang chạy'));
       return;
     }
     this.events.output(`${V.brand}${V.bold}>${V.reset} ${V.text}${escapeText(bounded(clean, MAX_LINE)).replace(/\n/g, '\r\n  ')}${V.reset}\r\n`);
@@ -845,9 +845,9 @@ export class DshSession {
   }
 
   /**
-   * Escape / Ctrl+C. On an open approval this is the harness's Reject, which the tool records and
-   * the turn carries on around; a tool that offers no reject choice is cancelled outright. With no
-   * question open, it cancels the turn in flight.
+   * Escape / Ctrl+C. Khi phê duyệt đang mở, đây là Từ chối của harness, được công cụ ghi nhận và
+   * lượt xử lý tiếp tục; công cụ không có lựa chọn từ chối bị hủy hẳn. Khi không có
+   * câu hỏi đang mở, thao tác này hủy lượt đang chạy.
    */
   cancelTurn(): void {
     if (this.finished) return;
@@ -858,7 +858,7 @@ export class DshSession {
       return;
     }
     if (this.prompting) {
-      this.events.output(`\r\n${notice('quiet', 'cancelled')}`);
+      this.events.output(`\r\n${notice('quiet', 'đã hủy')}`);
       this.notify('session/cancel', { sessionId: this.sessionId });
       return;
     }
@@ -866,12 +866,12 @@ export class DshSession {
     this.events.output('\r\n');
   }
 
-  /** Sends home: close the session quietly, then end the child. */
+  /** Cho về: đóng phiên một cách yên lặng rồi kết thúc tiến trình con. */
   close(): void {
     if (this.closing || this.finished) return;
     this.closing = true;
     if (this.sessionId) {
-      // session/close is a request, but the office does not wait on it: the child goes either way.
+      // session/close là yêu cầu, nhưng văn phòng không chờ: tiến trình con vẫn kết thúc trong mọi trường hợp.
       this.send({ jsonrpc: '2.0', id: ++this.nextId, method: 'session/close', params: { sessionId: this.sessionId } });
     }
     const child = this.child;
@@ -879,12 +879,12 @@ export class DshSession {
       try {
         child?.kill('SIGTERM');
       } catch {
-        // already gone
+        // đã kết thúc
       }
     }, 500).unref?.();
   }
 
-  // --- the handshake, and everything the agent sends back -------------------
+  // --- bắt tay và mọi nội dung agent gửi lại -------------------
 
   private async handshake(): Promise<void> {
     try {
@@ -894,12 +894,12 @@ export class DshSession {
         clientInfo: { name: 'agent-office', version: '0.1.0' },
       });
     } catch (err) {
-      this.fail(`DeepSeek Harness did not answer initialize: ${reason(err)}`);
+      this.fail(`DeepSeek Harness không phản hồi initialize: ${reason(err)}`);
       return;
     }
 
-    // Only this worker's own session is carried on. Every desk without a worktree shares the checkout,
-    // so "the newest session in this directory" may be another worker's, even one still running.
+    // Chỉ tiếp tục phiên riêng của nhân viên này. Mọi bàn không có worktree dùng chung bản mã,
+    // nên "phiên mới nhất trong thư mục này" có thể thuộc nhân viên khác, thậm chí vẫn đang chạy.
     let ready = false;
     if (this.launch.resumeSessionId) ready = await this.tryResume(this.launch.resumeSessionId);
     if (!ready && !(await this.newSession())) return;
@@ -913,12 +913,12 @@ export class DshSession {
     try {
       const result = await this.request('session/new', { cwd: this.launch.cwd, mcpServers: [] });
       const id = isRec(result) ? str(result.sessionId) : undefined;
-      if (!id) throw new Error('session/new returned no session id');
+      if (!id) throw new Error('session/new không trả về id phiên');
       this.adopt(id, isRec(result) ? result.configOptions : undefined);
-      this.events.output(notice('info', 'DeepSeek Harness ready'));
+      this.events.output(notice('info', 'DeepSeek Harness đã sẵn sàng'));
       return true;
     } catch (err) {
-      this.fail(`DeepSeek Harness could not start a session: ${reason(err)}`);
+      this.fail(`DeepSeek Harness không thể khởi tạo phiên: ${reason(err)}`);
       return false;
     }
   }
@@ -927,10 +927,10 @@ export class DshSession {
     try {
       const result = await this.request('session/resume', { sessionId: id, cwd: this.launch.cwd, mcpServers: [] });
       this.adopt(id, isRec(result) ? result.configOptions : undefined);
-      this.events.output(notice('info', `resumed session ${id}`));
+      this.events.output(notice('info', `đã tiếp tục phiên ${id}`));
       return true;
     } catch (err) {
-      this.events.output(notice('quiet', `could not resume session ${id}: ${oneLine(reason(err), 200)}`));
+      this.events.output(notice('quiet', `không thể tiếp tục phiên ${id}: ${oneLine(reason(err), 200)}`));
       return false;
     }
   }
@@ -941,7 +941,7 @@ export class DshSession {
     this.events.session(id);
   }
 
-  /** Model and reasoning effort chosen for this worker, if the live catalog offers them. */
+  /** Mô hình và mức nỗ lực suy luận được chọn cho nhân viên này, nếu danh mục hiện tại có cung cấp. */
   private async applyChoices(): Promise<void> {
     if (this.launch.model) await this.setConfig('model', this.launch.model);
     if (this.launch.effort) await this.setConfig('reasoning_effort', dshEffort(this.launch.effort));
@@ -950,7 +950,7 @@ export class DshSession {
   private async setConfig(configId: string, wanted: string): Promise<void> {
     const option = this.configOptions.find((entry) => str(entry.id) === configId);
     if (!option) {
-      this.events.output(notice('quiet', `the harness advertises no ${configId}; keeping the profile default`));
+      this.events.output(notice('quiet', `harness không cung cấp ${configId}; giữ mặc định của cấu hình`));
       return;
     }
     const value = resolveConfigValue(wanted, option);
@@ -960,14 +960,14 @@ export class DshSession {
       if (Array.isArray(options)) this.configOptions = options.filter(isRec);
       this.events.output(notice('quiet', `${configId} → ${oneLine(value, 160)}`));
     } catch (err) {
-      // A stale saved model must not fail the launch: the profile default stays in force.
-      this.events.output(notice('warn', `${configId} "${oneLine(wanted, 120)}" was not accepted (${oneLine(reason(err), 160)}); keeping the profile default`));
+      // Mô hình đã lưu lỗi thời không được làm khởi chạy thất bại: cấu hình mặc định vẫn có hiệu lực.
+      this.events.output(notice('warn', `${configId} "${oneLine(wanted, 120)}" không được chấp nhận (${oneLine(reason(err), 160)}); giữ mặc định của cấu hình`));
     }
   }
 
   private sendPrompt(clean: string): void {
     if (!this.sessionId) {
-      this.events.output(notice('bad', 'no session to prompt yet'));
+      this.events.output(notice('bad', 'chưa có phiên để gửi lời nhắc'));
       return;
     }
     this.prompting = true;
@@ -978,14 +978,14 @@ export class DshSession {
         const stop = isRec(result) ? str(result.stopReason) : undefined;
         this.events.output(this.renderer.endTurn(stop === 'cancelled' ? 'Stopped' : 'Worked'));
         this.events.action(undefined);
-        // "Worked" and "Stopped" are the harness's own words for those two endings.
+        // "Worked" và "Stopped" là từ riêng của harness cho hai kiểu kết thúc đó.
         if (stop && stop !== 'end_turn' && stop !== 'cancelled') this.events.output(notice('quiet', oneLine(stop, 80)));
         this.events.status('done');
       })
       .catch((err) => {
         this.prompting = false;
         this.events.output(this.renderer.endTurn('Failed'));
-        this.events.output(notice('bad', `prompt failed: ${oneLine(reason(err), 300)}`));
+        this.events.output(notice('bad', `gửi lời nhắc thất bại: ${oneLine(reason(err), 300)}`));
         this.events.action(undefined);
         this.events.status('done');
       });
@@ -996,11 +996,11 @@ export class DshSession {
     this.line = '';
     this.events.output('\r\n');
     if (this.permission) {
-      // Enter on an empty line is the harness's Allow once; a number picks a listed choice.
+      // Enter trên dòng trống là Cho phép một lần của harness; nhập số để chọn mục trong danh sách.
       if (!text.trim()) {
         const once = allowOption(this.permission.options);
         if (once) this.answerPermission(once.optionId);
-        else this.events.output(notice('warn', 'no allow-once choice here: type a listed number, or Esc'));
+        else this.events.output(notice('warn', 'không có lựa chọn cho phép một lần: nhập số trong danh sách, hoặc Esc'));
         return;
       }
       const pick = permissionChoice(text, this.permission.options);
@@ -1008,12 +1008,12 @@ export class DshSession {
         this.answerPermission(pick.optionId);
         return;
       }
-      this.events.output(notice('warn', 'Enter allows once, Esc rejects, or type a listed number'));
+      this.events.output(notice('warn', 'Enter cho phép một lần, Esc từ chối, hoặc nhập số trong danh sách'));
       return;
     }
     if (text.trim()) {
       const clean = text.trim();
-      // The office can see prompts it sends itself; this one came from the terminal, so it is told.
+      // Văn phòng biết lời nhắc nó tự gửi; lời nhắc này đến từ terminal nên cần thông báo lại.
       this.events.prompted(clean);
       this.sendPrompt(clean);
     }
@@ -1025,10 +1025,10 @@ export class DshSession {
     this.permission = undefined;
     const outcome = cancelled || !optionId ? { outcome: 'cancelled' } : { outcome: 'selected', optionId };
     this.send({ jsonrpc: '2.0', id: permission.id, result: { outcome } });
-    const label = cancelled || !optionId ? 'permission cancelled' : `permission answered: ${oneLine(optionId, 80)}`;
+    const label = cancelled || !optionId ? 'đã hủy yêu cầu cấp quyền' : `đã trả lời yêu cầu cấp quyền: ${oneLine(optionId, 80)}`;
     this.events.output(notice('quiet', label));
-    // Answering a prompt's question puts the turn back to work; answering autonomous work leaves the
-    // session ready for the next prompt.
+    // Trả lời câu hỏi của lời nhắc đưa lượt xử lý trở lại làm việc; trả lời tác vụ tự động để
+    // phiên sẵn sàng cho lời nhắc tiếp theo.
     this.events.status(this.prompting ? 'working' : 'idle');
   }
 
@@ -1048,7 +1048,7 @@ export class DshSession {
     if (rendered.action !== undefined) this.events.action(rendered.action);
   }
 
-  // --- framing --------------------------------------------------------------
+  // --- phân khung --------------------------------------------------------------
 
   private read(chunk: string): void {
     this.buffer += chunk;
@@ -1062,19 +1062,19 @@ export class DshSession {
       try {
         message = JSON.parse(frame);
       } catch {
-        this.events.output(notice('quiet', 'unreadable ACP frame'));
+        this.events.output(notice('quiet', 'không đọc được khung ACP'));
         continue;
       }
       try {
         this.dispatch(message);
       } catch (err) {
-        this.events.output(notice('quiet', `ACP frame skipped: ${oneLine(reason(err), 200)}`));
+        this.events.output(notice('quiet', `đã bỏ qua khung ACP: ${oneLine(reason(err), 200)}`));
       }
     }
-    // A frame that never ends is not a frame: drop it rather than grow without bound.
+    // Khung không bao giờ kết thúc không phải khung hợp lệ: bỏ đi thay vì để tăng vô hạn.
     if (this.buffer.length > MAX_FRAME) {
       this.buffer = '';
-      this.events.output(notice('quiet', 'oversized ACP frame dropped'));
+      this.events.output(notice('quiet', 'đã loại bỏ khung ACP quá lớn'));
     }
   }
 
@@ -1099,19 +1099,19 @@ export class DshSession {
   }
 
   private errorText(error: unknown): string {
-    if (isRec(error)) return str(error.message) ?? 'unknown error';
-    return 'unknown error';
+    if (isRec(error)) return str(error.message) ?? 'lỗi không xác định';
+    return 'lỗi không xác định';
   }
 
   private request(method: string, params: unknown, timeoutMs = CONTROL_TIMEOUT_MS): Promise<unknown> {
-    if (!this.child || this.finished) return Promise.reject(new Error('the DeepSeek Harness process is not running'));
+    if (!this.child || this.finished) return Promise.reject(new Error('tiến trình DeepSeek Harness không chạy'));
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       this.send({ jsonrpc: '2.0', id, method, params });
       if (timeoutMs > 0) {
         setTimeout(() => {
-          if (this.pending.delete(id)) reject(new Error(`${method} timed out`));
+          if (this.pending.delete(id)) reject(new Error(`${method} đã hết thời gian chờ`));
         }, timeoutMs).unref?.();
       }
     });
@@ -1127,7 +1127,7 @@ export class DshSession {
     try {
       child.stdin.write(`${JSON.stringify(message)}\n`);
     } catch {
-      // The exit handler reports a broken pipe.
+      // Bộ xử lý thoát báo lỗi đường ống bị hỏng.
     }
   }
 
@@ -1140,7 +1140,7 @@ export class DshSession {
     if (this.finished) return;
     this.finished = true;
     const quiet = this.closing;
-    for (const waiter of this.pending.values()) waiter.reject(new Error('the DeepSeek Harness process ended'));
+    for (const waiter of this.pending.values()) waiter.reject(new Error('tiến trình DeepSeek Harness đã kết thúc'));
     this.pending.clear();
     this.child = undefined;
     this.events.exit(code, error, quiet);

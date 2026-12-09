@@ -1,8 +1,8 @@
 /**
- * A worker that needs you is the one thing in the office that can't wait, so it's the hardest to
- * miss: a beacon over its desk you can see from across the room, a banner under the top bar saying
- * who and what for, a flash round the edge of the screen and an alarm when it starts asking, and
- * (if you ask for it) a reminder until someone's at its terminal.
+ * Nhân viên cần bạn là điều duy nhất trong văn phòng không thể chờ đợi, nên luôn nổi bật với
+ * đèn hiệu trên bàn có thể thấy từ bên kia phòng, dải thông báo dưới thanh trên cùng cho biết
+ * ai cần bạn và vì sao, ánh chớp quanh viền màn hình cùng chuông báo khi bắt đầu yêu cầu, và
+ * (nếu bạn bật) lời nhắc cho đến khi có người mở terminal của nhân viên đó.
  */
 import * as THREE from 'three';
 import type { Ctx } from '../../core/context';
@@ -14,18 +14,18 @@ import { bannerText, Fresh, Reminders, waitKey } from './logic';
 import { Banner } from './ui';
 import { Beacon } from './world';
 
-/** How close (m) the beacon's light is gone altogether, and how far off it's at its brightest. */
+/** Khoảng cách gần (m) khiến ánh sáng đèn hiệu tắt hẳn và khoảng cách xa khiến nó sáng nhất. */
 const NEAR = 3;
 const FAR = 6.5;
-/** How far under the floor a worker on its feet is put, so its feet rest on it (as FEET in world/court.ts). */
+/** Độ sâu đặt nhân viên đang đứng xuống dưới sàn để chân chạm sàn (như FEET trong world/court.ts). */
 const FEET = 0.07;
 
-/** Follows the workers for the banner, the flash and the alarm, and registers the beacons' tick ('others', after the workers' own). */
+/** Theo dõi nhân viên để cập nhật dải thông báo, ánh chớp và chuông báo, đồng thời đăng ký nhịp cập nhật đèn hiệu ('others', sau nhịp của nhân viên). */
 export function installNeedsYou(ctx: Ctx, parts: Pick<Parts, 'views' | 'waiting'>) {
   const { scene, camera, sound, settings, player, reduceMotion } = ctx;
   const fresh = new Fresh();
   const reminders = new Reminders();
-  /** The waits the banner was put away on (see waitKey): it comes back for anyone else, or when one of these asks again. */
+  /** Các lượt chờ đã ẩn dải thông báo (xem waitKey): hiện lại khi người khác cần bạn hoặc một người trong số này yêu cầu lại. */
   const hidden = new Set<string>();
   const beacons = new Map<string, Beacon>();
 
@@ -44,7 +44,7 @@ export function installNeedsYou(ctx: Ctx, parts: Pick<Parts, 'views' | 'waiting'
   }
 
   function sync() {
-    // Not ones that were asking already when the page first saw them (a reload, a floor you've just arrived on).
+    // Bỏ qua những người đã yêu cầu khi trang thấy họ lần đầu (tải lại trang, vừa đến một tầng).
     if (fresh.take(store.workers).length) {
       banner.flash();
       if (settings.needsYouSound !== 'off') {
@@ -68,10 +68,10 @@ export function installNeedsYou(ctx: Ctx, parts: Pick<Parts, 'views' | 'waiting'
   }
   store.on('workers', sync);
 
-  // Another floor's workers: whoever's asking there has a wait of their own before the first reminder.
+  // Nhân viên ở tầng khác: mỗi người đang yêu cầu ở đó có thời gian chờ riêng trước lời nhắc đầu tiên.
   store.on('floor', () => reminders.quiet());
 
-  // How long it has waited ticks on, and the reminder comes round, whether or not a frame is drawn.
+  // Thời gian chờ vẫn tăng và lời nhắc vẫn lặp lại, dù có vẽ khung hình hay không.
   setInterval(() => {
     const asking = needingYou(store.workers.values());
     if (asking.length) paintBanner();
@@ -85,16 +85,16 @@ export function installNeedsYou(ctx: Ctx, parts: Pick<Parts, 'views' | 'waiting'
     for (const [id, b] of beacons) {
       const v = parts.views.workerViews.get(id);
       const root = v?.model.root;
-      // Not drawn (it's on its way in, or the floor's out of sight from the roof): neither is its beacon.
+      // Không được vẽ (đang đi vào hoặc tầng bị khuất khi nhìn từ mái): đèn hiệu cũng không hiện.
       b.root.visible = !!root && inView(root, scene);
       if (!root || !b.root.visible) continue;
       root.getWorldPosition(at);
-      // In its seat, the floor is the one its desk stands on; up and about (the castle), the one under its feet.
+      // Khi ngồi, lấy sàn nơi đặt bàn; khi đi lại (trong lâu đài), lấy sàn dưới chân.
       const desk = ctx.world().desks.get(v.deskId);
       const floor = desk && root.parent === desk.seatAnchor ? desk.group.getWorldPosition(ground).y : at.y + FEET;
       const d = Math.hypot(at.x - player.pos.x, at.z - player.pos.z);
       const near = 1 - Math.min(1, Math.max(0, (d - NEAR) / (FAR - NEAR)));
-      // A worker is the size its seat makes it, and its card with it.
+      // Kích thước nhân viên phụ thuộc vào ghế, thẻ của họ cũng vậy.
       const top = at.y + topOf(root) * root.getWorldScale(size).y;
       b.update(at, floor, top, camera.position.distanceTo(at), t, near, reduceMotion.matches);
     }
@@ -103,7 +103,7 @@ export function installNeedsYou(ctx: Ctx, parts: Pick<Parts, 'views' | 'waiting'
   return { beacons };
 }
 
-/** How high over a worker's feet the top of what's over its head is: its card or bubble, or its name. */
+/** Độ cao tính từ chân nhân viên đến đỉnh thẻ, bong bóng hoặc tên phía trên đầu. */
 function topOf(root: THREE.Object3D): number {
   let top = 1.7;
   for (const c of root.children) {
@@ -113,7 +113,7 @@ function topOf(root: THREE.Object3D): number {
   return top;
 }
 
-/** Whether `o` is in the scene and nothing it's inside is hidden. */
+/** Kiểm tra `o` có trong cảnh và không đối tượng chứa nó nào bị ẩn. */
 function inView(o: THREE.Object3D, scene: THREE.Scene): boolean {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) {
     if (!p.visible) return false;

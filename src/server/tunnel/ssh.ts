@@ -1,22 +1,22 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import type { Office } from './office.js';
 
-// The SSH half of `agent-office tunnel office@<address>`: localhost:<port> here to the office's
-// port on its machine, the one thing an invited key may forward to. Everything else the client
-// does goes through that one forward. A tunnel that drops (the laptop slept, the Wi-Fi changed)
-// is opened again.
+// Phần SSH của `agent-office tunnel office@<address>`: nối localhost:<port> tại đây tới cổng của văn phòng
+// trên máy chủ của nó, đích duy nhất mà khóa được mời có thể chuyển tiếp tới. Mọi thao tác khác của máy khách
+// đều đi qua kết nối chuyển tiếp đó. Đường hầm bị ngắt (máy tính xách tay ngủ, Wi-Fi thay đổi)
+// sẽ được mở lại.
 
-/** How often to look whether the office answers through a tunnel that's opening. */
+/** Tần suất kiểm tra xem văn phòng có phản hồi qua đường hầm đang mở hay không. */
 const LOOK_MS = 300;
 const RETRY_MS = 2000;
 const MAX_RETRY_MS = 30_000;
 
-/** The ssh arguments that forward localhost:<localPort> to the office's port on its machine. */
+/** Các tham số ssh chuyển tiếp localhost:<localPort> tới cổng của văn phòng trên máy chủ của nó. */
 export function sshArgs(target: string, localPort: number, officePort: number, extra: string[] = []): string[] {
   return [
     '-N',
     '-o', 'ExitOnForwardFailure=yes',
-    // Notices within a minute that the other end is gone, so the tunnel can be opened again.
+    // Phát hiện đầu bên kia mất kết nối trong vòng một phút để có thể mở lại đường hầm.
     '-o', 'ServerAliveInterval=15',
     '-o', 'ServerAliveCountMax=3',
     '-L', `${localPort}:localhost:${officePort}`,
@@ -26,9 +26,9 @@ export function sshArgs(target: string, localPort: number, officePort: number, e
 }
 
 export interface SshEvents {
-  /** It was open and isn't any more; it's being opened again. */
+  /** Đã mở nhưng vừa mất kết nối; đang được mở lại. */
   dropped(): void;
-  /** Open again after dropping. */
+  /** Đã mở lại sau khi mất kết nối. */
   back(): void;
 }
 
@@ -40,14 +40,14 @@ export class SshTunnel {
 
   constructor(
     private args: string[],
-    /** The office at the local end of the tunnel. */
+    /** Văn phòng ở đầu cục bộ của đường hầm. */
     private office: Office,
     private events: SshEvents,
   ) {}
 
   /**
-   * Opens the tunnel and keeps it open. Resolves to why it couldn't be opened, or '' once the office
-   * answers through it. ssh asks for a passphrase, or whether to trust the server, in the terminal.
+   * Mở đường hầm và giữ kết nối. Trả về lý do không mở được, hoặc '' khi văn phòng
+   * phản hồi qua đường hầm. ssh hỏi cụm mật khẩu hoặc xác nhận tin cậy máy chủ trong terminal.
    */
   async open(): Promise<string> {
     const err = await this.once();
@@ -60,7 +60,7 @@ export class SshTunnel {
     this.child?.kill();
   }
 
-  /** One ssh: '' once the office answers through it, or why it never did. */
+  /** Một lần chạy ssh: trả về '' khi văn phòng phản hồi qua đường hầm, hoặc lý do không có phản hồi. */
   private once(): Promise<string> {
     return new Promise((resolve) => {
       let over = false;
@@ -80,7 +80,7 @@ export class SshTunnel {
     });
   }
 
-  /** Waits for the tunnel to drop, then opens it again, for as long as it takes. */
+  /** Chờ đường hầm mất kết nối rồi mở lại, thử liên tục cho đến khi thành công. */
   private async keep() {
     for (let wait = RETRY_MS; !this.stopped; ) {
       await exited(this.child!);

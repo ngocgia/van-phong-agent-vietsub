@@ -1,4 +1,4 @@
-// Who may SSH-tunnel into an office deployed with deploy/aws.sh or deploy/azure.sh.
+// Ai được phép kết nối qua đường hầm SSH tới văn phòng triển khai bằng deploy/aws.sh hoặc deploy/azure.sh.
 import type { TeamClientMsg } from '../../../shared/protocol.js';
 import type { Ctx } from '../../office/context.js';
 import { str } from '../../office/input.js';
@@ -17,7 +17,7 @@ export const teamHandlers = {
     void ctx.team.invite(user).then(async (r) => {
       ctx.sendTo(c, { t: 'team.invited', github: user, ...r });
       if ('error' in r) return;
-      ctx.toastAll(`${who} invited ${r.name} to the office`);
+      ctx.toastAll(`${who} đã mời ${r.name} vào văn phòng`);
       await teamChanged(ctx);
     });
   },
@@ -26,7 +26,7 @@ export const teamHandlers = {
     const name = str(msg.name, 64);
     void ctx.team.remove(name).then(async (err) => {
       if (err) return ctx.warn(c, err);
-      ctx.toastAll(`${who} removed ${name}'s access`);
+      ctx.toastAll(`${who} đã thu hồi quyền truy cập của ${name}`);
       await teamChanged(ctx);
     });
   },

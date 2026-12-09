@@ -112,16 +112,16 @@ export function speechProblem(code: string, lang: string): string | undefined {
     case 'aborted':
       return undefined;
     case 'not-allowed':
-      return 'Dictation needs the microphone: allow it for this page in the address bar, then try again.';
+      return 'Nhập bằng giọng nói cần dùng micrô: hãy cấp quyền cho trang này trên thanh địa chỉ rồi thử lại.';
     case 'audio-capture':
-      return 'Dictation found no microphone to listen to.';
+      return 'Không tìm thấy micrô để nhập bằng giọng nói.';
     case 'network':
     case 'service-not-allowed':
-      return "This browser's speech service didn't answer, so there's nothing to take dictation. Chrome, Edge and Safari have one; Brave and some others come without it.";
+      return "Dịch vụ nhận dạng giọng nói của trình duyệt này không phản hồi nên không thể nhập bằng giọng nói. Chrome, Edge và Safari có dịch vụ này; Brave và một số trình duyệt khác thì không.";
     case 'language-not-supported':
-      return `This browser can't take dictation in ${lang}.`;
+      return `Trình duyệt này không hỗ trợ nhập bằng giọng nói với ngôn ngữ ${lang}.`;
     default:
-      return `Dictation stopped: ${code}.`;
+      return `Đã dừng nhập bằng giọng nói: ${code}.`;
   }
 }
 
@@ -155,7 +155,7 @@ export function listen(on: ListenHandlers, opts: { Ctor?: RecognizerCtor; lang?:
   const lang = opts.lang ?? speechLang();
   const now = opts.now ?? Date.now;
   if (!Ctor) {
-    on.end('This browser has no speech recognition built in. Chrome, Edge and Safari do.');
+    on.end('Trình duyệt này không tích hợp tính năng nhận dạng giọng nói. Chrome, Edge và Safari có tính năng này.');
     return { stop() {}, abort() {} };
   }
   const rec = new Ctor();
@@ -187,7 +187,7 @@ export function listen(on: ListenHandlers, opts: { Ctor?: RecognizerCtor; lang?:
       rec.start();
       return true;
     } catch (err) {
-      problem ??= `Dictation couldn't start: ${(err as Error).message}`;
+      problem ??= `Không thể bắt đầu nhập bằng giọng nói: ${(err as Error).message}`;
       return false;
     }
   };

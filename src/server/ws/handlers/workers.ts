@@ -1,5 +1,5 @@
-// Workers at their desks and the board agents at their kiosks: hiring them, their terminals, their
-// worktrees and pull requests.
+// Nhân viên tại bàn và các agent phụ trách bảng tại ki-ốt: tuyển dụng, terminal,
+// worktree và yêu cầu kéo của họ.
 import { MAX_REPOS, type RepoSource } from '../../workers.js';
 import { OPEN_CODE_MODEL_MAX } from '../../../shared/providers.js';
 import { isAgentEffort, isAgentProvider, type WorkerClientMsg } from '../../../shared/protocol.js';
@@ -12,7 +12,7 @@ const CLEANUPS = new Set(['keep', 'worktree', 'all']);
 export const workersView: ViewPieces['workers'] = (_ctx, floor) => floor?.workers.list() ?? [];
 export const jailView: ViewPieces['jail'] = (_ctx, floor) => floor?.jail.state() ?? { prisoners: [], bones: 0 };
 
-/** The least time between two 'term.typing' notes from one person in one terminal. */
+/** Thời gian tối thiểu giữa hai thông báo 'term.typing' từ một người trong một terminal. */
 const TYPING_GAP_MS = 500;
 
 export const workerHandlers = {
@@ -22,43 +22,43 @@ export const workerHandlers = {
     if (!floor) return;
     const kind = msg.kind === 'shell' ? 'shell' : 'agent';
     if (kind === 'agent' && msg.provider !== undefined && (!isAgentProvider(msg.provider) || !floor.project.agentProviders.includes(msg.provider))) {
-      ctx.warn(c, 'Unknown agent provider');
+      ctx.warn(c, 'Nhà cung cấp agent không xác định');
       return;
     }
     const model = msg.model === undefined ? undefined : str(msg.model, OPEN_CODE_MODEL_MAX + 1);
     const effort = isAgentEffort(msg.effort) ? msg.effort : undefined;
-    // Other floors' projects to work in too, each in a worktree of its own.
+    // Các dự án ở tầng khác cũng được làm việc, mỗi dự án có worktree riêng.
     const repos: RepoSource[] = [];
     for (const id of Array.isArray(msg.repos) ? [...new Set(msg.repos.slice(0, MAX_REPOS + 1).map((x) => str(x, 64)))] : []) {
       const other = ctx.floors.get(id);
-      if (!other || other === floor) return ctx.warn(c, other ? "The worker's own floor's project is already in its workspace" : 'That project is no longer in the building');
+      if (!other || other === floor) return ctx.warn(c, other ? "Dự án trên tầng của nhân viên đã có trong không gian làm việc của họ" : 'Dự án đó không còn trong tòa nhà');
       repos.push({ floor: other.id, name: other.def.name, repo: other.def.repo, dir: other.dir });
     }
-    // A shell is theirs too: `claude auth login` or `gh auth login` typed there signs them in.
+    // Shell cũng thuộc về họ: nhập `claude auth login` hoặc `gh auth login` tại đó để đăng nhập.
     const hire = () => {
       const r = floor.workers.spawn(str(msg.deskId, 32), who, str(msg.prompt, 20000) || undefined, msg.worktree === true, kind, msg.provider, model, effort, undefined, c.accountId, repos, msg.via === 'herald' ? 'herald' : undefined);
       const issue = kind === 'agent' ? issueNumber(msg.issue) : undefined;
-      const across = repos.length ? ` across ${[floor.def.name, ...repos.map((x) => x.name)].join(' + ')}` : '';
+      const across = repos.length ? ` trên các dự án ${[floor.def.name, ...repos.map((x) => x.name)].join(' + ')}` : '';
       if (typeof r === 'string') ctx.warn(c, r);
-      else ctx.toastFloor(floor, kind === 'shell' ? `${who} opened a shell at a desk` : `${who} hired ${r.name}${issue ? ` for issue #${issue}` : r.prompt ? ' with a task' : ''}${across}`);
+      else ctx.toastFloor(floor, kind === 'shell' ? `${who} đã mở shell tại một bàn` : `${who} đã tuyển ${r.name}${issue ? ` cho issue #${issue}` : r.prompt ? ' với một nhiệm vụ' : ''}${across}`);
       if (typeof r !== 'string' && issue) ctx.takeIssue(c, floor, issue);
     };
-    // Every project it gets a worktree of starts from what's on GitHub.
+    // Mỗi dự án được tạo worktree đều bắt đầu từ nội dung trên GitHub.
     const fresh = [floor, ...repos.map((x) => ctx.floors.get(x.floor)!)];
     ctx.withSignIn(c, kind === 'agent' ? ctx.claudeFor(msg.provider ?? floor.workers.officeDefault.provider) : undefined, () => (msg.worktree === true ? ctx.withFreshBase(c, fresh, hire) : hire()));
   },
   'worker.resume'(ctx, c, msg) {
     const w = workerOf(ctx, msg.workerId);
-    ctx.warn(c, w ? w.floor.workers.resume(w.wid) : 'No such worker');
+    ctx.warn(c, w ? w.floor.workers.resume(w.wid) : 'Không có nhân viên này');
   },
   'worker.kill'(ctx, c, msg) {
     const who = c.peer.name;
     const w = workerOf(ctx, msg.workerId);
     if (!w) return;
     const { floor, info } = w;
-    // The worker leaves right away; its worktree is dealt with after that, and the outcome follows.
+    // Nhân viên rời đi ngay; worktree được xử lý sau đó, rồi kết quả được thông báo.
     const done = floor.sendHome(info.id, CLEANUPS.has(String(msg.cleanup)) ? msg.cleanup : undefined);
-    ctx.toastFloor(floor, `${who} sent ${info.name} home`);
+    ctx.toastFloor(floor, `${who} đã cho ${info.name} về nhà`);
     void done.then(({ note, error }) => {
       if (note) ctx.toastFloor(floor, note);
       if (error) ctx.toastFloor(floor, error, 'warn');
@@ -76,26 +76,26 @@ export const workerHandlers = {
     const w = workerOf(ctx, msg.workerId);
     if (!w) return;
     const { floor } = w;
-    // With `all`, every worker on the floor whose worktree was deleted, this one first.
+    // Với `all`, xử lý mọi nhân viên trên tầng có worktree bị xóa, bắt đầu từ nhân viên này.
     const ids = [w.wid, ...(msg.all === true ? floor.workers.list().filter((x) => x.lost && x.id !== w.wid).map((x) => x.id) : [])];
     void (async () => {
       const names: string[] = [];
       const notes: string[] = [];
       for (const id of ids) {
         const info = floor.workers.get(id);
-        // Sent home meanwhile, or back already with one before it (the rest of a meeting's table).
+        // Đã được cho về trong lúc chờ, hoặc đã khôi phục cùng nhân viên trước đó (những người còn lại ở bàn họp).
         if (!info || (id !== w.wid && !info.lost)) continue;
         const r = await floor.workers.rebuild(id);
         if (r.error) ctx.warn(c, r.error);
-        else if (!r.rebuilt) ctx.sendTo(c, { t: 'toast', text: r.note ?? `${info.name}'s worktree is already there`, level: 'info' });
+        else if (!r.rebuilt) ctx.sendTo(c, { t: 'toast', text: r.note ?? `Worktree của ${info.name} đã tồn tại`, level: 'info' });
         else {
           names.push(info.name);
           if (r.note) notes.push(r.note);
         }
       }
       if (!names.length) return;
-      const whose = names.length === 1 ? `${names[0]}'s worktree` : `the worktrees of ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-      ctx.toastFloor(floor, `🌿 ${who} rebuilt ${whose}${notes.length ? ` — ${notes.join('; ')}` : ''}`);
+      const whose = names.length === 1 ? `worktree của ${names[0]}` : `các worktree của ${names.slice(0, -1).join(', ')} và ${names[names.length - 1]}`;
+      ctx.toastFloor(floor, `🌿 ${who} đã tạo lại ${whose}${notes.length ? ` — ${notes.join('; ')}` : ''}`);
     })();
   },
   'worker.attach'(ctx, c, msg) {
@@ -116,11 +116,11 @@ export const workerHandlers = {
   'worker.prompt'(ctx, c, msg) {
     const who = c.peer.name;
     const w = workerOf(ctx, msg.workerId);
-    const err = w ? w.floor.workers.prompt(w.wid, str(msg.prompt, 20000), who) : 'No such worker';
+    const err = w ? w.floor.workers.prompt(w.wid, str(msg.prompt, 20000), who) : 'Không có nhân viên này';
     ctx.warn(c, err);
     const issue = w?.info.kind === 'agent' ? issueNumber(msg.issue) : undefined;
     if (w && !err && issue) {
-      ctx.toastFloor(w.floor, `${who} handed issue #${issue} to ${w.info.name}`);
+      ctx.toastFloor(w.floor, `${who} đã giao issue #${issue} cho ${w.info.name}`);
       ctx.takeIssue(c, w.floor, issue);
     }
   },
@@ -129,12 +129,12 @@ export const workerHandlers = {
     const floor = here(ctx, c);
     if (!floor) return;
     const deskId = str(msg.deskId, 32);
-    // Nobody there yet: whoever asks first hires it, on their own sign-ins.
+    // Chưa có ai ở đó: người yêu cầu trước sẽ tuyển nhân viên bằng tài khoản đăng nhập của mình.
     const hires = !floor.workers.deskOccupied(deskId);
     ctx.withSignIn(c, hires ? ctx.claudeFor(floor.workers.officeDefault.provider) : undefined, () => {
       const r = floor.workers.station(deskId, who, str(msg.prompt, 20000), c.accountId);
       if (typeof r === 'string') ctx.warn(c, r);
-      else if (r.hired) ctx.toastFloor(floor, `${who} asked the ${r.info.name} something`);
+      else if (r.hired) ctx.toastFloor(floor, `${who} đã hỏi ${r.info.name} một điều`);
     });
   },
   'worker.pr'(ctx, c, msg) {
@@ -145,19 +145,19 @@ export const workerHandlers = {
     ctx.withGitHub(c, (as) => void floor.workers.openPr(wid, who, as).then((r) => {
       if (typeof r === 'string') return ctx.warn(c, r);
       const info = floor.workers.get(wid);
-      const name = info?.name ?? 'the worker';
+      const name = info?.name ?? 'nhân viên';
       const [one] = r.prs;
-      if (r.prs.length === 1 && !one.repo) ctx.toastFloor(floor, one.existed ? `${name}'s branch already has PR #${one.number}` : `${who} opened PR #${one.number} for ${name}`);
+      if (r.prs.length === 1 && !one.repo) ctx.toastFloor(floor, one.existed ? `Nhánh của ${name} đã có PR #${one.number}` : `${who} đã mở PR #${one.number} cho ${name}`);
       else {
-        // Across repositories: one line for them all.
+        // Với nhiều kho mã: dùng một dòng cho tất cả.
         const list = r.prs.map((p) => `${p.repo} #${p.number}`).join(', ');
-        ctx.toastFloor(floor, r.prs.every((p) => p.existed) ? `${name}'s pull requests are already open: ${list}` : `${who} opened ${name}'s pull requests: ${list}`);
+        ctx.toastFloor(floor, r.prs.every((p) => p.existed) ? `Các yêu cầu kéo của ${name} đã được mở: ${list}` : `${who} đã mở các yêu cầu kéo của ${name}: ${list}`);
       }
       const dirty = r.prs.filter((p) => p.dirty);
-      if (dirty.length) ctx.warn(c, `${name} still has uncommitted changes in ${dirty.some((p) => p.repo) ? `its worktree${dirty.length > 1 ? 's' : ''} of ${dirty.map((p) => p.repo).join(', ')}` : 'its worktree'} — they are not in the PR`);
+      if (dirty.length) ctx.warn(c, `${name} vẫn có thay đổi chưa commit trong ${dirty.some((p) => p.repo) ? `worktree${dirty.length > 1 ? 's' : ''} của ${dirty.map((p) => p.repo).join(', ')}` : 'worktree của mình'} — các thay đổi này chưa có trong PR`);
       for (const f of r.failed) ctx.warn(c, f);
-      // Put it on the board now rather than at the next poll. A refresh already in flight
-      // returns at once and can miss it, so look again shortly after.
+      // Đưa lên bảng ngay thay vì chờ lần kiểm tra tiếp theo. Lần làm mới đang chạy
+      // sẽ trả về ngay và có thể bỏ sót, nên kiểm tra lại ngay sau đó.
       const own = r.prs.find((p) => !p.repo || p.repo === info?.worktree?.path.split(/[\\/]/).pop());
       void floor.github.refresh().then(() => {
         if (own && !floor.github.pulls.items.some((p) => p.number === own.number)) setTimeout(() => void floor.github.refresh(), 3000);
@@ -170,7 +170,7 @@ export const workerHandlers = {
     if (c.attached.has(msg.workerId)) ctx.workerFloor(msg.workerId)?.workers.write(msg.workerId, str(msg.data, 64 * 1024), who);
   },
   'term.typing'(ctx, c, msg) {
-    // Everyone else in that terminal sees who's typing. A typist says so about once a second.
+    // Những người khác trong terminal đều thấy ai đang gõ. Người gõ báo trạng thái khoảng mỗi giây một lần.
     const w = workerOf(ctx, msg.workerId);
     const now = Date.now();
     if (!w || !c.attached.has(w.wid) || now - (c.typingAt.get(w.wid) ?? 0) < TYPING_GAP_MS) return;

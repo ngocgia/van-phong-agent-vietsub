@@ -1,14 +1,14 @@
 import type { AudioCore } from '../../sound/core';
 
-// The alarm for a worker that has stopped to ask you something.
+// Chuông báo cho nhân viên đã dừng lại để hỏi bạn điều gì đó.
 
-/** The notes of the alarm, and of the reminder: [Hz, seconds in]. */
+/** Các nốt của chuông báo và lời nhắc: [Hz, thời điểm tính bằng giây]. */
 const ALARM: readonly (readonly [number, number])[] = [[784, 0], [1047, 0.13], [784, 0.42], [1175, 0.55]];
 const AGAIN: readonly (readonly [number, number])[] = [[784, 0], [1047, 0.13]];
 
 /**
- * Two rising pairs, brighter and louder than the ding for a worker that's done, so one is never taken
- * for the other. `again` is the reminder while it's still waiting: one pair, soft.
+ * Hai cặp nốt đi lên, trong và to hơn tiếng báo nhân viên hoàn thành, để không bao giờ
+ * nhầm lẫn hai loại. `again` là lời nhắc khi vẫn đang chờ: một cặp nốt nhẹ.
  */
 export function needsYou(a: AudioCore, again = false) {
   a.unlock();
@@ -19,7 +19,7 @@ export function needsYou(a: AudioCore, again = false) {
   const level = again ? 0.14 : 0.34;
   for (const [f, at] of again ? AGAIN : ALARM) {
     const t0 = ctx.currentTime + at;
-    // A bell: the note, and a quieter one an octave up that dies away sooner.
+    // Tiếng chuông: nốt chính và nốt nhẹ hơn cao hơn một quãng tám, tắt sớm hơn.
     for (const [mult, amp, len] of [
       [1, level, 0.34],
       [2, level * 0.3, 0.16],

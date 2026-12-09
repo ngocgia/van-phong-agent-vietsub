@@ -23,18 +23,18 @@ export function renderPeople(voice: Voice, onEditProfile: () => void, onWalkTo: 
     const sub = doing[i];
     const li = h(
       'li',
-      { 'data-peer': p.id, class: p.lite && !you ? undefined : 'walk', title: you ? 'Change your character' : p.lite ? `${p.name} is on the 2D view` : `${store.onMyFloor(p) ? 'Walk over to' : 'Take the elevator to'} ${p.name}${sub ? ` (${sub})` : ''}` },
+      { 'data-peer': p.id, class: p.lite && !you ? undefined : 'walk', title: you ? 'Đổi nhân vật của bạn' : p.lite ? `${p.name} đang dùng chế độ xem 2D` : `${store.onMyFloor(p) ? 'Đi đến chỗ' : 'Đi thang máy đến chỗ'} ${p.name}${sub ? ` (${sub})` : ''}` },
       h('span.dot', { style: `background:${p.color}` }),
       h('span.name', {}, p.name, sub ? h('span.sub', {}, sub) : null),
-      p.account ? h('span.acct', { title: `Signed in with ${you ? 'your' : 'their'} own account` }, '✓') : null,
-      you ? h('span.you', {}, '(you)') : null,
+      p.account ? h('span.acct', { title: `Đã đăng nhập bằng tài khoản riêng của ${you ? 'bạn' : 'họ'}` }, '✓') : null,
+      you ? h('span.you', {}, '(bạn)') : null,
       // Somewhere else in the building: which floor.
       !you && !store.onMyFloor(p)
         ? p.floor === ROOF
-          ? h('span.where', { title: 'Up on the roof' }, `🍸 ${ROOF_NAME}`)
-          : h('span.where', { title: 'On another floor' }, `🛗 ${store.floors.find((f) => f.id === p.floor)?.name ?? 'lobby'}`)
+          ? h('span.where', { title: 'Trên sân thượng' }, `🍸 ${ROOF_NAME}`)
+          : h('span.where', { title: 'Ở tầng khác' }, `🛗 ${store.floors.find((f) => f.id === p.floor)?.name ?? 'sảnh'}`)
         : null,
-      p.sharing ? h('span', { title: 'Sharing screen' }, '🖥️') : null,
+      p.sharing ? h('span', { title: 'Đang chia sẻ màn hình' }, '🖥️') : null,
       h('span.mic', {}, mic),
     );
     li.addEventListener('click', () => (you ? onEditProfile() : onWalkTo(p.id)));

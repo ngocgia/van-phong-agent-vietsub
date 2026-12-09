@@ -53,9 +53,9 @@ function paintGrowSign(c: HTMLCanvasElement, level: number) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = '800 88px Nunito, ui-rounded, system-ui, sans-serif';
-  g.fillText(full ? '🏢 As big as it gets' : '🚧 Room to grow', w / 2, h * 0.4);
+  g.fillText(full ? '🏢 Đã mở rộng tối đa' : '🚧 Còn chỗ mở rộng', w / 2, h * 0.4);
   g.font = '700 46px Nunito, ui-rounded, system-ui, sans-serif';
-  g.fillText(full ? 'The back office is built all the way out' : level ? 'Press E to go back another row: 2 more desks' : 'Press E to knock through: 2 more desks', w / 2, h * 0.68);
+  g.fillText(full ? 'Khu văn phòng sau đã được xây hết mức' : level ? 'Nhấn E để mở thêm một hàng: thêm 2 bàn' : 'Nhấn E để đập tường mở rộng: thêm 2 bàn', w / 2, h * 0.68);
 }
 
 /**

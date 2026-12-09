@@ -1,4 +1,4 @@
-/* Pictures on the walls */
+/* Tranh trên tường */
 .modal.hang { width: min(560px, 100%); }
 .hang .seg { gap: 6px; }
 .hang .seg .btn { padding: 4px 10px; font-size: 13px; }

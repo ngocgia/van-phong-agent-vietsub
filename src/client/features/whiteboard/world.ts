@@ -4,25 +4,25 @@ import { mesh, roundedBox, textPlane, toon } from '../../world/toon';
 import type { Collider, Interactable } from '../../world/types';
 import type { Fixture } from '../../world/office/fixture';
 
-// The whiteboard: a rolling whiteboard on casters out on the open floor, with a marker tray. Its
-// face shows whatever everyone has drawn on it (see ui.ts), live.
+// Bảng trắng: một bảng trắng di động có bánh xe đặt ngoài khu vực mở của tầng, kèm khay đựng bút lông.
+// Mặt bảng hiển thị trực tiếp mọi thứ mọi người đã vẽ lên đó (xem ui.ts).
 
 const ALU = '#aab4be';
 const INK = '#2b2d42';
-/** The face's canvas, in pixels per meter. */
+/** Canvas của mặt bảng, tính theo pixel trên mét. */
 const PX = 512;
-/** Clear space around a drawing on the face, in pixels. */
+/** Khoảng trống xung quanh bản vẽ trên mặt bảng, tính theo pixel. */
 const PAD = 40;
 const FONT = 'Nunito, ui-rounded, system-ui, sans-serif';
 
 export interface WhiteboardStand {
   group: THREE.Group;
   colliders: Collider[];
-  /** Walk up and press E. */
+  /** Tiến lại gần và nhấn E. */
   interactable: Interactable;
-  /** Puts a drawing on the face (scaled to fit), or the "come and draw" note when there's none. */
+  /** Hiển thị bản vẽ lên mặt bảng (co giãn cho vừa), hoặc lời nhắc "lại đây vẽ" khi chưa có gì. */
   show(drawing: HTMLCanvasElement | null): void;
-  /** How big a drawing fills the face, in pixels. */
+  /** Kích thước vùng hiển thị bản vẽ trên mặt bảng, tính theo pixel. */
   fit: { width: number; height: number };
 }
 
@@ -35,7 +35,7 @@ export function buildWhiteboard(): WhiteboardStand {
   const mid = bottom + height / 2;
   const post = width / 2 + 0.1;
 
-  // The writing surface in its aluminium frame; the back is a plain grey panel.
+  // Mặt bảng viết trong khung nhôm; mặt sau là tấm phẳng màu xám.
   const frame = mesh(roundedBox(width + 0.14, 0.07, height + 0.14, 0.04), alu, 0, mid, 0);
   frame.rotation.x = Math.PI / 2;
   group.add(frame);
@@ -50,7 +50,7 @@ export function buildWhiteboard(): WhiteboardStand {
   face.position.set(0, mid, 0.04);
   group.add(face);
 
-  // Two posts on feet with a caster at each end, and a bar across the bottom.
+  // Hai trụ đứng trên chân đế có bánh xe ở hai đầu, cùng một thanh giằng ngang bên dưới.
   for (const sx of [-post, post]) {
     group.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, bottom + height + 0.2, 10), alu, sx, (bottom + height + 0.2) / 2 + 0.1, 0));
     group.add(mesh(roundedBox(0.09, 0.07, 0.95, 0.03), alu, sx, 0.13, 0));
@@ -63,7 +63,7 @@ export function buildWhiteboard(): WhiteboardStand {
   }
   group.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, post * 2, 8).rotateZ(Math.PI / 2), alu, 0, 0.3, 0, false));
 
-  // The marker tray, with markers and an eraser in it.
+  // Khay đựng bút lông, có sẵn bút lông và bông lau bảng bên trên.
   const trayY = bottom - 0.1;
   group.add(mesh(roundedBox(width * 0.55, 0.04, 0.14, 0.02), alu, 0, trayY, 0.09));
   group.add(mesh(new THREE.BoxGeometry(width * 0.55, 0.05, 0.015), alu, 0, trayY + 0.03, 0.155, false));
@@ -79,7 +79,7 @@ export function buildWhiteboard(): WhiteboardStand {
   const eraserFelt = mesh(new THREE.BoxGeometry(0.19, 0.015, 0.075), toon('#6c757d'), 0.62, trayY + 0.015, 0.09, false);
   group.add(eraserFelt);
 
-  const plaque = textPlane('📝 Whiteboard', { bg: '#fffaf3', size: 48 });
+  const plaque = textPlane('📝 Bảng trắng', { bg: '#fffaf3', size: 48 });
   plaque.scale.multiplyScalar(0.55);
   plaque.position.set(0, bottom + height + 0.2, 0.05);
   group.add(plaque);
@@ -93,7 +93,7 @@ export function buildWhiteboard(): WhiteboardStand {
     const H = canvas.height;
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, W, H);
-    // A faint shine across the top corner, so it reads as a glossy board from across the room.
+    // Ánh bóng nhẹ ở góc trên để nhìn từ xa giống mặt bảng bóng.
     const shine = g.createLinearGradient(0, 0, W * 0.5, H * 0.6);
     shine.addColorStop(0, 'rgba(210, 225, 240, 0.55)');
     shine.addColorStop(1, 'rgba(210, 225, 240, 0)');
@@ -109,9 +109,9 @@ export function buildWhiteboard(): WhiteboardStand {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = `900 120px ${FONT}`;
-      g.fillText('Draw together ✏️', W / 2, H / 2 - 70);
+      g.fillText('Cùng nhau vẽ ✏️', W / 2, H / 2 - 70);
       g.font = `700 64px ${FONT}`;
-      g.fillText('Walk up and press E — everyone on this floor sees it live', W / 2, H / 2 + 70);
+      g.fillText('Lại gần và nhấn E — mọi người ở tầng này đều thấy trực tiếp', W / 2, H / 2 + 70);
     }
     texture.needsUpdate = true;
   };
@@ -122,12 +122,12 @@ export function buildWhiteboard(): WhiteboardStand {
 
 declare module '../../world/types' {
   interface OfficeHandles {
-    /** The rolling whiteboard everyone draws on together. */
+    /** Bảng trắng di động để mọi người cùng nhau vẽ. */
     whiteboard: WhiteboardStand;
   }
 }
 
-/** The whiteboard, out on the floor between the desks and the lounge. */
+/** Bảng trắng đặt ngoài tầng, giữa khu bàn làm việc và khu nghỉ ngơi. */
 export const whiteboard: Fixture<'whiteboard'> = () => {
   const built = buildWhiteboard();
   return { group: built.group, colliders: built.colliders, interactables: [built.interactable], handle: { whiteboard: built } };

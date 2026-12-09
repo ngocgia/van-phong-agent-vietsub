@@ -1,12 +1,12 @@
 import type { Ctx } from '../../core/context';
 import { Arcade } from './ui';
 
-/** The boss's monitor upstairs: Minesweeper, from the boss's chair (the chair's E plays it, see features/seating). */
+/** Màn hình của sếp ở tầng trên: Dò mìn, chơi từ ghế của sếp (nhấn E khi ngồi ghế để chơi, xem features/seating). */
 export function installArcade(ctx: Ctx): Arcade {
-  // The boss's monitor upstairs: Minesweeper, from the boss's chair.
+  // Màn hình của sếp ở tầng trên: Dò mìn, chơi từ ghế của sếp.
   const arcade = new Arcade(ctx.office.bossScreen);
   ctx.ticks.add('play', ({ dt }) => arcade.update(ctx.camera, dt));
-  // With the camera up at the monitor, the game has the screen: no hands drawn over it.
+  // Khi camera đến gần màn hình, trò chơi chiếm toàn bộ màn hình: không vẽ bàn tay đè lên.
   ctx.view.add({ covers: () => arcade.zoomed });
   return arcade;
 }

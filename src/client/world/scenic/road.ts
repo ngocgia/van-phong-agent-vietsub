@@ -5,21 +5,21 @@ import { tilingCanvasTexture } from '../texture';
 import { mesh, textPlane, toon } from '../toon';
 import { G, beside, box, distToLine, flat, flatMesh, indexAt, smooth, stretch, strip, type ScenicKit } from './kit';
 
-/** What the rest of the loop takes from the road: its asphalt, and where the creek crosses it. */
+/** Những phần còn lại của tuyến đường vòng lấy từ con đường: mặt nhựa và vị trí suối cắt ngang. */
 export interface Road {
   asphalt: THREE.CanvasTexture;
-  /** How far along the asphalt's picture `d` meters round the loop is, so the dashes line up. */
+  /** Vị trí trên ảnh mặt nhựa ứng với `d` mét dọc tuyến đường vòng, để các vạch đứt khớp nhau. */
   roadU(d: number): number;
-  /** The creek's line, and how far round the loop the bridge over it is. */
+  /** Đường đi của suối và khoảng cách dọc tuyến đường vòng đến cây cầu bắc qua suối. */
   creekLine: { x: number; z: number }[];
   bridge: number;
 }
 
-/** The road round the loop: its asphalt and verges, the start line, the posts along it and the guardrail through the pass. */
+/** Con đường chạy quanh tuyến: mặt nhựa và lề đường, vạch xuất phát, cọc ven đường và hộ lan qua đèo. */
 export function buildRoad(kit: ScenicKit): Road {
   const { root, parts, taken } = kit;
-  // The street's asphalt, lines and all, carried on round the loop; the dashes line up where they
-  // meet, and it starts a few meters back over the street's ends so there's no seam.
+  // Mặt nhựa của phố cùng các vạch kẻ được kéo dài quanh tuyến đường vòng; các vạch đứt khớp nhau tại
+  // chỗ nối, và mặt nhựa bắt đầu chồng lên hai đầu phố vài mét để không lộ đường ghép.
   const dashes = Math.round(LOOP_LENGTH / 8 + 0.5);
   const asphalt = roadTexture();
   const lead = [6, 4, 2].map((b) => ({ x: STREET_END - b, z: STREET_Z, d: -b, tx: 1, tz: 0 }));
@@ -27,11 +27,11 @@ export function buildRoad(kit: ScenicKit): Road {
   const way = [...lead, ...LOOP, ...tail];
   const roadU = (d: number) => 0.5 + (d / LOOP_LENGTH) * (dashes - 0.5);
   root.add(flatMesh(strip(way, -LOOP_HALF, LOOP_HALF, G - 0.008, (i) => roadU(way[i].d)), flat('#ffffff', 4, asphalt)));
-  // The gravel either side starts under the asphalt's first few meters, not right at its edge.
+  // Sỏi hai bên bắt đầu bên dưới vài mét đầu của mặt nhựa, không phải ngay tại mép.
   const verge = [lead[2], ...LOOP, tail[0]];
   root.add(flatMesh(strip(verge, -LOOP_HALF - 1.2, LOOP_HALF + 1.2, G - 0.012, () => 0), flat('#b5a98f', 3)));
 
-  // The start line across the street, right in front of the office: where a lap starts and ends.
+  // Vạch xuất phát ngang phố, ngay trước văn phòng: nơi bắt đầu và kết thúc một vòng.
   const checks = tilingCanvasTexture(64, 256, (g) => {
     for (let r = 0; r < 16; r++) {
       for (let c = 0; c < 4; c++) {
@@ -47,7 +47,7 @@ export function buildRoad(kit: ScenicKit): Road {
 
   const tunnel = { from: 0, to: 0 };
   for (const s of stretch('tunnel')) Object.assign(tunnel, s);
-  // Where the road crosses the creek: the bridge.
+  // Nơi con đường cắt ngang suối: cây cầu.
   const creekLine = smooth(CREEK, 8);
   let bridge = 0;
   let bridgeOff = Infinity;
@@ -60,7 +60,7 @@ export function buildRoad(kit: ScenicKit): Road {
   });
   const onBridge = (d: number) => Math.abs(d - bridge) < 9;
 
-  // White posts with reflectors down both sides, and a guardrail on the mountain side of the pass.
+  // Cọc trắng có tấm phản quang dọc hai bên và hộ lan phía sườn núi của đèo.
   const post = toon('#f1f1ee');
   const reflector = toon('#ff9f1c', { emissive: '#8a4b00' });
   for (let d = 12; d < LOOP_LENGTH - 6; d += 22) {
@@ -85,13 +85,13 @@ export function buildRoad(kit: ScenicKit): Road {
       parts.mountains.add(rail);
     }
   }
-  // Nothing grows on the road or its verges.
+  // Không có cây cối mọc trên đường hoặc lề đường.
   for (let i = 0; i < LOOP.length; i += 3) taken.push({ x: LOOP[i].x, z: LOOP[i].z, r: LOOP_PAVED + 2.2 });
 
   return { asphalt, roadU, creekLine, bridge };
 }
 
-/** A wooden sign on two posts, `text` on its face, facing `rotY` (its face toward +z turned by that). */
+/** Biển gỗ trên hai cọc, mặt biển ghi `text`, hướng theo `rotY` (xoay mặt từ hướng +z một góc đó). */
 function signpost(into: THREE.Group, labels: THREE.Group, x: number, z: number, rotY: number, text: string, width = 5) {
   const g = new THREE.Group();
   const wood = toon('#7f5539');
@@ -108,10 +108,10 @@ function signpost(into: THREE.Group, labels: THREE.Group, x: number, z: number, 
   labels.add(face);
 }
 
-/** The signs to the loop at the town's ends, and one at the start of each stretch. */
+/** Biển chỉ đường đến tuyến đường vòng ở hai đầu thị trấn và tại đầu mỗi đoạn. */
 export function buildSigns(kit: ScenicKit) {
   const { parts, labels, colliders, taken } = kit;
-  // A billboard across the street from the garage, and a sign at each end of the street.
+  // Bảng lớn đối diện ga ra bên kia phố và biển báo ở mỗi đầu phố.
   {
     const g = new THREE.Group();
     const wood = toon('#5c4033');
@@ -121,21 +121,21 @@ export function buildSigns(kit: ScenicKit) {
     g.rotation.y = Math.PI;
     parts.meadow.add(g);
     colliders.push({ minX: 20.6, maxX: 27.4, minZ: 36.8, maxZ: 37.2, bottom: G, top: G + 5.6 });
-    const title = textPlane('🏎️ SCENIC LOOP', { color: '#ffd166', size: 72 });
+    const title = textPlane('🏎️ TUYẾN ĐƯỜNG VÒNG NGẮM CẢNH', { color: '#ffd166', size: 72 });
     title.scale.setScalar(1.35);
     title.position.set(24, G + 4.75, 36.85);
     title.rotation.y = Math.PI;
-    const sub = textPlane('🌾 farm · 🌲 pines · 🏔️ mountains · 🏖️ beach — 1.4 km, either way ⟷', { color: '#f1faee', size: 44 });
+    const sub = textPlane('🌾 nông trại · 🌲 rừng thông · 🏔️ dãy núi · 🏖️ bãi biển — 1.4 km, cả hai chiều ⟷', { color: '#f1faee', size: 44 });
     const w = (sub.geometry.parameters as { width: number }).width;
     sub.scale.setScalar(7.8 / w);
     sub.position.set(24, G + 3.55, 36.85);
     sub.rotation.y = Math.PI;
     labels.add(title, sub);
   }
-  signpost(parts.meadow, labels, STREET_END - 14, 20.2, -Math.PI / 2, '🏔️ Scenic Loop ⟶', 4.6);
-  signpost(parts.meadow, labels, -STREET_END + 14, 20.2, Math.PI / 2, '⟵ Scenic Loop 🏖️', 4.6);
+  signpost(parts.meadow, labels, STREET_END - 14, 20.2, -Math.PI / 2, '🏔️ Đường vòng ngắm cảnh ⟶', 4.6);
+  signpost(parts.meadow, labels, -STREET_END + 14, 20.2, Math.PI / 2, '⟵ Đường vòng ngắm cảnh 🏖️', 4.6);
 
-  // At the start of each stretch, a sign on the right (going round clockwise), facing the traffic.
+  // Đầu mỗi đoạn có biển bên phải (khi đi theo chiều kim đồng hồ), hướng về phía xe đi tới.
   for (const place of ['farm', 'forest', 'mountains', 'beach', 'coast'] as Place[]) {
     const s = stretch(place)[0];
     if (!s) continue;

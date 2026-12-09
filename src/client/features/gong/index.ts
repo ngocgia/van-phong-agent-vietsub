@@ -1,6 +1,6 @@
 /**
- * The merge gong: E bangs it, and the office rings it for everyone on the floor when a pull request
- * merges (a dance party under a confetti rain) or the task queue empties (three strokes and a party).
+ * Chiêng merge: phím E để gõ, và văn phòng sẽ đánh chiêng cho mọi người trên tầng khi một pull request
+ * được merge (tiệc nhảy múa dưới mưa pháo giấy) hoặc hàng đợi tác vụ trống (ba hồi chiêng và ăn mừng).
  */
 import * as THREE from 'three';
 import type { GongWhy } from '../../../shared/protocol';
@@ -13,7 +13,7 @@ import type { Area } from '../../world/confetti';
 import type { Court } from '../../world/court';
 import type { DeskView } from '../../world/types';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác mà module này định nghĩa (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     gong: true;
@@ -21,19 +21,19 @@ declare module '../../world/types' {
 }
 
 export interface GongDeps {
-  /** Confetti over a desk: above its worker's head, wherever it is (see burstOver in features/workers/views.ts). */
+  /** Pháo giấy trên một bàn: ngay trên đầu nhân viên của bàn đó, dù ở đâu (xem burstOver trong features/workers/views.ts). */
   burstOver(deskId: string, n: number): void;
-  /** The workers on this floor, as they're drawn at their desks. */
+  /** Các nhân viên trên tầng này, theo cách họ được vẽ tại bàn của mình. */
   workerViews: ReadonlyMap<string, { deskId: string; model: Worker }>;
-  /** On a castle-style map, its workers walking between their seats and the line for the throne (see Court). */
+  /** Trên bản đồ kiểu lâu đài, các nhân viên đang đi lại giữa chỗ ngồi và hàng chờ tới ngai vàng (xem Court). */
   court(): Court | null;
-  /** The board agents waiting by their boards on this map. */
+  /** Các agent bảng đang chờ bên cạnh bảng của mình trên bản đồ này. */
   idleAgents(): readonly { model: Worker; view: DeskView }[];
 }
 
 export function installGong(ctx: Ctx, deps: GongDeps) {
   let lastHit = 0;
-  /** E at the gong. The office rings it for everyone on the floor, you included (see gongRang). */
+  /** Nhấn E tại chiêng. Văn phòng sẽ đánh chiêng cho mọi người trên tầng, kể cả bạn (xem gongRang). */
   function hitGong() {
     const now = performance.now();
     if (now - lastHit < 500) return;
@@ -43,11 +43,11 @@ export function installGong(ctx: Ctx, deps: GongDeps) {
 
   ctx.interactions.define('gong', {
     reach: 3.5,
-    hint: () => ({ k: '', parts: [hintTitle('🎉 Merge gong'), aside('rings when a PR merges'), key('E', 'Bang it')] }),
+    hint: () => ({ k: '', parts: [hintTitle('🎉 Chiêng merge'), aside('vang lên khi một PR được merge'), key('E', 'Gõ chiêng')] }),
     use: onE(() => hitGong()),
   });
 
-  /** Where a worker at `desk` climbs up to dance, in the frame of whatever it sits or stands in. */
+  /** Nơi nhân viên tại `desk` trèo lên để nhảy múa, trong hệ tọa độ của vật mà họ đang ngồi hoặc đứng trong đó. */
   function stageOf(desk: DeskView, model: Worker): Stage {
     const seat = model.root.parent!;
     seat.updateWorldMatrix(true, false);
@@ -60,38 +60,38 @@ export function installGong(ctx: Ctx, deps: GongDeps) {
     return { pos, yaw: Math.atan2(ahead.x, ahead.z) };
   }
 
-  /** A pull request merged: every worker awake on the floor gets up on its desk and dances. */
+  /** Một pull request đã merge: mọi nhân viên đang thức trên tầng đều đứng lên bàn của mình và nhảy múa. */
   function danceParty() {
     const court = deps.court();
     for (const [id, v] of deps.workerViews) {
       const desk = ctx.world().desks.get(v.deskId);
       if (!desk || isAsleep(store.workers.get(id)?.status ?? 'offline')) continue;
-      // Up and about, away from its desk: a jump for joy where it stands.
+      // Đang đi lại xa bàn của mình: nhảy cẫng lên ăn mừng ngay tại chỗ đang đứng.
       if (court?.away(id)) v.model.cheer(4);
       else v.model.dance(stageOf(desk, v.model));
     }
-    // The board agents still waiting to be asked, too.
+    // Cả các agent bảng vẫn đang chờ được giao việc nữa.
     for (const a of deps.idleAgents()) if (a.view.vacancy.visible) a.model.dance(stageOf(a.view, a.model));
   }
 
-  /** Confetti a square meter of floor gets when a pull request merges, and the most there is in all. */
+  /** Mật độ pháo giấy trên mỗi mét vuông tầng khi một pull request được merge, và tổng số tối đa. */
   const CONFETTI_DENSITY = 3.5;
   const CONFETTI_MOST = 4000;
   const floorArea = (a: Area) => (a.maxX - a.minX) * (a.maxZ - a.minZ);
 
   ctx.messages.on('gong', (msg) => gongRang(msg.why, msg.pr));
-  /** Someone hit the gong, a pull request merged (a dance party under a confetti rain), or the queue emptied (a party). */
+  /** Có người gõ chiêng, một pull request được merge (tiệc nhảy múa dưới mưa pháo giấy), hoặc hàng đợi đã trống (ăn mừng). */
   function gongRang(why: GongWhy, pr?: number) {
     const world = ctx.world();
     const confetti = ctx.confetti;
     const gong = world.gong;
     gong?.strike(why === 'hit' ? 0.7 : 1);
     ctx.sound.gong(why);
-    // Where confetti bursts from: over the gong, or with no gong, over where you are.
+    // Nơi pháo giấy bung ra: phía trên chiêng, hoặc nếu không có chiêng thì ngay trên chỗ bạn đứng.
     const player = ctx.player;
     const top = gong?.top ?? new THREE.Vector3(player.pos.x, player.pos.y + 3, player.pos.z);
     if (why === 'merged') {
-      // Confetti rains down all over the floor, and pops over the desk the PR came from while its worker's still there.
+      // Pháo giấy rơi như mưa khắp cả tầng, và bung lên trên bàn tạo ra PR đó khi nhân viên vẫn còn ở đó.
       const area = world.rain.reduce((n, r) => n + floorArea(r.area), 0);
       const density = Math.min(CONFETTI_DENSITY, CONFETTI_MOST / Math.max(1, area));
       for (const r of world.rain) confetti.rain(r.area, floorArea(r.area) * density, 3, r.top);
@@ -101,7 +101,7 @@ export function installGong(ctx: Ctx, deps: GongDeps) {
       else confetti.burst(top.x, top.y, top.z, 220);
       danceParty();
     } else if (why === 'queue') {
-      // Three strokes (sound.gong plays them): a burst at the gong, then every desk, then a cannon.
+      // Ba hồi chiêng (sound.gong phát âm thanh): một đợt bung tại chiêng, sau đó tới từng bàn, rồi một phát đại pháo.
       confetti.burst(top.x, top.y, top.z, 160);
       setTimeout(() => {
         gong?.strike(0.85);

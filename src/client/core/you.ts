@@ -1,6 +1,6 @@
 /**
- * You: your character as everyone else sees it, the cigarette smoke off it, what you hear, and
- * reaching out with your hands to use something.
+ * Bạn: nhân vật của bạn dưới góc nhìn của mọi người, khói thuốc lá bay ra từ đó, những gì bạn nghe thấy, và
+ * việc vươn tay ra để sử dụng một vật gì đó.
  */
 import * as THREE from 'three';
 import { OfficeSound } from '../sound';
@@ -11,10 +11,10 @@ import { Smoke } from '../world/smoke';
 import type { Ctx } from './context';
 import { noOutline } from './outline';
 
-/** A puff of cigarette smoke off someone's cigarette: a wisp off it, or a breath of it out. */
+/** Một làn khói thuốc lá từ điếu thuốc của ai đó: một sợi khói bay lên, hoặc một hơi thở ra. */
 export type Puff = (kind: 'wisp' | 'exhale', at: THREE.Vector3, dir: THREE.Vector3) => void;
 
-/** Your own character, as everyone else sees it (no name tag over your own head). */
+/** Nhân vật của chính bạn, dưới góc nhìn của mọi người (không có thẻ tên trên đầu bạn). */
 export function makeMe(ctx: Ctx): Person {
   const me = new Person(store.profile.name, store.profile.color, store.profile.look);
   me.showLabel(false);
@@ -23,13 +23,13 @@ export function makeMe(ctx: Ctx): Person {
   return me;
 }
 
-/** Cigarette smoke, from anyone on a smoke break: the particles, and a puff of them off someone's cigarette. Needs ctx.me made. */
+/** Khói thuốc lá từ bất kỳ ai đang nghỉ hút thuốc: các hạt khói và làn khói bay ra từ điếu thuốc. Cần tạo ctx.me trước. */
 export function makeSmoke(ctx: Ctx): { smoke: Smoke; puff: Puff } {
   const smoke = new Smoke();
   ctx.scene.add(smoke.group);
   const puff: Puff = (kind, at, dir) => (kind === 'wisp' ? smoke.wisp(at) : smoke.exhale(at, dir));
   const camLocal = new THREE.Vector3();
-  // In first person yours comes off the cigarette in your hand and out in front of the camera.
+  // Ở góc nhìn thứ nhất, khói của bạn bay ra từ điếu thuốc trên tay và phả ra phía trước camera.
   ctx.me.onSmoke = (kind, at, dir) => {
     const { camera } = ctx;
     if (ctx.player.view !== 'first') return puff(kind, at, dir);
@@ -39,7 +39,7 @@ export function makeSmoke(ctx: Ctx): { smoke: Smoke; puff: Puff } {
   return { smoke, puff };
 }
 
-/** What you hear, as loud as your settings have it. */
+/** Những gì bạn nghe thấy, theo mức âm lượng trong cài đặt của bạn. */
 export function makeSound(settings: Settings): OfficeSound {
   const sound = new OfficeSound();
   sound.setVolume(settings.volume, settings.muted);
@@ -48,10 +48,10 @@ export function makeSound(settings: Settings): OfficeSound {
   return sound;
 }
 
-/** Reaching out to use something, and your look changing. */
+/** Vươn tay ra để dùng đồ vật, và cập nhật diện mạo của bạn. */
 export function installYou(ctx: Ctx) {
   let lastActSent = 0;
-  /** Plays the reach on your hands and your character, and shows it to everyone else. */
+  /** Phát hoạt ảnh vươn tay trên đôi tay và nhân vật của bạn, đồng thời hiển thị cho mọi người khác thấy. */
   function reach() {
     if (ctx.player.view === 'first') ctx.hands.reach();
     ctx.me.reach();
@@ -62,7 +62,7 @@ export function installYou(ctx: Ctx) {
     }
   }
 
-  /** Your character and your hands, as `p` has them. */
+  /** Cập nhật nhân vật và đôi tay của bạn theo `p`. */
   function showMyProfile(p: Profile) {
     const { me, hands } = ctx;
     me.setColor(p.color);

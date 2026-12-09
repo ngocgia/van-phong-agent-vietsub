@@ -28,14 +28,14 @@ export function offerLite(why: 'touch' | 'slow') {
   offered = true;
   const say =
     why === 'touch'
-      ? '📱 On a phone? The 2D view is made for it: every worker and how it’s doing, its terminal, and the boards.'
-      : '🐢 The 3D office is running slowly on this computer. The 2D view has the workers, their terminals and the boards, without the 3D.';
-  const stay = h('button.btn', { type: 'button' }, 'Stay in 3D');
+      ? '📱 Bạn đang dùng điện thoại? Chế độ 2D được thiết kế cho điện thoại: xem mọi nhân viên và tình trạng làm việc, terminal của họ cùng các bảng.'
+      : '🐢 Văn phòng 3D đang chạy chậm trên máy tính này. Chế độ 2D hiển thị các nhân viên, terminal của họ và các bảng dưới dạng 2D.';
+  const stay = h('button.btn', { type: 'button' }, 'Tiếp tục dùng 3D');
   const el = h(
     'div.lite-offer.panel',
-    { role: 'dialog', 'aria-label': 'Try the 2D view' },
+    { role: 'dialog', 'aria-label': 'Thử chế độ 2D' },
     h('p', {}, say),
-    h('div.lite-offer-btns', {}, h('a.btn.primary', { href: '/lite' }, 'Open the 2D view'), stay),
+    h('div.lite-offer-btns', {}, h('a.btn.primary', { href: '/lite' }, 'Mở chế độ 2D'), stay),
   );
   stay.addEventListener('click', () => {
     try {

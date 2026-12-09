@@ -3,9 +3,9 @@ import type { AudioCore } from '../../sound/core';
 import { biquad, rand } from '../../sound/dsp';
 import { GONG_AT } from '../../sound/places';
 
-// ---- The gong ----------------------------------------------------------------------------------
+// ---- Chiêng -----------------------------------------------------------------------------------
 
-/** A gong's overtones don't line up like a string's: [ratio to the lowest, loudness, seconds to die away]. */
+/** Bội âm của chiêng không thẳng hàng như dây đàn: [tỉ lệ so với âm thấp nhất, độ lớn, số giây để tắt dần]. */
 const GONG_PARTIALS: [number, number, number][] = [
   [1, 0.8, 7],
   [1.51, 0.75, 5.5],
@@ -21,9 +21,9 @@ const GONG_PARTIALS: [number, number, number][] = [
 ];
 
 /**
- * The gong by the PR board rings: someone hit it, a pull request merged (a harder stroke), or the
- * task queue emptied (three strokes, each bigger than the last). From where it hangs, so you hear
- * which way it is.
+ * Chiêng cạnh bảng PR vang lên: có người gõ, một pull request được merge (một cú đánh mạnh hơn), hoặc
+ * hàng đợi tác vụ trống (ba hồi chiêng, hồi sau mạnh hơn hồi trước). Phát từ nơi treo chiêng để bạn nghe
+ * được âm thanh đến từ hướng nào.
  */
 export function gong(a: AudioCore, why: GongWhy) {
   a.unlock();
@@ -31,8 +31,8 @@ export function gong(a: AudioCore, why: GongWhy) {
   if (!ctx) return;
   if (ctx.state === 'suspended') void ctx.resume();
   a.count(`gong.${why}`);
-  // Someone banging it is the room; a merge is news for the whole floor (and from another tab too,
-  // like the dings), so it carries further.
+  // Ai đó gõ chiêng chỉ vang quanh phòng; một lần merge là tin vui cho cả tầng (và cả từ tab khác nữa,
+  // giống tiếng chuông báo), nên âm thanh truyền đi xa hơn.
   const at = a.hall ? (a.hall.gong ?? { x: a.listener.x, y: a.listener.y + 2, z: a.listener.z }) : GONG_AT;
   const out = why === 'hit' ? a.panner(at, 4, 0.6) : a.panner(at, 8, 0.45);
   out.connect(why === 'hit' ? a.ambience : a.alerts);
@@ -41,7 +41,7 @@ export function gong(a: AudioCore, why: GongWhy) {
   else strike(a, out, t0, why === 'merged' ? 1 : rand(0.6, 0.8));
 }
 
-/** One stroke of the mallet: a felt thump, the metal ringing, and a bright wash that blooms after. */
+/** Một cú đánh dùi: tiếng đập nỉ trầm, tiếng kim loại ngân vang, và làn âm sáng bừng lên ngay sau đó. */
 function strike(a: AudioCore, out: AudioNode, t0: number, strength: number) {
   const ctx = a.ctx!;
   const f0 = 118 * rand(0.98, 1.02);
@@ -52,10 +52,10 @@ function strike(a: AudioCore, out: AudioNode, t0: number, strength: number) {
   for (const [ratio, amp, decay] of GONG_PARTIALS) {
     const f = f0 * ratio;
     const end = t0 + decay * long;
-    // Two of each a few cents apart, so the tone shimmers as it rings.
+    // Mỗi tần số dùng hai bộ dao động lệch nhau vài cent để âm sắc lấp lánh khi ngân vang.
     for (const cents of [-1, 1]) {
       const o = ctx.createOscillator();
-      // Struck hard, a gong starts a touch sharp and settles.
+      // Khi bị đánh mạnh, chiêng hơi cao tông lúc đầu rồi mới ổn định lại.
       o.frequency.setValueAtTime(f * (1 + 0.012 * strength), t0);
       o.frequency.exponentialRampToValueAtTime(f, t0 + 1.2);
       o.detune.value = cents * rand(2, 5);

@@ -1,5 +1,5 @@
-/* ---------- Whiteboard ---------- */
-/* Its own window rather than a .modal, whose rules for labels, inputs and textareas would restyle Excalidraw's. */
+/* ---------- Bảng trắng ---------- */
+/* Cửa sổ riêng thay vì .modal, vì các quy tắc cho label, input và textarea của .modal sẽ ghi đè kiểu của Excalidraw. */
 .wb-window { background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); width: min(1600px, 100%); height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; animation: pop .18s ease-out; }
 .wb-window > header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 3px solid var(--ink); background: var(--paper-2); }
 .wb-window > header h2 { margin: 0; font-size: 18px; font-weight: 900; flex: none; }

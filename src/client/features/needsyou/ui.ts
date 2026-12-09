@@ -3,15 +3,15 @@ import { h } from '../../ui/dom';
 import type { BannerText } from './logic';
 
 export interface BannerHooks {
-  /** To that worker's desk. */
+  /** Đến bàn của nhân viên đó. */
   go(id: string): void;
-  /** Put away until someone else needs you. */
+  /** Ẩn cho đến khi người khác cần bạn. */
   hide(): void;
 }
 
 /**
- * The banner under the top bar while a worker needs you: who, what it's asking and for how long, and
- * a click (or N) away from its desk. The edge of the screen flashes red when one starts asking.
+ * Dải thông báo dưới thanh trên cùng khi nhân viên cần bạn: ai, yêu cầu gì và đã chờ bao lâu;
+ * nhấp chuột (hoặc N) để đến bàn. Viền màn hình chớp đỏ khi có người bắt đầu yêu cầu.
  */
 export class Banner {
   private readonly el: HTMLElement;
@@ -24,7 +24,7 @@ export class Banner {
     hooks: BannerHooks,
   ) {
     this.go = h('button.needs-you-go', { type: 'button', onclick: () => this.shown && hooks.go(this.shown.id) });
-    const x = h('button.needs-you-x', { type: 'button', 'aria-label': 'Hide', title: 'Hide until another worker needs you', onclick: () => hooks.hide() }, '✕');
+    const x = h('button.needs-you-x', { type: 'button', 'aria-label': 'Ẩn', title: 'Ẩn cho đến khi nhân viên khác cần bạn', onclick: () => hooks.hide() }, '✕');
     this.el = h('div.needs-you.hidden', { role: 'status', 'aria-live': 'polite' }, this.go, x);
     this.edge = h('div.needs-you-flash', { 'aria-hidden': 'true' });
     this.edge.addEventListener('animationend', () => this.edge.classList.remove('on'));
@@ -32,13 +32,13 @@ export class Banner {
     window.addEventListener('resize', () => this.place());
   }
 
-  /** What it says now, or null to put it away. It's only redrawn when it would read differently, so a click never lands on a button that's just been swapped. */
+  /** Nội dung hiện tại, hoặc null để ẩn. Chỉ vẽ lại khi nội dung thay đổi để lượt nhấp không rơi vào nút vừa bị thay thế. */
   show(text: BannerText | null) {
     if (text?.key === this.shown?.key) return;
     this.shown = text;
     this.el.classList.toggle('hidden', !text);
     if (!text) return;
-    this.go.title = `Go to ${text.title.replace(/ needs you$/, '')}'s desk (N)`;
+    this.go.title = `Đến bàn: ${text.title.replace(/ needs you$/, '')} (N)`;
     this.go.replaceChildren(
       h('span.needs-you-icon', { 'aria-hidden': 'true' }, '🙋'),
       h('span.needs-you-text', {}, h('strong', {}, text.title), text.detail ? h('span.needs-you-ask', {}, text.detail) : null),
@@ -48,15 +48,15 @@ export class Banner {
     this.place();
   }
 
-  /** A worker has just started asking: the edge of the screen pulses red a few times. */
+  /** Một nhân viên vừa bắt đầu yêu cầu: viền màn hình nhấp nháy đỏ vài lần. */
   flash() {
     this.edge.classList.remove('on');
-    // Read back, so taking the class off and putting it on again starts the animation over.
+    // Đọc lại để việc gỡ rồi thêm lại lớp khởi động lại hiệu ứng.
     void this.edge.offsetWidth;
     this.edge.classList.add('on');
   }
 
-  /** Under the top bar, and under the dock too where it has wrapped down into the banner's way. */
+  /** Đặt dưới thanh trên cùng và dưới cả thanh công cụ nếu thanh này xuống dòng vào chỗ dải thông báo. */
   private place() {
     if (!this.shown) return;
     this.el.style.top = '';

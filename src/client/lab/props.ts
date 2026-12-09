@@ -1,14 +1,14 @@
-// The props lab, for checking a Blender-made prop by eye (Vite dev only, it isn't built:
-// http://localhost:5173/lab/props.html). Each prop is built by the office's own code, so what it shows
-// is what the office shows. Query params:
-//   show=<name>        just that prop, close up (one of SHOW's names); without it, all of them in a row
-//   view=<radians>     where the camera looks from, round the prop (0 looks from +z, the way models face;
-//                      the default is three-quarters for one prop, nearly head-on for the row)
-//   height=<m>         how high the camera is over the middle of the prop (default a little above)
-//   dist=<m>           how far back the camera is (default: far enough to fit it)
-//   t=<seconds>        steps the prop's update (if it has one) at 60 fps up to t, then draws one frame
-//   floor=0            no floor, only its grid, to see what goes under it
-// Once it has drawn, window.__ready holds each prop's size, triangles, draw calls and material names.
+// Phòng thử đồ vật, dùng để kiểm tra bằng mắt các đồ vật dựng từ Blender (chỉ chạy trong Vite dev, không build:
+// http://localhost:5173/lab/props.html). Mỗi đồ vật được dựng bởi chính mã của văn phòng, nên thứ hiển thị ở đây
+// chính là thứ hiển thị trong văn phòng. Tham số truy vấn:
+//   show=<name>        chỉ hiện đồ vật đó ở góc cận cảnh (một trong các tên của SHOW); không có thì xếp tất cả thành một hàng
+//   view=<radians>     góc nhìn của camera quanh đồ vật (0 nhìn từ +z, hướng mặt trước của mô hình;
+//                      mặc định là góc ba phần tư cho một đồ vật, gần như chính diện cho cả hàng)
+//   height=<m>         độ cao của camera so với tâm đồ vật (mặc định cao hơn một chút)
+//   dist=<m>           khoảng cách lùi của camera (mặc định: đủ xa để vừa khung hình)
+//   t=<seconds>        chạy hàm update của đồ vật (nếu có) ở 60 fps tới thời điểm t, rồi vẽ một khung hình
+//   floor=0            ẩn mặt sàn, chỉ giữ lưới để xem phần nằm dưới sàn
+// Sau khi vẽ xong, window.__ready chứa kích thước, số tam giác, số lần vẽ và tên vật liệu của từng đồ vật.
 
 import * as THREE from 'three';
 import { DESKS } from '../../shared/layout';
@@ -22,17 +22,17 @@ import { DESK_BOOKS, FLOOR_PLANTS, buildDesk, coffeeTable, deskBooks, deskMug, l
 import { toon } from '../world/toon';
 import { ready, stage } from './stage';
 
-/** A prop as the lab shows it: what goes in the scene, and what moves it every frame, if anything. */
+/** Đồ vật hiển thị trong phòng thử: đối tượng đưa vào cảnh và hàm cập nhật mỗi khung hình nếu có. */
 interface Shown {
   object: THREE.Object3D;
   update?: (dt: number, t: number) => void;
 }
 
-/** Every prop, built the way the office builds it. Add yours here. */
+/** Mọi đồ vật được dựng theo đúng cách văn phòng dựng. Thêm đồ vật mới tại đây. */
 const SHOW: Record<string, () => Shown> = {
   jukebox: () => {
     const j = buildJukebox();
-    j.show(true, 'Lab tune');
+    j.show(true, 'Nhạc phòng thử');
     return { object: j.group, update: (dt, t) => j.update(t, dt, Math.max(0, 1 - ((t * 2) % 1) * 4)) };
   },
   gong: () => {
@@ -43,8 +43,8 @@ const SHOW: Record<string, () => Shown> = {
   cabinet: () => ({ object: buildCabinet().group }),
   kitchen: () => ({ object: buildKitchen().group }),
   plants: () => {
-    // The floor plants at scale 1 side by side, then the desk succulent, to compare them. A param of
-    // its own: plant=<species> keeps just that one.
+    // Các chậu cây đặt sàn ở tỉ lệ 1 xếp cạnh nhau, tiếp theo là chậu sen đá đặt bàn để so sánh. Có tham số
+    // riêng: plant=<species> chỉ giữ lại đúng loài đó.
     const object = new THREE.Group();
     const at = [0, 1.15, 2.25, 3];
     [...FLOOR_PLANTS, 'succulent' as const].forEach((species, i) => {
@@ -53,9 +53,9 @@ const SHOW: Record<string, () => Shown> = {
     return { object };
   },
   desk_props: () => {
-    // The mug (in the first chair's color) and every arrangement of books side by side. desks=1 puts them
-    // on real desks instead, built by buildDesk: the first desk, which has the mug, and the first three
-    // with books, one of each arrangement.
+    // Chiếc cốc (theo màu ghế đầu tiên) và mọi kiểu xếp sách đặt cạnh nhau. desks=1 sẽ đặt chúng
+    // lên bàn thật do buildDesk dựng: chiếc bàn đầu tiên có cốc, và ba bàn đầu tiên
+    // có sách, mỗi bàn một kiểu xếp.
     const object = new THREE.Group();
     if (q.get('desks') === '1') {
       [0, 2, 5, 8].forEach((index, i) => {
@@ -69,8 +69,8 @@ const SHOW: Record<string, () => Shown> = {
     return { object };
   },
   lounge: () => {
-    // The lounge's pieces side by side, as the office paints them: the sofa with its two pillows, the coffee
-    // table, and a pouf in each of its colors.
+    // Các món đồ khu vực nghỉ xếp cạnh nhau đúng như màu trong văn phòng: ghế sofa kèm hai gối, bàn
+    // trà, và ghế đôn ở từng phiên bản màu.
     const object = new THREE.Group();
     const at = [0, 3.5, 5.3, 6.6];
     [loungeCouch(), coffeeTable(), pouf('#06d6a0'), pouf('#ffd166')].forEach((o, i) => object.add(o.translateX(at[i])));
@@ -93,7 +93,7 @@ const shown = names.map((name) => {
   return { name, ...make() };
 });
 
-// Side by side along x, each as wide as it is plus a gap, centred front to back.
+// Xếp cạnh nhau dọc trục x, mỗi món rộng bằng kích thước của nó cộng khoảng hở, căn giữa trước sau.
 const boxes = shown.map((s) => new THREE.Box3().setFromObject(s.object));
 let x = 0;
 shown.forEach((s, i) => {
@@ -108,7 +108,7 @@ for (const s of shown) all.expandByObject(s.object);
 const middle = all.getCenter(new THREE.Vector3());
 const extent = all.getSize(new THREE.Vector3());
 
-/** Round the props from `view`, far enough back to fit them all across and up. */
+/** Xoay quanh các đồ vật theo góc `view`, lùi đủ xa để tất cả vừa khung ngang và dọc. */
 function aim() {
   const view = Number(q.get('view') ?? (only ? 0.6 : 0.15));
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

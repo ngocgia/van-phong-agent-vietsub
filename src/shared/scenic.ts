@@ -1,39 +1,39 @@
 import { ROAD } from './layout.js';
 
-// The scenic loop: a country road out of either end of the street that goes the long way round and
-// back. Out of town to the east it passes a farm, turns south into the pines, then runs west along
-// the foot of the mountains (through a tunnel under a spur of them), turns north up the coast past
-// the beach and comes back into town from the west. The street in front of the office is the rest
-// of the loop. Cars can drive all of it (see paved in shared/garage.ts); world/scenic/ draws it and
-// everything along it. It's all laid out here, as numbers, so the office and the tests agree on it.
+// Tuyến đường vòng ngắm cảnh: con đường quê nối hai đầu phố, vòng một quãng dài rồi
+// trở lại. Ra khỏi thị trấn về phía đông, đường đi qua nông trại, rẽ nam vào rừng thông, rồi chạy về tây dọc
+// chân núi (qua đường hầm dưới một nhánh núi), rẽ bắc men theo bờ biển qua
+// bãi biển và trở lại thị trấn từ phía tây. Phố trước văn phòng là phần còn lại
+// của tuyến vòng. Xe có thể chạy toàn tuyến (xem paved trong shared/garage.ts); world/scenic/ vẽ đường và
+// mọi thứ dọc đường. Tất cả được bố trí ở đây bằng số để văn phòng và các kiểm thử dùng cùng dữ liệu.
 
-/** Where the street stops and the loop takes over, either way along it (x). */
+/** Nơi phố kết thúc và tuyến vòng bắt đầu, ở cả hai đầu (x). */
 export const STREET_END = 110;
-/** The middle of the street, which the loop leaves from and comes back to. */
+/** Tim đường phố, nơi tuyến vòng xuất phát và quay về. */
 export const STREET_Z = (ROAD.minZ + ROAD.maxZ) / 2;
-/** The loop's asphalt either side of its middle (as wide as the street's). */
+/** Phần nhựa đường mỗi bên tim tuyến vòng (rộng bằng đường phố). */
 export const LOOP_HALF = (ROAD.maxZ - ROAD.minZ) / 2;
-/** How far from its middle a car can go: onto the gravel shoulder, a little. */
+/** Khoảng cách tối đa xe có thể đi lệch tim đường: lấn một chút lên lề sỏi. */
 export const LOOP_PAVED = LOOP_HALF + 0.7;
 
-/** The bits of the loop, in the order you drive them (east out of town, round, back from the west). */
+/** Các đoạn tuyến vòng theo thứ tự lái xe (rời thị trấn về đông, đi vòng, trở lại từ tây). */
 export type Place = 'farm' | 'forest' | 'mountains' | 'tunnel' | 'beach' | 'coast' | 'town';
 
 export const PLACES: Record<Place, { name: string; icon: string }> = {
-  farm: { name: 'Meadowbrook Farm', icon: '🌾' },
-  forest: { name: 'Whispering Pines', icon: '🌲' },
-  mountains: { name: 'Summit Pass', icon: '🏔️' },
-  tunnel: { name: 'Granite Tunnel', icon: '🚇' },
-  beach: { name: 'Sunset Beach', icon: '🏖️' },
-  coast: { name: 'Lighthouse Point', icon: '🗼' },
-  town: { name: 'Downtown', icon: '🏙️' },
+  farm: { name: 'Nông trại Meadowbrook', icon: '🌾' },
+  forest: { name: 'Rừng thông thì thầm', icon: '🌲' },
+  mountains: { name: 'Đèo Đỉnh Núi', icon: '🏔️' },
+  tunnel: { name: 'Đường hầm Đá Hoa Cương', icon: '🚇' },
+  beach: { name: 'Bãi biển Hoàng Hôn', icon: '🏖️' },
+  coast: { name: 'Mũi Hải Đăng', icon: '🗼' },
+  town: { name: 'Trung tâm thị trấn', icon: '🏙️' },
 };
 
 /**
- * The road's middle, as knots a smooth curve runs through: the whole loop, clockwise seen from above
- * (east along the street, then south, west and back north). `place` marks where each bit starts.
- * The knots either side of each end of the street are in line with it, so the loop leaves it and
- * comes back onto it dead straight; so are the four round the tunnel.
+ * Tim đường là các nút mà một đường cong trơn đi qua: toàn tuyến vòng, theo chiều kim đồng hồ khi nhìn từ trên
+ * (đi về đông dọc phố, rồi nam, tây và trở lại hướng bắc). `place` đánh dấu nơi mỗi đoạn bắt đầu.
+ * Các nút hai bên mỗi đầu phố thẳng hàng với phố, nên tuyến vòng rời phố và
+ * trở lại phố theo đường thẳng; bốn nút quanh đường hầm cũng vậy.
  */
 const KNOTS: { x: number; z: number; place?: Place }[] = [
   { x: -40, z: STREET_Z },
@@ -81,21 +81,21 @@ const KNOTS: { x: number; z: number; place?: Place }[] = [
   { x: -80, z: STREET_Z },
 ];
 
-/** The tunnel: straight along the road (x) from `x0` west to `x1`, at `z`. */
+/** Đường hầm: thẳng theo đường (x) từ `x0` về tây đến `x1`, tại `z`. */
 export const TUNNEL = { x0: 10, x1: -50, z: 372, width: 10, wall: 4.4 } as const;
 
 export interface RoadPoint {
   x: number;
   z: number;
-  /** Meters along the loop from where it leaves the street's east end. */
+  /** Số mét dọc tuyến vòng tính từ nơi rời đầu đông của phố. */
   d: number;
-  /** Which way the loop goes on from here (a unit vector). */
+  /** Hướng tuyến vòng tiếp tục từ đây (vectơ đơn vị). */
   tx: number;
   tz: number;
   place: Place;
 }
 
-/** A point `t` (0–1) of the way from p1 to p2 on a centripetal Catmull–Rom curve through p0..p3. */
+/** Điểm ở tỷ lệ `t` (0–1) từ p1 đến p2 trên đường cong Catmull–Rom hướng tâm qua p0..p3. */
 function catmull(p0: { x: number; z: number }, p1: { x: number; z: number }, p2: { x: number; z: number }, p3: { x: number; z: number }, t: number) {
   const knot = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.sqrt(Math.hypot(b.x - a.x, b.z - a.z)) || 1e-6;
   const t0 = 0;
@@ -115,18 +115,18 @@ function catmull(p0: { x: number; z: number }, p1: { x: number; z: number }, p2:
   return lerp(b1, b2, t1, t2);
 }
 
-/** How far apart the loop's points are (m). */
+/** Khoảng cách giữa các điểm của tuyến vòng (m). */
 const SPACING = 2;
 
 /**
- * The loop from the street's east end round to its west end (the street between is the town's), a
- * point every couple of meters.
+ * Tuyến vòng từ đầu đông đến đầu tây của phố (đoạn phố ở giữa thuộc thị trấn), với một
+ * điểm cách nhau vài mét.
  */
 export const LOOP: RoadPoint[] = (() => {
   const n = KNOTS.length;
   const start = KNOTS.findIndex((k) => k.x === STREET_END && k.z === STREET_Z);
   const end = KNOTS.findIndex((k) => k.x === -STREET_END && k.z === STREET_Z);
-  // Finely along each stretch between knots, from the east end round to the west end.
+  // Lấy mẫu dày trên từng đoạn giữa các nút, từ đầu đông vòng đến đầu tây.
   const fine: { x: number; z: number; place: Place }[] = [];
   let place: Place = 'farm';
   for (let i = start; i !== end; i = (i + 1) % n) {
@@ -135,7 +135,7 @@ export const LOOP: RoadPoint[] = (() => {
     for (let s = 0; s < 40; s++) fine.push({ ...catmull(p0, p1, p2, p3, s / 40), place });
   }
   fine.push({ x: KNOTS[end].x, z: KNOTS[end].z, place: 'town' });
-  // Then evenly, by distance along it.
+  // Sau đó lấy mẫu đều theo khoảng cách dọc đường.
   const out: RoadPoint[] = [];
   let d = 0;
   let next = 0;
@@ -162,13 +162,13 @@ export const LOOP: RoadPoint[] = (() => {
   return out;
 })();
 
-/** How long the loop is, from one end of the street round to the other (m). */
+/** Chiều dài tuyến vòng từ đầu phố này vòng đến đầu kia (m). */
 export const LOOP_LENGTH = LOOP[LOOP.length - 1].d;
 
 /**
- * The loop and a few meters of the street before each end of it, which it's measured from (see
- * nearLoop): its shoulders carry on that far, so a car keeping to the edge doesn't catch a corner of
- * the street's narrower pavement where the two meet.
+ * Tuyến vòng và vài mét phố trước mỗi đầu, dùng làm mốc đo (xem
+ * nearLoop): lề đường kéo dài đến đó để xe bám mép không mắc vào góc
+ * mặt đường phố hẹp hơn tại chỗ hai đường gặp nhau.
  */
 const OVERLAP = 8;
 const PATH: RoadPoint[] = [
@@ -177,7 +177,7 @@ const PATH: RoadPoint[] = [
   { x: -STREET_END + OVERLAP, z: STREET_Z, d: LOOP_LENGTH + OVERLAP, tx: 1, tz: 0, place: 'town' },
 ];
 
-/** The loop's stretches (PATH[i] to PATH[i + 1]) sorted into squares of the map, to look up quickly. */
+/** Các đoạn tuyến vòng (PATH[i] đến PATH[i + 1]) được xếp vào ô bản đồ để tra cứu nhanh. */
 const CELL = 16;
 const cells = new Map<string, number[]>();
 for (let i = 0; i < PATH.length - 1; i++) {
@@ -194,13 +194,13 @@ for (let i = 0; i < PATH.length - 1; i++) {
   }
 }
 
-/** The nearest point on the loop's middle to somewhere: how far off it that is, which side (+ is left, going round), and the way along it there. */
+/** Điểm trên tim tuyến vòng gần một vị trí nhất: khoảng cách lệch, phía nào (+ là bên trái theo chiều đi vòng) và hướng đường tại đó. */
 export interface OnLoop {
-  /** How far from the loop's middle (m). */
+  /** Khoảng cách đến tim tuyến vòng (m). */
   off: number;
-  /** Which side of it: +1 on the left going round (the outside of the loop), -1 on the right. */
+  /** Phía nào: +1 bên trái theo chiều đi vòng (phía ngoài tuyến vòng), -1 bên phải. */
   side: number;
-  /** How far round the loop (see RoadPoint.d). */
+  /** Quãng đường đã đi quanh tuyến vòng (xem RoadPoint.d). */
   d: number;
   x: number;
   z: number;
@@ -209,7 +209,7 @@ export interface OnLoop {
   place: Place;
 }
 
-/** Where (x, z) is from the loop, if it's within 30 m or so of it (else null). */
+/** Vị trí (x, z) so với tuyến vòng nếu cách đường khoảng 30 m trở xuống (ngoài ra trả về null). */
 export function nearLoop(x: number, z: number): OnLoop | null {
   const list = cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
   if (!list) return null;
@@ -230,20 +230,20 @@ export function nearLoop(x: number, z: number): OnLoop | null {
     const len = Math.sqrt(len2);
     const tx = ex / len;
     const tz = ez / len;
-    // Left of the way round, with +z toward you: the cross product's sign.
+    // Bên trái theo chiều đi vòng, với +z hướng về bạn: dấu của tích có hướng.
     const side = tx * (z - pz) - tz * (x - px) > 0 ? -1 : 1;
     best = { off: Math.sqrt(sq), side, d: a.d + (b.d - a.d) * k, x: px, z: pz, tx, tz, place: a.place };
   }
   return best;
 }
 
-/** Whether (x, z) is on the loop's road (its shoulder included). */
+/** Kiểm tra (x, z) có nằm trên tuyến vòng hay không (gồm cả lề đường). */
 export function onLoop(x: number, z: number): boolean {
   const at = nearLoop(x, z);
   return !!at && at.off <= LOOP_PAVED;
 }
 
-/** Which bit of the loop (x, z) is by, or the town, if it's by the street; null anywhere else. */
+/** Đoạn tuyến vòng gần (x, z), hoặc thị trấn nếu gần phố; null ở các nơi khác. */
 export function placeAt(x: number, z: number): Place | null {
   const at = nearLoop(x, z);
   if (at && at.off < 25) return at.place;
@@ -251,9 +251,9 @@ export function placeAt(x: number, z: number): Place | null {
   return null;
 }
 
-// ---- What's along it ---------------------------------------------------------------------------
+// ---- Cảnh vật dọc đường ---------------------------------------------------------------------------
 
-/** The mountains to the south: [x, z, radius at the foot, height]. The far ones only show over the near. */
+/** Dãy núi phía nam: [x, z, bán kính chân núi, chiều cao]. Núi xa chỉ nhô lên sau núi gần. */
 export const MOUNTAINS: [number, number, number, number][] = [
   [-270, 420, 75, 110],
   [-180, 455, 80, 140],
@@ -269,7 +269,7 @@ export const MOUNTAINS: [number, number, number, number][] = [
   [0, 690, 130, 240],
 ];
 
-/** Green foothills between the road and the mountains: [x, z, radius, height]. */
+/** Đồi xanh giữa đường và núi: [x, z, bán kính, chiều cao]. */
 export const FOOTHILLS: [number, number, number, number][] = [
   [60, 412, 30, 30],
   [-130, 406, 26, 26],
@@ -278,13 +278,13 @@ export const FOOTHILLS: [number, number, number, number][] = [
   [276, 262, 30, 30],
 ];
 
-/** The spur of mountain the tunnel goes through: how far it reaches either side of the road (z), and how high its ridge gets. */
+/** Nhánh núi có đường hầm xuyên qua: độ rộng mỗi bên đường (z) và độ cao sống núi. */
 export const RIDGE = { north: 30, south: 40, height: 26 } as const;
 
-/** The lake inside the loop, under the mountains: its middle and its two half-widths. */
+/** Hồ bên trong tuyến vòng, dưới chân núi: tâm và hai nửa chiều rộng. */
 export const LAKE = { x: 60, z: 306, rx: 38, rz: 17 } as const;
 
-/** The creek through the pines, which the road crosses on a bridge: [x, z] along its middle, west to east. */
+/** Suối xuyên rừng thông, có cầu đường bộ bắc qua: [x, z] dọc tim suối, từ tây sang đông. */
 export const CREEK: [number, number][] = [
   [120, 176],
   [150, 186],
@@ -295,7 +295,7 @@ export const CREEK: [number, number][] = [
   [292, 196],
 ];
 
-/** The farm by the road out of town to the east: the barn, the silo, the windmill, and its fields. */
+/** Nông trại bên đường ra khỏi thị trấn về phía đông: nhà kho, tháp chứa ngũ cốc, cối xay gió và đồng ruộng. */
 export const FARM = {
   barn: { x: 96, z: 58, rotY: -0.25 },
   silo: { x: 110, z: 50 },
@@ -304,21 +304,21 @@ export const FARM = {
     { minX: 58, maxX: 132, minZ: 70, maxZ: 104 },
     { minX: 62, maxX: 150, minZ: -40, maxZ: 14 },
   ],
-  /** The fenced field the cows are in, by the barn. */
+  /** Đồng có hàng rào nuôi bò, cạnh nhà kho. */
   pasture: { minX: 48, maxX: 86, minZ: 38, maxZ: 62 },
 } as const;
 
 /**
- * The sea's edge, west of the beach: x at `z`. A few gentle bays, well clear of the road (which
- * keeps to the east of x ≈ -228 up the coast).
+ * Mép biển phía tây bãi biển: x tại `z`. Vài vịnh thoai thoải, cách xa đường (đường
+ * nằm về phía đông của x ≈ -228 dọc bờ biển).
  */
 export function shoreX(z: number): number {
   return -254 + 5 * Math.sin(z / 37) + 3 * Math.sin(z / 13 + 1);
 }
 
-/** The lighthouse, on its rocky point out into the sea, and the pier off the beach. */
+/** Hải đăng trên mũi đá nhô ra biển và cầu tàu ngoài bãi biển. */
 export const LIGHTHOUSE = { x: -274, z: 18 } as const;
 export const PIER = { z: 236, length: 44, width: 4 } as const;
 
-/** Checkpoints round the loop, for timing a lap: a car has to pass each of them (see LapTimer). */
+/** Các điểm kiểm tra quanh tuyến vòng để tính giờ một vòng: xe phải qua từng điểm (xem LapTimer). */
 export const CHECKPOINTS = [0.15, 0.4, 0.65, 0.9].map((k) => k * LOOP_LENGTH);

@@ -4,18 +4,18 @@ import { mesh, roundedBox, toon } from '../../world/toon';
 import type { Collider, Interactable } from '../../world/types';
 import type { Fixture } from '../../world/office/fixture';
 
-// The arcade cabinet in the lounge: an upright in blue side panels, a lit marquee on top, the screen
-// leaning back under it (ui.ts paints the game on it), a joystick and buttons, and a coin door.
+// Máy trò chơi trong phòng nghỉ: thân đứng với hai vách xanh, bảng tên có đèn phía trên, màn hình
+// ngả về sau bên dưới (ui.ts vẽ trò chơi lên đó), cần điều khiển và các nút, cùng cửa bỏ xu.
 
 export interface CabinetModel {
   group: THREE.Group;
   collider: Collider;
   interactable: Interactable;
-  /** The game goes on this: 4:3, leaning back a little. */
+  /** Trò chơi hiển thị ở đây: tỉ lệ 4:3, hơi ngả về sau. */
   screen: THREE.Mesh;
 }
 
-/** The cabinet from the side, front toward +u: floor to marquee, round the control panel and the screen. */
+/** Biên dạng máy nhìn từ bên hông, mặt trước hướng +u: từ sàn đến bảng tên, bao quanh bảng điều khiển và màn hình. */
 const BODY: [number, number][] = [
   [-0.4, 0],
   [0.26, 0],
@@ -28,7 +28,7 @@ const BODY: [number, number][] = [
   [0.19, 1.9],
   [-0.4, 1.9],
 ];
-/** The side panels: the same, standing a little proud of it all round. */
+/** Hai vách bên: cùng biên dạng, nhô ra một chút quanh thân máy. */
 const SIDE: [number, number][] = [
   [-0.4, 0],
   [0.29, 0],
@@ -42,20 +42,20 @@ const SIDE: [number, number][] = [
   [-0.4, 1.93],
 ];
 const SIDE_T = 0.04;
-/** Where the screen is on the slope under the marquee, and how far back it leans. */
+/** Vị trí màn hình trên mặt nghiêng dưới bảng tên và góc ngả về sau. */
 const SCREEN_BOTTOM: [number, number] = [0.13, 1.05];
 const SCREEN_TOP: [number, number] = [0.01, 1.57];
 const LEAN = Math.atan2(SCREEN_BOTTOM[0] - SCREEN_TOP[0], SCREEN_TOP[1] - SCREEN_BOTTOM[1]);
-/** The control panel's top, which rises a little toward the screen. */
+/** Mặt trên bảng điều khiển, hơi dốc lên về phía màn hình. */
 const PANEL_FRONT: [number, number] = [0.4, 0.98];
 const PANEL_BACK: [number, number] = [0.13, 1.05];
 const PIECES = ['#4cc9f0', '#ffd166', '#b388eb', '#06d6a0', '#ef476f', '#4f86f7', '#ff8a5b'];
 
-/** A side-view outline pulled out `thick` wide across the cabinet, from `x0`. */
+/** Biên dạng nhìn từ bên hông được đùn ngang máy với độ dày `thick`, bắt đầu từ `x0`. */
 function slab(points: [number, number][], thick: number, x0: number): THREE.BufferGeometry {
   const shape = new THREE.Shape(points.map(([u, v]) => new THREE.Vector2(u, v)));
   const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
-  // Outline in u (front) and v (up), extruded along w: turn it so u runs along z and w along x.
+  // Biên dạng theo u (trước) và v (trên), đùn theo w: xoay để u dọc theo z và w dọc theo x.
   geo.rotateY(-Math.PI / 2);
   geo.translate(x0 + thick, 0, 0);
   return geo;
@@ -69,7 +69,7 @@ export function buildCabinet(): CabinetModel {
   const sideMat = toon('#4361ee');
   for (const x0 of [-W / 2, W / 2 - SIDE_T]) group.add(mesh(slab(SIDE, SIDE_T, x0), sideMat));
 
-  // Falling blocks down each side, as side art: a Z, an L and a T.
+  // Các khối rơi trang trí hai bên: một khối Z, một khối L và một khối T.
   const cube = new THREE.BoxGeometry(0.02, 0.1, 0.1);
   [
     [0.02, 1.62, 4],
@@ -88,7 +88,7 @@ export function buildCabinet(): CabinetModel {
     for (const sx of [-1, 1]) group.add(mesh(cube, toon(PIECES[c]), sx * (W / 2 + 0.01), v, u, false));
   });
 
-  // The marquee: the game's name, lit from behind.
+  // Bảng tên: tên trò chơi, được chiếu sáng từ phía sau.
   const marquee = document.createElement('canvas');
   marquee.width = 512;
   marquee.height = 160;
@@ -99,13 +99,13 @@ export function buildCabinet(): CabinetModel {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(inner, 0.25), new THREE.MeshBasicMaterial({ map: marqueeTex, toneMapped: false }));
   sign.position.set(0, 1.765, 0.192);
   group.add(sign);
-  // Canvas text only picks up the office's font once it has loaded.
+  // Chữ trên canvas chỉ dùng phông chữ của văn phòng sau khi phông được tải xong.
   void document.fonts.ready.then(() => {
     paintMarquee(marquee);
     marqueeTex.needsUpdate = true;
   });
 
-  // The screen, in a black bezel on the slope.
+  // Màn hình trong viền đen trên mặt nghiêng.
   const [bu, bv] = SCREEN_BOTTOM;
   const [tu, tv] = SCREEN_TOP;
   const out = new THREE.Vector2(Math.cos(LEAN), Math.sin(LEAN));
@@ -117,7 +117,7 @@ export function buildCabinet(): CabinetModel {
   screen.rotation.x = -LEAN;
   group.add(screen);
 
-  // The control panel: a joystick and three buttons.
+  // Bảng điều khiển: một cần điều khiển và ba nút.
   const panel = new THREE.Group();
   const [fu, fv] = PANEL_FRONT;
   const [pu, pv] = PANEL_BACK;
@@ -130,13 +130,13 @@ export function buildCabinet(): CabinetModel {
   ['#ef476f', '#4cc9f0', '#06d6a0'].forEach((c, i) => panel.add(mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.025, 14), toon(c, { emissive: c }), 0.02 + i * 0.1, 0.02, i === 1 ? -0.03 : 0.02, false)));
   group.add(panel);
 
-  // The coin door, with its two slots lit, and a kick plate.
+  // Cửa bỏ xu với hai khe có đèn và tấm chắn chân.
   group.add(mesh(roundedBox(0.34, 0.32, 0.02, 0.02), toon('#2b2d42'), 0, 0.5, 0.265, false));
   for (const sx of [-1, 1]) group.add(mesh(new THREE.BoxGeometry(0.035, 0.075, 0.012), toon('#ff8a5b', { emissive: '#ff5a1f' }), sx * 0.07, 0.56, 0.278, false));
   group.add(mesh(new THREE.BoxGeometry(0.1, 0.02, 0.012), toon('#8d99ae'), 0, 0.43, 0.278, false));
   group.add(mesh(new THREE.BoxGeometry(inner, 0.1, 0.01), toon('#0b1320'), 0, 0.05, 0.266, false));
 
-  // Built facing +z; it stands against the east wall facing into the room (-x).
+  // Dựng hướng +z; máy đặt sát tường phía đông và quay vào phòng (-x).
   group.position.set(CABINET.x, 0, CABINET.z);
   group.rotation.y = -Math.PI / 2;
   const collider: Collider = { minX: CABINET.x - 0.45, maxX: FLOOR.maxX, minZ: CABINET.z - W / 2 - 0.02, maxZ: CABINET.z + W / 2 + 0.02, top: CABINET.height };
@@ -147,12 +147,12 @@ export function buildCabinet(): CabinetModel {
 
 declare module '../../world/types' {
   interface OfficeHandles {
-    /** The arcade cabinet in the lounge, where BLOCKFALL plays (ui.ts). */
+    /** Máy trò chơi trong phòng nghỉ, nơi chơi BLOCKFALL (ui.ts). */
     cabinet: CabinetModel;
   }
 }
 
-/** The arcade cabinet, in the lounge's corner against the east wall. */
+/** Máy trò chơi đặt ở góc phòng nghỉ, sát tường phía đông. */
 export const cabinet: Fixture<'cabinet'> = (site) => {
   const built = buildCabinet();
   site.wall('east', CABINET.z, CABINET.height / 2, CABINET.width + 0.1, CABINET.height);

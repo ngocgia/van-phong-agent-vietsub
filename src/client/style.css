@@ -1,7 +1,7 @@
-/* The 3D office's stylesheet. index.html links it, so the loading screen is styled before any script
-   runs, and main.ts imports it first. It is the base the 2D view shares (lite.css), the HUD over the
-   office and the loading screen; each window's own look sits next to its module in ui/ and comes in
-   with it. */
+/* Tệp kiểu của văn phòng 3D. index.html liên kết tệp này để màn hình tải có kiểu trước khi mã lệnh
+   chạy, và main.ts nhập tệp này đầu tiên. Đây là phần nền dùng chung cho giao diện 2D (lite.css), HUD trên
+   văn phòng và màn hình tải; kiểu riêng của mỗi cửa sổ nằm cạnh mô-đun của nó trong ui/ và được tải
+   cùng mô-đun đó. */
 @import './styles/base.css';
 @import './styles/hud.css';
 @import './styles/loading.css';

@@ -1,23 +1,23 @@
 /**
- * The registries every part of the office plugs into, instead of being wired by hand into the middle
- * of main.ts: what happens on each server message, who gets a key press, what runs each frame, what
- * stops when you do something else, and what each kind of thing you can use does.
+ * Các bộ đăng ký mà mọi phần của văn phòng cắm vào, thay vì nối dây thủ công vào giữa
+ * main.ts: điều gì xảy ra với mỗi tin nhắn máy chủ, ai nhận phím bấm, điều gì chạy mỗi khung hình, điều gì
+ * dừng khi bạn làm việc khác, và mỗi loại vật thể bạn có thể dùng làm gì.
  *
- * Pure: nothing here touches the DOM or three.js, so it runs under node in the tests. The office's own
- * types (its messages, its key events, its hint bar) come in as type parameters (see context.ts).
+ * Thuần túy: không có gì ở đây chạm vào DOM hay three.js, nên nó chạy được dưới node trong các bài test. Các kiểu riêng
+ * của văn phòng (tin nhắn, sự kiện phím, thanh gợi ý) được truyền vào qua tham số kiểu (xem context.ts).
  *
- * Every list here is copied when it changes rather than while it's walked, so a handler that adds or
- * removes one (itself included) mid-dispatch changes the next dispatch, not the one under way.
+ * Mọi danh sách ở đây được sao chép khi thay đổi thay vì lúc đang duyệt, nên một hàm xử lý thêm hoặc
+ * xóa phần tử (kể cả chính nó) giữa lúc phân phối sẽ ảnh hưởng lần phân phối tiếp theo, không ảnh hưởng lần đang chạy.
  */
 
-/** A registration's handle: call it to take the registration back out. */
+/** Tay cầm của một đăng ký: gọi nó để hủy đăng ký đó. */
 export type Off = () => void;
 
-/** A list that's copied when it changes, so walking `items` is never disturbed by an add or a removal. */
+/** Danh sách được sao chép khi thay đổi, nên việc duyệt `items` không bao giờ bị xáo trộn khi thêm hay xóa. */
 class List<T> {
   items: readonly T[] = [];
 
-  /** Adds `x` at the end, and returns how to take it back out. */
+  /** Thêm `x` vào cuối, và trả về hàm để gỡ nó ra lại. */
   add(x: T): Off {
     this.items = [...this.items, x];
     return () => {
@@ -26,16 +26,16 @@ class List<T> {
   }
 }
 
-/** The list at `key` of `map`, made the first time it's wanted. */
+/** Danh sách tại `key` của `map`, được tạo trong lần đầu tiên cần dùng. */
 function listAt<K, T>(map: Map<K, List<T>>, key: K): List<T> {
   let list = map.get(key);
   if (!list) map.set(key, (list = new List<T>()));
   return list;
 }
 
-// ---- Server messages ------------------------------------------------------------------------------
+// ---- Tin nhắn máy chủ ----------------------------------------------------------------------------
 
-/** When a handler for a message type runs: before the store has applied the message, or after it. */
+/** Thời điểm chạy hàm xử lý cho một loại tin nhắn: trước khi store áp dụng tin nhắn, hoặc sau đó. */
 export type MessagePhase = 'before' | 'after';
 
 interface MessageEntry<M> {
@@ -43,25 +43,25 @@ interface MessageEntry<M> {
 }
 
 /**
- * What happens on each server message. `dispatch` runs, in this order: the message type's `before`
- * handlers (with the store as it was), `apply` (the store takes the message in, and its topics fire),
- * every `onAny` handler (the routers), then the type's `after` handlers. Within each, handlers run in
- * the order they were registered.
+ * Điều gì xảy ra với mỗi tin nhắn máy chủ. `dispatch` chạy theo thứ tự: các hàm xử lý `before` của loại
+ * tin nhắn (với store như trước đó), `apply` (store nhận tin nhắn vào và các chủ đề của nó phát sự kiện),
+ * mọi hàm xử lý `onAny` (các bộ định tuyến), rồi đến các hàm `after` của loại đó. Trong mỗi nhóm, các hàm chạy theo
+ * thứ tự chúng được đăng ký.
  */
 export class Messages<M extends { t: string }> {
   private readonly before = new Map<string, List<MessageEntry<M>>>();
   private readonly after = new Map<string, List<MessageEntry<M>>>();
   private readonly any = new List<MessageEntry<M>>();
 
-  /** `apply` is the store taking a message in (store.apply), passed in so this stays pure. */
+  /** `apply` là việc store nhận tin nhắn vào (store.apply), truyền vào để lớp này luôn thuần túy. */
   constructor(private readonly apply: (m: M) => void) {}
 
-  /** Runs `fn` on every message of type `t`, `before` the store applies it or (the default) `after`. */
+  /** Chạy `fn` trên mọi tin nhắn kiểu `t`, `before` trước khi store áp dụng hoặc (mặc định) `after` sau đó. */
   on<T extends M['t']>(t: T, fn: (m: Extract<M, { t: T }>) => void, phase: MessagePhase = 'after'): Off {
     return listAt(phase === 'before' ? this.before : this.after, t).add({ fn: fn as (m: M) => void });
   }
 
-  /** Runs `fn` on every message, once the store has it and before the type's `after` handlers. */
+  /** Chạy `fn` trên mọi tin nhắn, ngay khi store đã nhận và trước các hàm xử lý `after` của loại đó. */
   onAny(fn: (m: M) => void): Off {
     return this.any.add({ fn });
   }
@@ -74,9 +74,9 @@ export class Messages<M extends { t: string }> {
   }
 }
 
-// ---- Keys -----------------------------------------------------------------------------------------
+// ---- Phím bấm -----------------------------------------------------------------------------------
 
-/** The part of a key press the registry looks at (a KeyboardEvent is one). */
+/** Phần thông tin của một lần bấm phím mà bộ đăng ký xem xét (một KeyboardEvent thỏa mãn điều này). */
 export interface KeyPress {
   readonly code: string;
   readonly key: string;
@@ -85,32 +85,32 @@ export interface KeyPress {
 }
 
 /**
- * The stages a key press goes through before the bindings, in order: guards (nothing gets a key while
- * a window's open, say), then whatever you're in the middle of (the ladder, the tee, a car…), then the
- * emotes. A handler returns true when it took the key, which ends it there.
+ * Các giai đoạn một lần bấm phím đi qua trước các gán phím, theo thứ tự: guard (không gì nhận phím khi
+ * một cửa sổ đang mở chẳng hạn), rồi việc bạn đang làm dở (thang, bệ phát bóng, xe…), rồi các
+ * biểu cảm. Một hàm xử lý trả về true khi nó đã nhận phím, kết thúc chuỗi xử lý tại đó.
  */
 export type KeyStage = 'guard' | 'activity' | 'emote';
 export const KEY_STAGES: readonly KeyStage[] = ['guard', 'activity', 'emote'];
 
-/** A key of the office's own, once no stage has taken it. */
+/** Một phím riêng của văn phòng, khi chưa có giai đoạn nào nhận nó. */
 export interface KeyBinding<E extends KeyPress = KeyPress> {
-  /** The key(s) this is, by KeyboardEvent.code. A binding that has the code settles the key: nothing after it gets it, whether it acts or not. */
+  /** (Các) phím của gán phím này, theo KeyboardEvent.code. Một gán phím khớp code sẽ chốt luôn phím đó: không gì phía sau nhận được, dù nó có hành động hay không. */
   code?: string | readonly string[];
-  /** Or the character typed (KeyboardEvent.key), tried only when no binding has the code: `/` on any keyboard layout. */
+  /** Hoặc ký tự được gõ (KeyboardEvent.key), chỉ thử khi không gán phím nào khớp code: `/` trên mọi bố cục bàn phím. */
   key?: string;
-  /** Whether it acts right now. When it doesn't, the key still stops here, unhandled. */
+  /** Liệu nó có hành động ngay lúc này không. Khi không, phím vẫn dừng tại đây, ở trạng thái chưa xử lý. */
   when?: () => boolean;
-  /** False: while the key's held down, its repeats are taken (and count as handled) without running it again. */
+  /** False: khi phím đang được giữ, các lần lặp của nó được nhận (và tính là đã xử lý) mà không chạy lại. */
   repeat?: boolean;
-  /** Stop the browser doing its own thing with the key, whenever this binding takes it. */
+  /** Ngăn trình duyệt thực hiện hành vi mặc định với phím, mỗi khi gán phím này nhận nó. */
   preventDefault?: boolean;
-  /** Does what the key's for. Returning false says it didn't after all (the key stops here, unhandled). */
+  /** Thực hiện tác vụ của phím. Trả về false nghĩa là cuối cùng nó không làm gì (phím dừng tại đây, chưa xử lý). */
   run(e: E): boolean | void;
 }
 
 /**
- * Who took a key press: a stage, a binding that acted on it ('bound'), a binding that has the key but
- * didn't act ('claimed'), or nobody (null).
+ * Ai đã nhận lần bấm phím: một giai đoạn, một gán phím đã hành động ('bound'), một gán phím khớp phím nhưng
+ * không hành động ('claimed'), hoặc không ai cả (null).
  */
 export type KeyResult = KeyStage | 'bound' | 'claimed' | null;
 
@@ -122,12 +122,12 @@ function hasCode<E extends KeyPress>(b: KeyBinding<E>, code: string): boolean {
   return b.code !== undefined && (typeof b.code === 'string' ? b.code === code : b.code.includes(code));
 }
 
-/** Who gets a key press: the stages in order (see KeyStage), then the office's own key bindings. */
+/** Ai nhận một lần bấm phím: các giai đoạn theo thứ tự (xem KeyStage), sau đó là các gán phím riêng của văn phòng. */
 export class Keys<E extends KeyPress = KeyPress> {
   private readonly stages = new Map<KeyStage, List<KeyEntry<E>>>();
   private readonly bindings = new List<KeyBinding<E>>();
 
-  /** `fn` gets each key press at `stage` (after the handlers registered there before it), and returns true when it took it. */
+  /** `fn` nhận mỗi lần bấm phím ở `stage` (sau các hàm đã đăng ký trước đó ở giai đoạn này), và trả về true khi đã xử lý. */
   add(stage: KeyStage, fn: (e: E) => boolean): Off {
     return listAt(this.stages, stage).add({ fn });
   }
@@ -136,11 +136,11 @@ export class Keys<E extends KeyPress = KeyPress> {
     return this.bindings.add(b);
   }
 
-  /** Hands a key press down the chain; see KeyResult for what comes back. */
+  /** Truyền một lần bấm phím xuống chuỗi xử lý; xem KeyResult để biết giá trị trả về. */
   handle(e: E): KeyResult {
     for (const stage of KEY_STAGES) for (const h of this.stages.get(stage)?.items ?? []) if (h.fn(e)) return stage;
     const all = this.bindings.items;
-    // A binding with the key's code has it outright; the character counts only for a code nobody has.
+    // Gán phím khớp code của phím sẽ giữ luôn quyền; ký tự chỉ được tính khi không ai đăng ký code đó.
     const b = all.find((x) => hasCode(x, e.code)) ?? all.find((x) => x.code === undefined && x.key !== undefined && x.key === e.key);
     if (!b) return null;
     if (b.when && !b.when()) return 'claimed';
@@ -150,38 +150,38 @@ export class Keys<E extends KeyPress = KeyPress> {
   }
 }
 
-// ---- The frame ------------------------------------------------------------------------------------
+// ---- Khung hình ---------------------------------------------------------------------------------
 
 /**
- * The phases of a frame, in the order they run (see frame() in core/loop.ts, which runs them all). Within a
- * phase, callbacks run in the order they were registered: the office's own before any feature's.
+ * Các pha của một khung hình, theo thứ tự chạy (xem frame() trong core/loop.ts, nơi chạy tất cả). Trong một
+ * pha, các callback chạy theo thứ tự được đăng ký: của riêng văn phòng trước mọi tính năng khác.
  *
- * - pre: before anything moves: the frame rate, coffee and the view's shake, then drinks
- * - steer: where you're headed on your own (walking over to someone)
- * - vehicles: what you might be riding moves first (the cars)
- * - move: you move
- * - moved: what where you've got to does to you (a lap timed, a car shoving you, a pole's hole)
- * - play: games and what they hold you in (the arcade, the tee, the dart board)
- * - me: your character, your hands and the camera, what you hear, and telling the office where you are
- * - others: everyone and everything else that moves (people, cars' engines, workers, the dog, the ball)
- * - world: the building and what's in it (its doors and floors, smoke breaks, particles, a picture being hung)
- * - env: the sky, the weather and the light, then what's lit by it (the roof's strobes)
- * - aim: what you're pointing at, and the hint bar
- * - hud: the panels that follow what people are doing
- * - render: drawing the frame
+ * - pre: trước khi bất cứ thứ gì di chuyển: tốc độ khung hình, cà phê và độ rung góc nhìn, rồi đồ uống
+ * - steer: hướng bạn đang tự đi tới (đi bộ lại gần ai đó)
+ * - vehicles: thứ bạn có thể đang cưỡi di chuyển trước (những chiếc xe)
+ * - move: bạn di chuyển
+ * - moved: tác động từ nơi bạn vừa tới (bấm giờ vòng chạy, xe húc bạn, lỗ cột trượt)
+ * - play: các trò chơi và trạng thái chúng giữ bạn lại (máy arcade, bệ phát bóng, bảng phi tiêu)
+ * - me: nhân vật của bạn, đôi tay và camera, những gì bạn nghe thấy, và báo vị trí của bạn cho văn phòng
+ * - others: mọi người và mọi thứ khác di chuyển (mọi người, động cơ xe, nhân viên, con chó, quả bóng)
+ * - world: tòa nhà và những thứ bên trong (cửa và các tầng, giờ hút thuốc, hạt hiệu ứng, bức tranh đang treo)
+ * - env: bầu trời, thời tiết và ánh sáng, rồi những thứ được chiếu sáng bởi nó (đèn chớp trên sân thượng)
+ * - aim: thứ bạn đang nhắm vào, và thanh gợi ý
+ * - hud: các bảng thông tin theo dõi việc mọi người đang làm
+ * - render: vẽ khung hình
  */
 export const TICK_PHASES = ['pre', 'steer', 'vehicles', 'move', 'moved', 'play', 'me', 'others', 'world', 'env', 'aim', 'hud', 'render'] as const;
 export type TickPhase = (typeof TICK_PHASES)[number];
 
-/** What each tick gets about the frame it's in. */
+/** Thông tin mỗi tick nhận được về khung hình hiện tại. */
 export interface Frame {
-  /** Seconds since the last frame, as it was. */
+  /** Số giây kể từ khung hình trước, đúng theo thực tế. */
   readonly delta: number;
-  /** Seconds since the last frame, at most 0.1 (after a stall, the world doesn't leap). */
+  /** Số giây kể từ khung hình trước, tối đa 0.1 (sau khi khựng hình, thế giới sẽ không nhảy vọt). */
   readonly dt: number;
-  /** Seconds since the loop started. */
+  /** Số giây kể từ khi vòng lặp bắt đầu. */
   readonly t: number;
-  /** performance.now() at the start of the frame. */
+  /** Giá trị performance.now() lúc bắt đầu khung hình. */
   readonly now: number;
 }
 
@@ -189,7 +189,7 @@ interface TickEntry {
   fn: (f: Frame) => void;
 }
 
-/** What runs each frame, phase by phase (see TICK_PHASES). */
+/** Những gì chạy mỗi khung hình, theo từng pha (xem TICK_PHASES). */
 export class Ticks {
   private readonly phases = new Map<TickPhase, List<TickEntry>>();
 
@@ -203,37 +203,37 @@ export class Ticks {
   }
 }
 
-// ---- Activities -----------------------------------------------------------------------------------
+// ---- Hoạt động ----------------------------------------------------------------------------------
 
 /**
- * Something you can be in the middle of that takes over the controls (hanging a picture, the ladder,
- * the golf tee…). `Why` names what's making you stop (see Activities.stopAll), `E` is a key press and
- * `El` is where the hint bar draws.
+ * Một việc bạn có thể đang làm dở và chiếm quyền điều khiển (treo tranh, leo thang,
+ * bệ phát bóng golf…). `Why` nêu lý do khiến bạn dừng lại (xem Activities.stopAll), `E` là một lần bấm phím và
+ * `El` là nơi thanh gợi ý vẽ lên.
  */
 export interface Activity<Why extends string = string, E = unknown, El = unknown> {
   readonly id: string;
   active(): boolean;
-  /** Stops it because of `why`. Only called while it's active; it may decide `why` isn't a reason to stop. */
+  /** Dừng hoạt động vì lý do `why`. Chỉ được gọi khi đang hoạt động; nó có thể quyết định `why` không phải lý do để dừng. */
   stop(why: Why): void;
-  /** Keys while it's active: true when it took the key. */
+  /** Phím bấm khi đang hoạt động: trả về true khi đã nhận phím. */
   key?(e: E): boolean;
-  /** Draws the hint bar while it's active. */
+  /** Vẽ thanh gợi ý khi đang hoạt động. */
   hint?(el: El): void;
-  /** The camera's its own while it's active (over your shoulder at the tee, say): no crosshair, and you're in view. */
+  /** Camera tự điều khiển khi đang hoạt động (như góc nhìn qua vai ở bệ phát bóng): không có tâm ngắm, và bạn hiện trong khung hình. */
   readonly takesCamera?: boolean;
-  /** Your hands are busy out of sight while it's active (on the club, a dart, the wheel): none drawn in first person. */
+  /** Tay bạn đang bận khuất tầm nhìn khi hoạt động (cầm gậy, phi tiêu, vô lăng): không vẽ tay ở góc nhìn thứ nhất. */
   readonly hidesHands?: boolean;
-  /** Both your hands are on it while it's active (the club): your character holds nothing else (the coffee mug). */
+  /** Cả hai tay bạn đều đang dùng cho nó khi hoạt động (cầm gậy golf): nhân vật không cầm thêm thứ gì khác (như cốc cà phê). */
   readonly bothHands?: boolean;
 }
 
-/** The flags an activity can have, for Activities.any. */
+/** Các cờ mà một hoạt động có thể có, dùng cho Activities.any. */
 export type ActivityFlag = 'takesCamera' | 'hidesHands' | 'bothHands';
 
 /**
- * What you can be in the middle of. They're kept in a declared order (the constructor's `order`, then
- * any others in the order they were added), which is the order they get keys in, the first one's the
- * hint bar's, and the order they stop in.
+ * Những hoạt động bạn có thể đang làm dở. Chúng được giữ theo thứ tự khai báo (`order` của constructor, rồi
+ * các hoạt động khác theo thứ tự được thêm), đó cũng là thứ tự nhận phím, hoạt động đầu tiên chiếm
+ * thanh gợi ý, và là thứ tự dừng lại.
  */
 export class Activities<Why extends string = string, E = unknown, El = unknown> {
   private list: readonly Activity<Why, E, El>[] = [];
@@ -259,53 +259,53 @@ export class Activities<Why extends string = string, E = unknown, El = unknown> 
     this.list = [...this.added].sort((a, b) => rank(a) - rank(b));
   }
 
-  /** Every activity, in order, active or not. */
+  /** Mọi hoạt động, theo thứ tự, bất kể đang chạy hay không. */
   all(): readonly Activity<Why, E, El>[] {
     return this.list;
   }
 
-  /** Whether the activity `id` is going on. */
+  /** Liệu hoạt động `id` có đang diễn ra hay không. */
   running(id: string): boolean {
     return !!this.list.find((a) => a.id === id)?.active();
   }
 
-  /** The first activity going on (that `match` says yes to), in order. */
+  /** Hoạt động đầu tiên đang diễn ra (mà `match` trả về đúng), theo thứ tự. */
   current(match?: (a: Activity<Why, E, El>) => boolean): Activity<Why, E, El> | undefined {
     return this.list.find((a) => a.active() && (!match || match(a)));
   }
 
-  /** Whether you're in the middle of anything. */
+  /** Liệu bạn có đang làm dở hoạt động nào không. */
   busy(): boolean {
     return this.list.some((a) => a.active());
   }
 
-  /** Whether anything going on has `flag`. */
+  /** Liệu có hoạt động nào đang diễn ra mang cờ `flag` không. */
   any(flag: ActivityFlag): boolean {
     return this.list.some((a) => !!a[flag] && a.active());
   }
 
-  /** Stops everything going on (but `except`) because of `why`, in order. Each decides for itself whether `why` stops it. */
+  /** Dừng mọi thứ đang diễn ra (trừ `except`) vì lý do `why`, theo thứ tự. Mỗi hoạt động tự quyết định `why` có dừng nó không. */
   stopAll(why: Why, except: readonly string[] = []): void {
     for (const a of this.list) if (!except.includes(a.id) && a.active()) a.stop(why);
   }
 
-  /** Stops the activity `id` alone, if it's going on, because of `why` (it decides whether that stops it). */
+  /** Chỉ dừng riêng hoạt động `id`, nếu nó đang diễn ra, vì lý do `why` (nó tự quyết định có dừng hay không). */
   stop(id: string, why: Why): void {
     const a = this.list.find((x) => x.id === id);
     if (a?.active()) a.stop(why);
   }
 
-  /** Offers a key press to what's going on, in order: true when one took it. */
+  /** Chuyển lần bấm phím cho các hoạt động đang diễn ra, theo thứ tự: trả về true khi có một cái nhận. */
   key(e: E): boolean {
     return this.list.some((a) => !!a.key && a.active() && a.key(e));
   }
 }
 
-// ---- Your view -------------------------------------------------------------------------------------
+// ---- Góc nhìn của bạn ---------------------------------------------------------------------------
 
 /**
- * A filter the frame's drawn through (the drunk vision): `begin` before the frame's drawn, true when
- * it's on this frame, and then `end` once it's drawn.
+ * Bộ lọc mà khung hình được vẽ qua (như góc nhìn say xỉn): `begin` trước khi vẽ khung hình, trả về true khi
+ * đang bật ở khung hình này, và sau đó `end` khi đã vẽ xong.
  */
 export interface FrameFilter {
   begin(): boolean;
@@ -313,25 +313,25 @@ export interface FrameFilter {
 }
 
 /**
- * What something you can do makes of you and your view while it's going on: holding on to the ladder,
- * the view narrowing at the dart board or widening down a pole, the telescope or a game having the
- * screen to itself, the drunk vision. The office's own ticks (moving you, the building, drawing the
- * frame) ask each effect, in the order they were added. `G` is what you can hold on to.
+ * Tác động lên bạn và góc nhìn của bạn khi một hoạt động đang diễn ra: bám vào thang,
+ * góc nhìn thu hẹp ở bảng phi tiêu hoặc mở rộng khi trượt cột, kính thiên văn hay trò chơi chiếm trọn
+ * màn hình, góc nhìn say xỉn. Các tick của chính văn phòng (di chuyển bạn, tòa nhà, vẽ
+ * khung hình) sẽ hỏi từng hiệu ứng, theo thứ tự chúng được thêm. `G` là thứ bạn có thể bám vào.
  */
 export interface ViewEffect<G = unknown> {
-  /** What you're holding on to (the ladder, a pole), or null. */
+  /** Thứ bạn đang bám vào (thang, cột trượt), hoặc null. */
   grip?(): G | null;
-  /** The field of view (degrees) as this has it, given what it is so far. */
+  /** Góc nhìn (tính bằng độ) theo hiệu ứng này, dựa trên giá trị hiện có. */
   fov?(fov: number): number;
-  /** Runs each frame once the view's field of view is set. */
+  /** Chạy mỗi khung hình sau khi góc nhìn (field of view) đã được thiết lập. */
   update?(): void;
-  /** It has the screen to itself right now (the telescope, a game up close): your hands aren't drawn over it. */
+  /** Nó đang chiếm trọn màn hình lúc này (kính thiên văn, trò chơi cận cảnh): tay bạn sẽ không được vẽ đè lên. */
   covers?(): boolean;
-  /** Draws the frame through this. */
+  /** Vẽ khung hình thông qua bộ lọc này. */
   filter?: FrameFilter;
 }
 
-/** How what you're doing changes you and your view each frame (see ViewEffect). */
+/** Cách việc bạn đang làm thay đổi bản thân bạn và góc nhìn mỗi khung hình (xem ViewEffect). */
 export class View<G = unknown> {
   private readonly effects = new List<ViewEffect<G>>();
 
@@ -339,7 +339,7 @@ export class View<G = unknown> {
     return this.effects.add(e);
   }
 
-  /** What you're holding on to: the first effect's that has you holding on to something, else null. */
+  /** Thứ bạn đang bám vào: của hiệu ứng đầu tiên đang giữ bạn bám vào thứ gì đó, nếu không thì null. */
   grip(): G | null {
     for (const e of this.effects.items) {
       const g = e.grip?.() ?? null;
@@ -348,7 +348,7 @@ export class View<G = unknown> {
     return null;
   }
 
-  /** The field of view, from `fov` through every effect's, in order. */
+  /** Góc nhìn (field of view), đi từ `fov` qua từng hiệu ứng, theo thứ tự. */
   fov(fov: number): number {
     for (const e of this.effects.items) if (e.fov) fov = e.fov(fov);
     return fov;
@@ -358,16 +358,16 @@ export class View<G = unknown> {
     for (const e of this.effects.items) e.update?.();
   }
 
-  /** Whether anything has the screen to itself. */
+  /** Liệu có thứ gì đang chiếm trọn màn hình không. */
   covered(): boolean {
     for (const e of this.effects.items) if (e.covers?.()) return true;
     return false;
   }
 
-  /** The filters that are on this frame (kept, so drawing one allocates nothing). */
+  /** Các bộ lọc đang bật trong khung hình này (được giữ lại để việc vẽ không cấp phát thêm bộ nhớ). */
   private readonly on: FrameFilter[] = [];
 
-  /** Draws the frame (`draw`) through every filter that's on, the first one outermost. */
+  /** Vẽ khung hình (`draw`) qua mọi bộ lọc đang bật, bộ lọc đầu tiên ở lớp ngoài cùng. */
   draw(f: Frame, draw: () => void): void {
     const on = this.on;
     on.length = 0;
@@ -377,9 +377,9 @@ export class View<G = unknown> {
   }
 }
 
-// ---- Things you can use ---------------------------------------------------------------------------
+// ---- Những thứ bạn có thể dùng ------------------------------------------------------------------
 
-/** The types the office's interactions are about: what you use, its hint, the keys, and the note you're pointing at. */
+/** Các kiểu dữ liệu cho tương tác của văn phòng: thứ bạn dùng, gợi ý của nó, phím bấm và ghi chú bạn đang trỏ vào. */
 export interface InteractionTypes {
   it: { kind: string };
   hint: unknown;
@@ -387,16 +387,16 @@ export interface InteractionTypes {
   note: unknown;
 }
 
-/** One kind of thing you can use: how close you have to be, what the hint bar says about it, and what its keys do. */
+/** Một loại vật thể bạn có thể dùng: cần đứng gần bao nhiêu, thanh gợi ý hiển thị gì và các phím của nó làm gì. */
 export interface InteractionDef<T extends InteractionTypes> {
-  /** How close (meters from your eyes) you must be to use it by aiming at it. */
+  /** Khoảng cách tối đa (mét tính từ mắt bạn) để có thể dùng bằng cách nhắm vào nó. */
   readonly reach: number;
   hint(it: T['it']): T['hint'];
-  /** A key pressed (or the mouse clicked, as E) at it. `note` is the issue note you're pointing at, on the issues board. */
+  /** Phím được bấm (hoặc nhấp chuột, tương đương E) vào vật thể. `note` là ghi chú issue bạn đang trỏ vào, trên bảng issue. */
   use(it: T['it'], key: T['key'], note: T['note']): void;
 }
 
-/** What each kind of thing you can use does, one definition per kind. */
+/** Hành vi của từng loại vật thể bạn có thể dùng, mỗi loại một định nghĩa. */
 export class Interactions<T extends InteractionTypes> {
   private readonly defs = new Map<T['it']['kind'], InteractionDef<T>>();
 
@@ -418,12 +418,12 @@ export class Interactions<T extends InteractionTypes> {
     return this.defs.has(kind);
   }
 
-  /** The kinds defined so far. */
+  /** Các loại đã được định nghĩa tính đến lúc này. */
   kinds(): T['it']['kind'][] {
     return [...this.defs.keys()];
   }
 
-  /** Which of `all` have no definition. */
+  /** Những loại trong `all` chưa có định nghĩa. */
   missing(all: readonly T['it']['kind'][]): T['it']['kind'][] {
     return all.filter((k) => !this.defs.has(k));
   }
@@ -441,9 +441,9 @@ export class Interactions<T extends InteractionTypes> {
   }
 }
 
-// ---- Things to do when something happens -----------------------------------------------------------
+// ---- Việc cần làm khi có sự kiện xảy ra ---------------------------------------------------------
 
-/** Things to do when something happens (a window opening, say), in the order they were added. */
+/** Những việc cần làm khi có sự kiện xảy ra (ví dụ mở cửa sổ), theo thứ tự được thêm. */
 export class Hooks {
   private readonly list = new List<() => void>();
 
@@ -456,20 +456,20 @@ export class Hooks {
   }
 }
 
-// ---- What else there is to use ----------------------------------------------------------------------
+// ---- Những thứ khác có thể dùng -----------------------------------------------------------------
 
-/** One part of the office with things of its own to use (the pictures, the dog, the ball): `I` is one of them, `O` what the aim can land on. */
+/** Một phần của văn phòng có những vật thể riêng để dùng (tranh ảnh, con chó, quả bóng): `I` là một vật thể, `O` là thứ tâm ngắm có thể chạm tới. */
 export interface UsableSource<I, O> {
-  /** What there is to use of it right now. */
+  /** Những thứ hiện có thể dùng từ phần này. */
   usable(): readonly I[];
-  /** What the aim can land on that isn't in the building itself (the dog walks about on its own), if anything. */
+  /** Thứ mà tâm ngắm có thể chạm tới dù không thuộc bản thân tòa nhà (con chó tự đi loanh quanh), nếu có. */
   pickable?(): O;
 }
 
 /**
- * What there is to use on the office's own map besides the building's own things, from the parts that
- * come and go or move about in it, in the order they were added: what each has to use, and what the
- * aim can land on that isn't the building.
+ * Những thứ có thể dùng trên bản đồ của văn phòng ngoài các đồ vật của chính tòa nhà, từ những phần
+ * xuất hiện rồi biến mất hoặc di chuyển trong đó, theo thứ tự được thêm: mỗi phần có gì để dùng, và thứ
+ * tâm ngắm có thể chạm tới ngoài tòa nhà.
  */
 export class Usables<I, O> {
   private readonly sources = new List<UsableSource<I, O>>();
@@ -478,12 +478,12 @@ export class Usables<I, O> {
     return this.sources.add(s);
   }
 
-  /** What each source has to use right now, a list each, in order. */
+  /** Những thứ mỗi nguồn hiện có để dùng, mỗi nguồn một danh sách, theo thứ tự. */
   lists(): (readonly I[])[] {
     return this.sources.items.map((s) => s.usable());
   }
 
-  /** What the aim can land on besides the building, in order. */
+  /** Những thứ tâm ngắm có thể chạm tới ngoài tòa nhà, theo thứ tự. */
   pickables(): O[] {
     const out: O[] = [];
     for (const s of this.sources.items) if (s.pickable) out.push(s.pickable());

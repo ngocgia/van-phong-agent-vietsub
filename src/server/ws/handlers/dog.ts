@@ -1,4 +1,4 @@
-// The dog on every floor.
+// Chú chó trên mỗi tầng.
 import type { DogClientMsg } from '../../../shared/protocol.js';
 import { str } from '../../office/input.js';
 import { here } from './common.js';
@@ -16,17 +16,17 @@ export const dogHandlers = {
     const floor = here(ctx, c);
     if (!floor) return;
     const name = floor.dog.rename(str(msg.name, 200));
-    ctx.toastFloor(floor, `🐶 ${who} named the dog ${name}`);
+    ctx.toastFloor(floor, `🐶 ${who} đã đặt tên cho chú chó là ${name}`);
   },
   'dog.breed'(ctx, c, msg) {
     const floor = here(ctx, c);
     if (!floor) return;
     const breed = floor.dog.setBreed(msg.breed);
-    if (breed) ctx.toastFloor(floor, `🐶 ${c.peer.name} made ${floor.dog.dogName} a ${DOG_BREED_NAMES[breed].replace(/^\S+ /, '')}`);
+    if (breed) ctx.toastFloor(floor, `🐶 ${c.peer.name} đã đổi giống của ${floor.dog.dogName} thành ${DOG_BREED_NAMES[breed].replace(/^\S+ /, '')}`);
   },
   'dog.coat'(ctx, c, msg) {
     const floor = here(ctx, c);
     if (!floor) return;
-    if (floor.dog.setCoat(msg.coat)) ctx.toastFloor(floor, `🐶 ${c.peer.name} gave ${floor.dog.dogName} a ${(DOG_COAT_NAMES[msg.coat] ?? '').toLowerCase()} coat`);
+    if (floor.dog.setCoat(msg.coat)) ctx.toastFloor(floor, `🐶 ${c.peer.name} đã đổi màu lông của ${floor.dog.dogName} thành ${(DOG_COAT_NAMES[msg.coat] ?? '').toLowerCase()}`);
   },
 } satisfies HandlerMap<DogClientMsg>;

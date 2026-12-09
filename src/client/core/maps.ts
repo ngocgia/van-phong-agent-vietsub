@@ -1,7 +1,7 @@
 /**
- * The building's map changing (the office, or a map of its own like the castle): the old world goes,
- * the new one's put up with everyone in their seats, and you come in where it has you arrive. Also
- * the floor's paint, down off a roof the map doesn't have, and who's waiting on another floor.
+ * Khi bản đồ tòa nhà thay đổi (văn phòng, hoặc một bản đồ riêng như lâu đài): thế giới cũ biến mất,
+ * thế giới mới được dựng lên cùng mọi người ngồi vào chỗ của họ, và bạn xuất hiện tại điểm đón. Ngoài ra
+ * còn có màu sơn của tầng, rời sân thượng nếu bản đồ không có, và thông báo ai đang chờ ở tầng khác.
  */
 import { floorPalette } from '../../shared/floors';
 import { store } from '../state';
@@ -14,13 +14,13 @@ import { streetOf } from './worlds';
 
 export type MapsParts = Pick<Parts, 'stage' | 'worlds' | 'place' | 'travel' | 'arrival' | 'views' | 'walking' | 'peers' | 'telescope' | 'smoking' | 'hoops' | 'arcade' | 'cabinet' | 'dog' | 'jukebox' | 'boards'>;
 
-/** Registers the floor's paint (store 'floors'), the map (store 'map') and the floors' waiting count (the 'floors' message). */
+/** Đăng ký màu sơn của tầng (store 'floors'), bản đồ (store 'map') và số người chờ ở các tầng (thông điệp 'floors'). */
 export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
   const { player, sound, sky, me, hands } = ctx;
   const { holiday } = parts.stage;
   const { inOffice, plan } = parts.worlds;
 
-  /** Which of the floor palettes the walls are painted in now. */
+  /** Bảng màu tầng nào mà tường hiện đang được sơn. */
   let painted = -1;
   function paintFloor() {
     const p = store.currentFloor()?.palette ?? 0;
@@ -28,18 +28,18 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
     painted = p;
     ctx.world().setLook(floorPalette(p));
   }
-  // A brand-new floor can arrive before the elevator's list says what color it is.
+  // Một tầng mới tinh có thể xuất hiện trước khi danh sách thang máy cho biết màu của nó.
   store.on('floors', paintFloor);
 
   /**
-   * The building changed maps (or you arrived and it's not the office): the old world goes, the new
-   * one's put up, every worker sits down in its seat there, and you come in where it has you arrive.
+   * Tòa nhà đã đổi bản đồ (hoặc bạn vừa đến và đó không phải văn phòng): thế giới cũ biến mất, thế giới
+   * mới được dựng lên, mọi nhân viên ngồi vào chỗ của mình ở đó, và bạn xuất hiện tại điểm đón.
    */
   function applyMap() {
     const { worlds, views, boards, travel } = parts;
     const next = worlds.worldFor(store.plan());
     if (next.world === worlds.world()) return;
-    // Everyone gets up from the old map's seats; they sit down in the new one's below.
+    // Mọi người rời chỗ ngồi ở bản đồ cũ; họ sẽ ngồi vào chỗ ở bản đồ mới bên dưới.
     for (const [id, v] of views.workerViews) {
       worlds.court()?.release(id);
       v.model.root.removeFromParent();
@@ -56,7 +56,7 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
     ctx.activities.stopAll('map');
     parts.walking.stopWalkingTo();
     parts.smoking.stop();
-    // The office's things: the ball goes down (out of everyone's hands, since its sync is the office's), the games stop.
+    // Đồ riêng của văn phòng: bóng hạ xuống (rời khỏi tay mọi người vì đồng bộ bóng chỉ thuộc văn phòng), trò chơi dừng lại.
     if (parts.hoops.holding()) parts.hoops.dropBall();
     me.holdBall(false);
     hands.holdBall(false);
@@ -71,9 +71,9 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
     player.room = { ...plan().bounds, ...world.room };
     if (!core.upTop && !inOffice()) player.street = streetOf(world);
     sky.setIndoors(world.room.enclosed);
-    // What you hear: the office's fridge, or the hall's own windows and gong.
+    // Âm thanh bạn nghe thấy: tủ lạnh của văn phòng, hoặc cửa sổ và chiêng riêng của sảnh.
     sound.setHall(world.acoustics ? { bounds: plan().bounds, ...world.acoustics } : null);
-    // The office's own: the holiday decorations round it and the street, the dog, the jukebox.
+    // Đồ riêng của văn phòng: đồ trang trí ngày lễ quanh tòa nhà và ngoài đường, chú chó, máy phát nhạc.
     holiday.group.visible = inOffice() && !core.upTop;
     parts.dog.root.visible = inOffice() && !!store.dog;
     parts.jukebox.playJukebox();
@@ -83,16 +83,16 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
     parts.arrival.renderProject();
     views.dressUp();
     views.syncPlan();
-    // They were there already: nobody walks in (and on a welcome, the floor's workers that come next weren't either).
+    // Họ đã ở đó sẵn rồi: không ai đi bộ vào (và khi mới kết nối, các nhân viên của tầng tới sau cũng vậy).
     views.syncWorkersSeated();
     views.syncJail();
-    // The boards name seats the way this map does.
+    // Các bảng đặt tên chỗ ngồi theo cách của bản đồ này.
     boards.renderPullsBoard();
     boards.renderServicesBoard();
     boards.renderQueueBoard();
     if (store.floor && !core.upTop && !core.trip) {
       parts.place.placeInCar();
-      // Back in the office, in its elevator: the doors open onto it.
+      // Quay lại văn phòng, trong thang máy của nó: cửa mở ra đón vào.
       travel.lift()?.setOpen(true);
     } else if (core.trip) travel.pending.placeOnArrival = true;
     views.heraldHires.clear();
@@ -102,19 +102,19 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
   }
   store.on('map', applyMap);
 
-  /** Down off the roof, on a map with no roof to be up on (it changed while you were up there). */
+  /** Xuống khỏi sân thượng, khi bản đồ không có sân thượng để đứng (nó đã đổi lúc bạn đang ở trên đó). */
   function offTheRoof() {
     if (!core.upTop || inOffice() || core.trip) return;
     const f = builtFloors()[0];
     if (!f) return;
     parts.travel.leaveRoofFor(f.id);
-    toast(`The building's ${plan().icon} ${plan().name} now, with no rooftop bar: down you go`);
+    toast(`Tòa nhà giờ là ${plan().icon} ${plan().name}, không có quầy bar sân thượng: đi xuống nào`);
   }
 
   ctx.messages.on('floors', () => noticeWaiting());
-  /** Workers waiting on someone, per floor, the last time the elevator said so. */
+  /** Số nhân viên đang chờ ai đó trên mỗi tầng, lần cuối thang máy báo vậy. */
   const waitingOn = new Map<string, number>();
-  /** Someone's waiting on another floor: say so, since you can't see or hear it from here. */
+  /** Có ai đó đang chờ ở tầng khác: báo cho bạn biết vì từ đây bạn không nhìn hay nghe thấy. */
   function noticeWaiting() {
     let elsewhere = 0;
     for (const f of store.floors) {
@@ -123,14 +123,14 @@ export function installMaps(ctx: Ctx, core: CoreState, parts: MapsParts) {
       if (f.id === store.floor) continue;
       elsewhere += f.waiting;
       if (before !== undefined && f.waiting > before) {
-        toast(`🙋 A worker on the ${f.name} floor is waiting on someone — take the elevator up`, 'warn');
+        toast(`🙋 Một nhân viên ở tầng ${f.name} đang chờ ai đó — hãy đi thang máy lên`, 'warn');
         sound.ding('needs_input');
       }
     }
     const badge = $('floors-waiting');
     badge.textContent = elsewhere ? String(elsewhere) : '';
     badge.classList.toggle('hidden', !elsewhere);
-    $('project').title = elsewhere ? `${elsewhere} worker${elsewhere === 1 ? '' : 's'} on other floors waiting on someone — click to go there` : 'Floors: go to another project';
+    $('project').title = elsewhere ? `${elsewhere} nhân viên ở tầng khác đang chờ ai đó — bấm để tới đó` : 'Các tầng: đi tới dự án khác';
   }
 
   return { paintFloor, applyMap, offTheRoof, noticeWaiting };

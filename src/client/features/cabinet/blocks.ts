@@ -1,21 +1,21 @@
 import { CLEAR_POINTS, GAME, WELL_COLS, WELL_ROWS, levelFor, scoreText, type CabinetFrame, type HighScore, type PlayState } from '../../../shared/cabinet';
 
 /**
- * BLOCKFALL, the game on the arcade cabinet (ui.ts): falling blocks with the usual rotation
- * and wall kicks, a bag of all seven pieces at a time, hold, a ghost where the piece will land, and a
- * painter that draws the whole screen in fixed 800×600 units from a CabinetFrame, so the player's
- * screen, the cabinet in the office and everyone watching show the same picture.
+ * BLOCKFALL, trò chơi trên máy (ui.ts): các khối rơi với cơ chế xoay thông thường
+ * và dịch khối khi xoay sát tường, túi chứa đủ bảy khối mỗi lượt, giữ khối, bóng vị trí đáp và
+ * bộ vẽ toàn màn hình theo đơn vị cố định 800×600 từ CabinetFrame, để màn hình của người chơi,
+ * máy trò chơi trong văn phòng và mọi người xem đều hiển thị cùng hình ảnh.
  */
 export const W = 800;
 export const H = 600;
 
 const COLS = WELL_COLS;
-/** Two rows above the top of the well, where the pieces come in. */
+/** Hai hàng phía trên vùng chơi, nơi các khối xuất hiện. */
 const HIDDEN = 2;
 const ROWS = WELL_ROWS + HIDDEN;
 const GHOST = 8;
 
-/** I, O, T, S, Z, J, L: where each piece's blocks are in its box, turned the way it comes in. */
+/** I, O, T, S, Z, J, L: vị trí các ô của từng khối trong hộp, theo hướng khi xuất hiện. */
 const SHAPES: readonly (readonly [number, number][])[] = [
   [],
   [[0, 1], [1, 1], [2, 1], [3, 1]],
@@ -27,12 +27,12 @@ const SHAPES: readonly (readonly [number, number][])[] = [
   [[2, 0], [0, 1], [1, 1], [2, 1]],
 ];
 const BOX = [0, 4, 2, 3, 3, 3, 3, 3];
-/** Each piece's color, and a ghost's. */
+/** Màu của từng khối và bóng vị trí đáp. */
 export const COLORS = ['', '#4cc9f0', '#ffd166', '#b388eb', '#06d6a0', '#ef476f', '#4f86f7', '#ff8a5b'];
 
 /**
- * Where to try a piece that won't turn where it is, turning clockwise from each of its four ways
- * (x right, y up, as they're usually written). Turning back the other way tries them reversed.
+ * Các vị trí thử khi khối không xoay được tại chỗ, xoay thuận chiều kim đồng hồ từ mỗi hướng trong bốn hướng
+ * (x sang phải, y lên trên, theo cách ghi thông thường). Xoay ngược lại sẽ thử các độ lệch đối dấu.
  */
 const KICKS: readonly (readonly [number, number][])[] = [
   [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
@@ -47,13 +47,13 @@ const I_KICKS: readonly (readonly [number, number][])[] = [
   [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
 ];
 
-/** How long a piece sits on something before it sticks, and how many moves can put that off. */
+/** Thời gian khối nằm trên vật khác trước khi cố định và số lần di chuyển có thể trì hoãn việc đó. */
 const LOCK_DELAY = 0.5;
 const LOCK_RESETS = 15;
-/** Holding left or right: how long before it slides, then how often it steps. */
+/** Giữ trái hoặc phải: thời gian chờ trước khi trượt, rồi khoảng thời gian giữa các bước. */
 const DAS = 0.16;
 const ARR = 0.045;
-/** Rows a second while you hold down. */
+/** Số hàng mỗi giây khi giữ phím xuống. */
 const SOFT_DROP = 20;
 
 interface Piece {
@@ -63,7 +63,7 @@ interface Piece {
   y: number;
 }
 
-/** The blocks of a piece turned `rot` quarter turns clockwise, in its box. */
+/** Các ô của khối trong hộp sau khi xoay `rot` lần, mỗi lần một phần tư vòng thuận chiều kim đồng hồ. */
 function blocks(kind: number, rot: number): [number, number][] {
   const n = BOX[kind];
   return SHAPES[kind].map(([x, y]) => {
@@ -72,30 +72,30 @@ function blocks(kind: number, rot: number): [number, number][] {
   });
 }
 
-/** Seconds per row at a level: a second at 1, quicker and quicker after. */
+/** Số giây mỗi hàng theo cấp: một giây ở cấp 1, sau đó nhanh dần. */
 function gravity(level: number): number {
   return Math.pow(0.8 - (level - 1) * 0.007, level - 1);
 }
 
 export class Blocks {
-  /** Row by row from the top, hidden rows first: 0 empty, else the color of the piece that left it. */
+  /** Từng hàng từ trên xuống, các hàng ẩn trước: 0 là trống, còn lại là màu của khối đã đặt ô đó. */
   private well = new Uint8Array(COLS * ROWS);
   private piece!: Piece;
   private bag: number[] = [];
   private queue: number[] = [];
   private held = 0;
-  /** Hold only works once per piece. */
+  /** Mỗi khối chỉ được giữ một lần. */
   private swapped = false;
   state: PlayState = 'play';
   score = 0;
   lines = 0;
   level = 1;
   pieces = 0;
-  /** Up by one whenever the picture changes. */
+  /** Tăng một mỗi khi hình ảnh thay đổi. */
   version = 0;
-  /** What just happened, for the sounds: cleared lines, or the piece landing. */
+  /** Sự kiện vừa xảy ra để phát âm thanh: xóa hàng hoặc khối chạm đáy. */
   onLand?: (cleared: number) => void;
-  /** Which game this is on the high-score table: the office names it when you start playing. */
+  /** Mã ván trên bảng điểm cao: văn phòng đặt mã khi bạn bắt đầu chơi. */
   id = '';
   private fall = 0;
   private lockT = 0;
@@ -103,7 +103,7 @@ export class Blocks {
   private soft = false;
   private left = false;
   private right = false;
-  /** Which way it's sliding while a key is held, and how long until the next step. */
+  /** Hướng trượt khi giữ phím và thời gian đến bước kế tiếp. */
   private slide = 0;
   private repeat = 0;
 
@@ -116,7 +116,7 @@ export class Blocks {
     return this.state === 'over';
   }
 
-  /** Left (-1) or right (1) pressed: a step now, then sliding while it's held. */
+  /** Nhấn trái (-1) hoặc phải (1): dịch một bước ngay, rồi trượt khi tiếp tục giữ. */
   press(dir: -1 | 1) {
     if (dir < 0) this.left = true;
     else this.right = true;
@@ -128,14 +128,14 @@ export class Blocks {
   release(dir: -1 | 1) {
     if (dir < 0) this.left = false;
     else this.right = false;
-    // Still holding the other way: slide that way again.
+    // Vẫn giữ hướng còn lại: tiếp tục trượt theo hướng đó.
     if (this.slide === dir) {
       this.slide = this.left ? -1 : this.right ? 1 : 0;
       this.repeat = DAS;
     }
   }
 
-  /** Lets go of everything, when the window loses the keyboard. */
+  /** Thả mọi phím khi cửa sổ mất quyền nhận bàn phím. */
   releaseAll() {
     this.left = this.right = this.soft = false;
     this.slide = 0;
@@ -145,7 +145,7 @@ export class Blocks {
     this.soft = on;
   }
 
-  /** Straight down, and it sticks. */
+  /** Thả thẳng xuống và cố định ngay. */
   hardDrop() {
     if (this.state !== 'play') return;
     let rows = 0;
@@ -155,7 +155,7 @@ export class Blocks {
     this.lock();
   }
 
-  /** A quarter turn, clockwise (1) or back (-1), kicked off a wall or the stack if it has to be. */
+  /** Xoay một phần tư vòng, thuận chiều kim đồng hồ (1) hoặc ngược lại (-1), dịch khỏi tường hoặc chồng khối nếu cần. */
   rotate(dir: 1 | -1) {
     if (this.state !== 'play') return;
     const p = this.piece;
@@ -171,7 +171,7 @@ export class Blocks {
     }
   }
 
-  /** Puts the piece by for later, and brings back the one put by before (or the next one). */
+  /** Giữ khối để dùng sau và lấy lại khối đã giữ trước đó (hoặc khối kế tiếp). */
   hold() {
     if (this.state !== 'play' || this.swapped) return;
     const kind = this.piece.kind;
@@ -188,7 +188,7 @@ export class Blocks {
     this.version++;
   }
 
-  /** Moves the game on by `dt` seconds. */
+  /** Cập nhật trò chơi thêm `dt` giây. */
   update(dt: number) {
     if (this.state !== 'play') return;
     if (this.slide) {
@@ -212,7 +212,7 @@ export class Blocks {
     else if ((this.lockT += dt) >= LOCK_DELAY) this.lock();
   }
 
-  /** The screen as it is now: the well with the piece in it and its ghost below. */
+  /** Màn hình hiện tại: vùng chơi với khối đang rơi và bóng vị trí đáp bên dưới. */
   frame(): CabinetFrame {
     const cells = this.well.slice(HIDDEN * COLS);
     if (this.state !== 'over') {
@@ -224,7 +224,7 @@ export class Blocks {
     return { cells: cells.join(''), next: this.queue[0], hold: this.held, score: this.score, lines: this.lines, level: this.level, pieces: this.pieces, state: this.state };
   }
 
-  /** The next piece from the bag, a fresh shuffled bag of all seven when it's empty. */
+  /** Lấy khối kế tiếp từ túi; khi hết, xáo trộn túi mới chứa đủ bảy khối. */
   private draw(): number {
     if (!this.bag.length) {
       this.bag = [1, 2, 3, 4, 5, 6, 7];
@@ -236,7 +236,7 @@ export class Blocks {
     return this.bag.pop()!;
   }
 
-  /** A piece comes in at the top; with no room for it, the game's over. */
+  /** Khối xuất hiện ở trên cùng; nếu không còn chỗ, ván kết thúc. */
   private spawn(kind?: number) {
     if (!kind) {
       kind = this.queue.shift()!;
@@ -256,7 +256,7 @@ export class Blocks {
     return true;
   }
 
-  /** It moved or turned: on the stack, that buys it a little more time before it sticks. */
+  /** Khối vừa dịch hoặc xoay: khi nằm trên chồng khối, thao tác này trì hoãn việc cố định một chút. */
   private moved() {
     if (!this.fits(this.piece, 0, 1) && this.resets < LOCK_RESETS) {
       this.lockT = 0;
@@ -273,7 +273,7 @@ export class Blocks {
     return this.at(p, dx, dy).every(([x, y]) => x >= 0 && x < COLS && y >= 0 && y < ROWS && !this.well[y * COLS + x]);
   }
 
-  /** The piece sticks where it is, full rows go, and the next piece comes in. */
+  /** Cố định khối tại chỗ, xóa các hàng đầy và đưa khối tiếp theo vào. */
   private lock() {
     const cells = this.at(this.piece);
     for (const [x, y] of cells) this.well[y * COLS + x] = this.piece.kind;
@@ -292,7 +292,7 @@ export class Blocks {
       this.level = levelFor(this.lines);
     }
     this.onLand?.(cleared);
-    // Stuck entirely above the top of the well: that's the end too.
+    // Khối cố định hoàn toàn phía trên vùng chơi: ván cũng kết thúc.
     if (cells.every(([, y]) => y < HIDDEN)) {
       this.state = 'over';
       this.version++;
@@ -302,20 +302,20 @@ export class Blocks {
   }
 }
 
-/** Everything the screen shows. */
+/** Toàn bộ nội dung màn hình. */
 export interface ScreenView {
-  /** The game on it, or null for the high scores with nobody playing. */
+  /** Ván đang hiển thị, hoặc null để hiện bảng điểm cao khi không ai chơi. */
   frame: CabinetFrame | null;
-  /** Who's playing. */
+  /** Người đang chơi. */
   player?: string;
   scores: readonly HighScore[];
-  /** A game to pick out on the table: your own. */
+  /** Ván cần làm nổi bật trên bảng: ván của bạn. */
   mine?: string;
-  /** Said over a paused game: why it's paused. */
+  /** Thông báo trên ván tạm dừng: lý do tạm dừng. */
   note?: string;
-  /** What to press, under a game that's over (or over the high scores). */
+  /** Phím cần nhấn, hiển thị dưới ván đã kết thúc (hoặc trên bảng điểm cao). */
   prompt?: string;
-  /** Seconds, for the blinking. */
+  /** Thời gian tính bằng giây, dùng để nhấp nháy. */
   t: number;
 }
 
@@ -328,7 +328,7 @@ const TEXT = '#f1ede4';
 const DIM = '#8d99ae';
 const NEON = '#ff5ecb';
 
-/** Draws the whole screen. */
+/** Vẽ toàn bộ màn hình. */
 export function paintScreen(g: CanvasRenderingContext2D, v: ScreenView) {
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#1b1d3a');
@@ -338,13 +338,13 @@ export function paintScreen(g: CanvasRenderingContext2D, v: ScreenView) {
   g.textBaseline = 'middle';
   if (v.frame) paintGame(g, v.frame, v);
   else paintAttract(g, v);
-  // Scan lines, like the tube it would have had.
+  // Các đường quét, giống màn hình đèn hình trước đây.
   g.fillStyle = 'rgba(0, 0, 0, 0.12)';
   for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 1.5);
 }
 
 function paintGame(g: CanvasRenderingContext2D, f: CabinetFrame, v: ScreenView) {
-  // The well, in a glowing frame.
+  // Vùng chơi trong khung phát sáng.
   g.fillStyle = '#070b14';
   g.fillRect(X0, Y0, COLS * CELL, WELL_ROWS * CELL);
   g.strokeStyle = NEON;
@@ -366,16 +366,16 @@ function paintGame(g: CanvasRenderingContext2D, f: CabinetFrame, v: ScreenView) 
     else block(g, x, y, CELL, COLORS[k], f.state === 'over');
   }
 
-  // Left: what's on hold and how it's going. Right: what's next and the table.
+  // Bên trái: khối đang giữ và tiến độ. Bên phải: khối kế tiếp và bảng điểm.
   const lx = X0 / 2;
   const rx = W - X0 / 2;
-  label(g, 'HOLD', lx, 62);
+  label(g, 'GIỮ', lx, 62);
   preview(g, f.hold, lx, 112);
-  label(g, 'SCORE', lx, 196);
+  label(g, 'ĐIỂM', lx, 196);
   value(g, scoreText(f.score), lx, 228, 32);
-  label(g, 'LINES', lx, 282);
+  label(g, 'HÀNG', lx, 282);
   value(g, String(f.lines), lx, 312, 28);
-  label(g, 'LEVEL', lx, 362);
+  label(g, 'CẤP', lx, 362);
   value(g, String(f.level), lx, 392, 28);
   if (v.player) {
     g.textAlign = 'center';
@@ -388,26 +388,26 @@ function paintGame(g: CanvasRenderingContext2D, f: CabinetFrame, v: ScreenView) 
     g.textAlign = 'center';
     g.fillStyle = DIM;
     g.font = `800 16px ${FONT}`;
-    g.fillText(`HI ${scoreText(Math.max(best.score, f.score))}`, lx, 502);
+    g.fillText(`KỶ LỤC ${scoreText(Math.max(best.score, f.score))}`, lx, 502);
   }
-  label(g, 'NEXT', rx, 62);
+  label(g, 'TIẾP', rx, 62);
   preview(g, f.next, rx, 112);
-  label(g, 'HIGH SCORES', rx, 196);
+  label(g, 'ĐIỂM CAO', rx, 196);
   if (v.scores.length) table(g, v.scores, rx - 100, 200, 228, 30, 16, v.mine);
-  else value(g, 'Be the first!', rx, 228, 18);
+  else value(g, 'Hãy dẫn đầu!', rx, 228, 18);
 
   if (f.state === 'paused') {
-    banner(g, 'PAUSED', v.note ?? 'P to carry on', '#4f86f7');
+    banner(g, 'TẠM DỪNG', v.note ?? 'Nhấn P để tiếp tục', '#4f86f7');
   } else if (f.state === 'over') {
-    banner(g, 'GAME OVER', v.prompt ?? scoreText(f.score), '#e63946');
+    banner(g, 'KẾT THÚC', v.prompt ?? scoreText(f.score), '#e63946');
   }
 }
 
-/** Nobody's playing: the title, the high scores and a blinking "press E". */
+/** Không ai chơi: tiêu đề, bảng điểm cao và lời nhắc "nhấn E" nhấp nháy. */
 function paintAttract(g: CanvasRenderingContext2D, v: ScreenView) {
   g.textAlign = 'center';
   g.font = `900 76px ${FONT}`;
-  // Each letter in a piece's color, glowing.
+  // Mỗi chữ mang màu một khối và phát sáng.
   const letters = [...GAME];
   const widths = letters.map((ch) => g.measureText(ch).width);
   let x = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
@@ -419,21 +419,21 @@ function paintAttract(g: CanvasRenderingContext2D, v: ScreenView) {
     x += widths[i];
   });
   g.shadowBlur = 0;
-  label(g, '🏆 HIGH SCORES', W / 2, 142);
+  label(g, '🏆 ĐIỂM CAO', W / 2, 142);
   if (v.scores.length) table(g, v.scores, W / 2 - 250, 500, 182, 35, 24, v.mine);
   else {
     g.fillStyle = DIM;
     g.font = `800 22px ${FONT}`;
-    g.fillText('No scores yet. Be the first!', W / 2, 300);
+    g.fillText('Chưa có điểm. Hãy dẫn đầu!', W / 2, 300);
   }
   if (Math.floor(v.t * 1.6) % 2 === 0) {
     g.fillStyle = '#ffd166';
     g.font = `900 30px ${FONT}`;
-    g.fillText(v.prompt ?? 'PRESS E TO PLAY', W / 2, 562);
+    g.fillText(v.prompt ?? 'NHẤN E ĐỂ CHƠI', W / 2, 562);
   }
 }
 
-/** The high-score table: place, name and score, `width` wide from `x`, a row every `step`, in `size` px. */
+/** Bảng điểm cao: hạng, tên và điểm, rộng `width` từ `x`, mỗi hàng cách `step`, cỡ chữ `size` px. */
 function table(g: CanvasRenderingContext2D, scores: readonly HighScore[], x: number, width: number, y: number, step: number, size: number, mine?: string) {
   scores.forEach((s, i) => {
     const cy = y + i * step;
@@ -457,7 +457,7 @@ function table(g: CanvasRenderingContext2D, scores: readonly HighScore[], x: num
   });
 }
 
-/** A block: its color, lit on the top and left, shaded on the bottom and right. */
+/** Một ô khối: màu gốc, sáng ở trên và bên trái, tối ở dưới và bên phải. */
 function block(g: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, dull = false) {
   g.globalAlpha = dull ? 0.45 : 1;
   g.fillStyle = color;
@@ -471,14 +471,14 @@ function block(g: CanvasRenderingContext2D, x: number, y: number, size: number, 
   g.globalAlpha = 1;
 }
 
-/** Where the falling piece will land. */
+/** Vị trí khối đang rơi sẽ đáp xuống. */
 function ghost(g: CanvasRenderingContext2D, x: number, y: number, size: number) {
   g.strokeStyle = 'rgba(241, 237, 228, 0.35)';
   g.lineWidth = 2;
   g.strokeRect(x + 3, y + 3, size - 6, size - 6);
 }
 
-/** A piece in a little box, centered on (cx, cy). */
+/** Khối trong hộp nhỏ, tâm tại (cx, cy). */
 function preview(g: CanvasRenderingContext2D, kind: number, cx: number, cy: number) {
   g.fillStyle = '#070b14';
   g.beginPath();
@@ -494,7 +494,7 @@ function preview(g: CanvasRenderingContext2D, kind: number, cx: number, cy: numb
   for (const [x, y] of cells) block(g, ox + x * size, oy + y * size, size, COLORS[kind]);
 }
 
-/** Big words across the well, and a line under them. */
+/** Chữ lớn ngang vùng chơi và một dòng bên dưới. */
 function banner(g: CanvasRenderingContext2D, title: string, sub: string, color: string) {
   g.fillStyle = 'rgba(7, 11, 20, 0.72)';
   g.fillRect(X0, Y0, COLS * CELL, WELL_ROWS * CELL);
@@ -531,7 +531,7 @@ function line(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y
   g.stroke();
 }
 
-/** `text`, cut short with … to fit in `width` in the current font. */
+/** Rút gọn `text` bằng … để vừa `width` với phông chữ hiện tại. */
 function fit(g: CanvasRenderingContext2D, text: string, width: number): string {
   if (g.measureText(text).width <= width) return text;
   let s = text;

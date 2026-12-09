@@ -1,6 +1,6 @@
 import './ui.css';
-// The 📝 whiteboard window, and the drawing on the whiteboard in the office. Excalidraw itself is in
-// whiteboard-app.ts, loaded the first time either needs it.
+// Cửa sổ 📝 bảng trắng và bản vẽ hiển thị trên bảng trắng trong văn phòng. Bản thân Excalidraw nằm ở
+// whiteboard-app.ts, chỉ được tải lần đầu khi một trong hai cần đến.
 
 import type { ServerMsg } from '../../../shared/protocol';
 import { byIndex } from '../../../shared/whiteboard';
@@ -13,7 +13,7 @@ declare const __EXCALIDRAW_ASSETS__: string;
 
 let loading: Promise<typeof import('./whiteboard-app')> | undefined;
 
-/** Excalidraw, loaded once. It gets its fonts from the office (see vite.config.ts). */
+/** Excalidraw, chỉ tải một lần. Font chữ được lấy từ văn phòng (xem vite.config.ts). */
 function excalidraw() {
   (window as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH ??= __EXCALIDRAW_ASSETS__;
   loading ??= import('./whiteboard-app').catch((err) => {
@@ -25,27 +25,27 @@ function excalidraw() {
 
 interface OpenBoard {
   modal: Modal;
-  /** The floor whose whiteboard this is. */
+  /** Tầng sở hữu bảng trắng này. */
   floor: string;
   app?: WhiteboardApp;
   people: HTMLElement;
 }
 
 let open: OpenBoard | null = null;
-/** Redraws the board in the office; it waits while the window is open in front of it. */
+/** Vẽ lại mặt bảng trong văn phòng; tạm chờ khi cửa sổ bảng trắng đang mở che phía trước. */
 let redrawBoard = () => {};
 
-/** Opens the floor's whiteboard, to draw on with everyone else who has it open. */
+/** Mở bảng trắng của tầng để vẽ cùng mọi người khác cũng đang mở. */
 export function openWhiteboard(net: Net) {
   if (open) return;
   const floor = store.floor;
-  if (!floor) return toast('Take the elevator to a floor first', 'warn');
+  if (!floor) return toast('Hãy đi thang máy lên một tầng trước', 'warn');
   const people = h('div.wb-people');
-  const close = h('button.btn.close', { 'aria-label': 'Close', title: 'Close (Esc)' }, '✕');
-  const host = h('div.wb-host', {}, h('div.wb-loading', {}, '✏️ Getting the markers out…'));
-  const el = h('div.wb-window', { role: 'dialog', 'aria-label': 'Whiteboard' }, h('header', {}, h('h2', {}, '📝 Whiteboard'), people, close), host);
-  // Esc first gets you out of whatever you're doing in Excalidraw (typing, drawing, a menu, a tool),
-  // then lets go of what's selected, and once there's nothing left, closes the window.
+  const close = h('button.btn.close', { 'aria-label': 'Đóng', title: 'Đóng (Esc)' }, '✕');
+  const host = h('div.wb-host', {}, h('div.wb-loading', {}, '✏️ Đang lấy bút lông ra…'));
+  const el = h('div.wb-window', { role: 'dialog', 'aria-label': 'Bảng trắng' }, h('header', {}, h('h2', {}, '📝 Bảng trắng'), people, close), host);
+  // Phím Esc trước tiên thoát khỏi thao tác đang làm trong Excalidraw (gõ chữ, vẽ, menu, công cụ),
+  // tiếp theo bỏ chọn đối tượng đang chọn, và khi không còn gì nữa thì đóng cửa sổ.
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || open !== board || (board.app && !board.app.idle())) return;
     e.preventDefault();
@@ -58,7 +58,7 @@ export function openWhiteboard(net: Net) {
     people,
     modal: openModal(el, {
       escCloses: false,
-      doing: '🖍️ at the whiteboard',
+      doing: '🖍️ ở bảng trắng',
       onClose: () => {
         window.removeEventListener('keydown', onKey, true);
         unsubscribe.forEach((off) => off());
@@ -80,27 +80,27 @@ export function openWhiteboard(net: Net) {
       host.replaceChildren();
       board.app = m.mountWhiteboard(host, (msg) => net.send(msg), `${store.project?.name ?? 'office'} whiteboard`);
     },
-    () => host.replaceChildren(h('div.wb-loading', {}, "Couldn't load the whiteboard. Check your connection and open it again.")),
+    () => host.replaceChildren(h('div.wb-loading', {}, "Không thể tải bảng trắng. Hãy kiểm tra kết nối rồi mở lại.")),
   );
 }
 
-/** Who else is drawing, in the window's title bar. */
+/** Những người khác đang vẽ, hiển thị trên thanh tiêu đề của cửa sổ. */
 function renderPeople() {
   if (!open) return;
   const others = store.drawing.filter((id) => id !== store.you).flatMap((id) => store.peers.get(id) ?? []);
   open.people.replaceChildren(
     ...(others.length
-      ? [h('span.wb-live', {}, 'LIVE'), ...others.map((p) => h('span.wb-person', { title: `${p.name} is drawing` }, h('span.dot', { style: `background:${p.color}` }), p.name))]
-      : [h('span.wb-alone', {}, 'Just you for now. Anyone on this floor can join in.')]),
+      ? [h('span.wb-live', {}, 'TRỰC TIẾP'), ...others.map((p) => h('span.wb-person', { title: `${p.name} đang vẽ` }, h('span.dot', { style: `background:${p.color}` }), p.name))]
+      : [h('span.wb-alone', {}, 'Hiện chỉ có mình bạn. Mọi người ở tầng này đều có thể tham gia.')]),
   );
 }
 
-/** Whiteboard messages, for the window when it's open (the store has already taken them in). */
+/** Thông điệp bảng trắng dành cho cửa sổ khi đang mở (store đã tiếp nhận trước đó). */
 export function routeWhiteboardMessage(msg: ServerMsg, net: Net) {
   if (!open) return;
   switch (msg.t) {
     case 'welcome':
-      // Back from a dropped connection, and the office has forgotten the window was open.
+      // Kết nối lại sau khi mất mạng, và văn phòng đã quên rằng cửa sổ đang mở.
       if (store.floor !== open.floor) return open.modal.close();
       net.send({ t: 'wb.open' });
       open.app?.resync();
@@ -117,9 +117,9 @@ export function routeWhiteboardMessage(msg: ServerMsg, net: Net) {
 }
 
 /**
- * Keeps the whiteboard in the office showing the drawing: redrawn a moment after it changes, and not
- * more than a few times a second while someone draws, or once you close the window if you have it
- * open (it hides the board anyway). `width` × `height` is the room for it, in pixels.
+ * Giữ cho bảng trắng trong văn phòng luôn hiển thị bản vẽ: vẽ lại ngay sau khi có thay đổi, và không
+ * quá vài lần mỗi giây khi có người đang vẽ, hoặc một lần khi bạn đóng cửa sổ nếu đang mở
+ * (dù sao cửa sổ cũng che mất bảng). `width` × `height` là vùng hiển thị dành cho nó, tính theo pixel.
  */
 export function mirrorWhiteboard(show: (drawing: HTMLCanvasElement | null) => void, width: number, height: number) {
   let timer = 0;
@@ -136,10 +136,10 @@ export function mirrorWhiteboard(show: (drawing: HTMLCanvasElement | null) => vo
     try {
       const elements = [...store.whiteboard.values()].sort(byIndex);
       const drawing = elements.some((el) => !el.isDeleted) ? await (await excalidraw()).renderPreview(elements, width, height) : null;
-      // Rode the elevator meanwhile: this floor's drawing is on its way.
+      // Đã đi thang máy trong lúc đó: bản vẽ của tầng này đang trên đường tải về.
       if (store.floor === floor) show(drawing);
     } catch {
-      // keep whatever the board shows
+      // giữ nguyên nội dung hiện có trên bảng
     }
     busy = false;
     if (again) {
@@ -152,6 +152,6 @@ export function mirrorWhiteboard(show: (drawing: HTMLCanvasElement | null) => vo
   };
   redrawBoard = () => soon(300);
   store.on('whiteboard', () => soon(300));
-  // Arriving: after the office has loaded, since drawing it means loading Excalidraw.
+  // Khi mới vào: chờ sau khi văn phòng tải xong, vì vẽ mặt bảng cần tải Excalidraw.
   soon(1500);
 }

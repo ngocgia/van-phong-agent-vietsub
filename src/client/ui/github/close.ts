@@ -6,7 +6,7 @@ import { closeWaiters } from './api';
 
 // ---- Close dialog -------------------------------------------------------------------------------
 
-const REASON_LABEL: Record<GhCloseReason, string> = { completed: '✅ Completed', 'not planned': '🚫 Not planned' };
+const REASON_LABEL: Record<GhCloseReason, string> = { completed: '✅ Đã hoàn thành', 'not planned': '🚫 Không thực hiện' };
 
 /** Closes an issue (as completed or not planned) or a PR without merging, with an optional comment. */
 export function openClose(kind: 'issue' | 'pull', it: GhIssue | GhPull, net: Net, onClosed: () => void) {
@@ -19,27 +19,27 @@ export function openClose(kind: 'issue' | 'pull', it: GhIssue | GhPull, net: Net
   const reasons = h('div.seg');
   const renderReasons = () => {
     reasons.replaceChildren(...(Object.keys(REASON_LABEL) as GhCloseReason[]).map((r) => h('button.btn', { type: 'button', class: r === reason ? 'on' : '', onclick: () => ((reason = r), renderReasons()) }, REASON_LABEL[r])));
-    go.textContent = pull ? '🚫 Close pull request' : `${reason === 'completed' ? '✔️' : '🚫'} Close as ${reason}`;
+    go.textContent = pull ? '🚫 Đóng pull request' : `${reason === 'completed' ? '✔️' : '🚫'} Đóng (${reason === 'completed' ? 'đã hoàn thành' : 'không thực hiện'})`;
   };
-  const comment = h('textarea', { rows: 4, placeholder: 'Leave a comment (optional)', 'aria-label': 'Closing comment' }) as HTMLTextAreaElement;
+  const comment = h('textarea', { rows: 4, placeholder: 'Để lại bình luận (không bắt buộc)', 'aria-label': 'Bình luận khi đóng' }) as HTMLTextAreaElement;
   const del = h('input', { type: 'checkbox', id: 'close-del' }) as HTMLInputElement;
   const w = pull && workerForPull(store.workers.values(), pull);
   const result = h('div.gh-merge-result.hidden');
-  const cancel = h('button.btn', { type: 'button' }, 'Cancel');
+  const cancel = h('button.btn', { type: 'button' }, 'Hủy');
   const noun = pull ? 'pull request' : 'issue';
 
   const el = h(
     'div.modal.gh-merge',
-    { role: 'dialog', 'aria-label': `Close ${noun} #${it.number}` },
-    h('header', {}, h('h2', {}, `${pull ? '🚫' : '✔️'} Close ${pull ? 'PR' : 'issue'} #${it.number}`)),
+    { role: 'dialog', 'aria-label': `Đóng ${noun} #${it.number}` },
+    h('header', {}, h('h2', {}, `${pull ? '🚫' : '✔️'} Đóng ${pull ? 'PR' : 'issue'} #${it.number}`)),
     h(
       'div.body',
       {},
       h('p.gh-merge-title', {}, it.title, pull ? h('small', {}, `${pull.headRefName} → ${pull.baseRefName}`) : null),
       pull
-        ? h('div.gh-status.muted', {}, h('span', {}, 'ℹ️'), `It won't be merged, and can be reopened on GitHub later.${w ? ` ${w.name} is still at a desk working on its branch.` : ''}`)
-        : h('label', {}, 'Why'),
-      pull ? h('label.gh-check', { for: 'close-del' }, del, `Delete ${pull.headRefName} too`) : reasons,
+        ? h('div.gh-status.muted', {}, h('span', {}, 'ℹ️'), `Pull request này sẽ không được gộp và có thể mở lại trên GitHub sau.${w ? ` ${w.name} vẫn đang làm việc tại bàn trên nhánh này.` : ''}`)
+        : h('label', {}, 'Lý do'),
+      pull ? h('label.gh-check', { for: 'close-del' }, del, `Xóa luôn nhánh ${pull.headRefName}`) : reasons,
       comment,
       result,
     ),
@@ -54,7 +54,7 @@ export function openClose(kind: 'issue' | 'pull', it: GhIssue | GhPull, net: Net
     busy = true;
     go.disabled = true;
     result.className = 'gh-merge-result';
-    result.replaceChildren(h('span.spinner'), `Closing the ${noun}…`);
+    result.replaceChildren(h('span.spinner'), `Đang đóng ${noun}…`);
     closeWaiters.set(key, (msg) => {
       closeWaiters.delete(key);
       busy = false;

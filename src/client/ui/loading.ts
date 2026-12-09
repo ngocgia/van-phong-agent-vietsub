@@ -78,7 +78,7 @@ export function loadingScreen(watchModels: (fn: (p: ModelsProgress) => void) => 
 
   let files: ModelsProgress = { asked: 0, done: 0 };
   let frameDrawn = () => {};
-  const frame: Step = { say: 'Loading the office', done: new Promise<void>((resolve) => (frameDrawn = resolve)) };
+  const frame: Step = { say: 'Đang tải văn phòng', done: new Promise<void>((resolve) => (frameDrawn = resolve)) };
   /** Every step and whether it has settled, the first frame's first. */
   const steps = [{ step: frame, settled: false }];
   let drawn = false;
@@ -98,7 +98,7 @@ export function loadingScreen(watchModels: (fn: (p: ModelsProgress) => void) => 
     fillTo((files.done + steps.filter((s) => s.settled).length) / (files.asked + steps.length));
     // Files still coming in before the office is built, then whichever step is next.
     const unpacking = !given && files.done < files.asked;
-    const say = (unpacking ? 'Unpacking the office' : steps.find((s) => !s.settled)?.step.say) ?? 'Opening the doors';
+    const say = (unpacking ? 'Đang chuẩn bị văn phòng' : steps.find((s) => !s.settled)?.step.say) ?? 'Đang mở cửa';
     if (line && line.textContent !== say) line.textContent = say;
   };
   const gate = new Gate((why) => {

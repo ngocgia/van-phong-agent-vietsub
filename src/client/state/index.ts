@@ -1,5 +1,5 @@
-// The page's state: the store (./store.ts), made of the core and every slice (./slices), and what this
-// browser remembers between visits (./persist.ts).
+// Trạng thái của trang: store (./store.ts), gồm phần lõi và mọi slice (./slices), cùng những gì trình
+// duyệt này ghi nhớ giữa các lần truy cập (./persist.ts).
 
 import { SLICES } from './slices';
 import { Store } from './store';

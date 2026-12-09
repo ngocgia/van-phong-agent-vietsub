@@ -22,7 +22,7 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, 
   return lines;
 }
 
-/** A note as it was last drawn: its middle, size and tilt on the canvas. */
+/** Ghi chú ở lần vẽ gần nhất: tâm, kích thước và độ nghiêng trên canvas. */
 interface DrawnNote {
   number: number;
   x: number;
@@ -32,13 +32,13 @@ interface DrawnNote {
   tilt: number;
 }
 
-/** Renders a cork board with pinned sticky notes onto a canvas texture. */
+/** Vẽ bảng ghim kèm các tờ giấy nhớ lên canvas texture. */
 export class BoardTexture {
   readonly texture: THREE.CanvasTexture;
   private canvas = document.createElement('canvas');
   private ctx: CanvasRenderingContext2D;
   private notes: DrawnNote[] = [];
-  /** The note being reached for, drawn lifted off the cork (see lift). */
+  /** Tờ ghi chú đang được với tới, vẽ nổi lên khỏi bảng ghim (xem lift). */
   private lifted: number | null = null;
   private last: [GhState<GhIssue> | GhState<GhPull>, Map<string, WorkerInfo> | undefined] | null = null;
 
@@ -51,19 +51,19 @@ export class BoardTexture {
     this.texture.anisotropy = 8;
   }
 
-  /** Whether any notes are up on the board. */
+  /** Bảng có đang gắn tờ ghi chú nào không. */
   get hasNotes(): boolean {
     return this.notes.length > 0;
   }
 
-  /** The note at a point on the board's face (its uv), or undefined over bare cork. */
+  /** Tờ ghi chú tại một điểm trên mặt bảng (tọa độ uv), hoặc undefined nếu trúng phần bảng trống. */
   noteAt(uv: THREE.Vector2): number | undefined {
     const px = uv.x * this.canvas.width;
     const py = (1 - uv.y) * this.canvas.height;
-    // Topmost first: later notes are drawn over earlier ones.
+    // Duyệt từ trên cùng xuống: ghi chú vẽ sau nằm đè lên ghi chú vẽ trước.
     for (let i = this.notes.length - 1; i >= 0; i--) {
       const n = this.notes[i];
-      // Into the note's own (tilted) frame.
+      // Chuyển sang hệ tọa độ (đã nghiêng) của riêng tờ ghi chú.
       const dx = px - n.x;
       const dy = py - n.y;
       const c = Math.cos(-n.tilt);
@@ -73,14 +73,14 @@ export class BoardTexture {
     return undefined;
   }
 
-  /** Draws one note lifted off the cork, the one you're about to take (null for none). */
+  /** Vẽ một tờ ghi chú nhấc nổi khỏi bảng ghim, chính là tờ bạn sắp lấy (null nếu không chọn). */
   lift(number: number | null) {
     if (number === this.lifted) return;
     this.lifted = number;
     if (this.last) this.render(...this.last);
   }
 
-  /** `workers` lets PR notes name the desk they came from. */
+  /** `workers` giúp ghi chú PR hiển thị tên bàn đã tạo ra nó. */
   render(state: GhState<GhIssue> | GhState<GhPull>, workers?: Map<string, WorkerInfo>) {
     this.last = [state, workers];
     this.notes = [];
@@ -89,7 +89,7 @@ export class BoardTexture {
     const H = this.canvas.height;
     g.fillStyle = '#d8a86a';
     g.fillRect(0, 0, W, H);
-    // cork speckles
+    // các đốm vân gỗ bần
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 1400; i++) {
@@ -98,7 +98,7 @@ export class BoardTexture {
     }
     const open = (state.items as (GhIssue | GhPull)[]).filter((i) => i.state === 'OPEN');
     if (!open.length) {
-      const note = state.error ? `⚠️ ${state.error}` : state.loading && !state.fetchedAt ? 'Loading…' : this.kind === 'issues' ? 'No open issues 🎉' : 'No open PRs';
+      const note = state.error ? `⚠️ ${state.error}` : state.loading && !state.fetchedAt ? 'Đang tải…' : this.kind === 'issues' ? 'Không có issue mở 🎉' : 'Không có PR mở';
       g.font = '800 40px Nunito, ui-rounded, system-ui, sans-serif';
       const lines = wrap(g, note.replace(/`/g, ''), 760, 4);
       const boxH = 60 + lines.length * 50;
@@ -113,7 +113,7 @@ export class BoardTexture {
       this.texture.needsUpdate = true;
       return;
     }
-    // Fewer notes -> bigger notes, so a quiet board is still readable from across the room.
+    // Ít ghi chú hơn -> ghi chú to hơn, để bảng vắng vẫn đọc rõ từ bên kia phòng.
     const n = Math.min(open.length, 15);
     const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
     const rows = Math.min(3, Math.ceil(n / cols));
@@ -133,7 +133,7 @@ export class BoardTexture {
       g.save();
       g.translate(x + nw / 2, y + nh / 2);
       g.rotate(tilt);
-      // Lifted: a little bigger, with its shadow further off, as if it's coming away from the cork.
+      // Đang nhấc lên: phóng to hơn một chút, đổ bóng xa hơn, như sắp tách khỏi bảng ghim.
       if (lifted) g.scale(1.06, 1.06);
       g.fillStyle = lifted ? 'rgba(0,0,0,.32)' : 'rgba(0,0,0,.25)';
       g.fillRect(-nw / 2 + (lifted ? 12 : 5), -nh / 2 + (lifted ? 16 : 7), nw, nh);
@@ -154,7 +154,7 @@ export class BoardTexture {
       g.font = `700 ${fs}px Nunito, ui-rounded, system-ui, sans-serif`;
       wrap(g, it.title, nw - 28, Math.max(2, Math.floor((nh - fs * 3 - footer) / (fs * 1.1)))).forEach((line, li) => g.fillText(line, -nw / 2 + 14, -nh / 2 + fs * 3.4 + li * fs * 1.1));
       if (w) {
-        // A dot in the worker's color and its desk, so you can tell whose PR it is from across the room.
+        // Chấm tròn màu nhân viên cùng tên bàn, để nhìn từ xa vẫn biết PR của ai.
         const r = fs * 0.3;
         const y = nh / 2 - fs * 0.75;
         g.beginPath();
@@ -166,7 +166,7 @@ export class BoardTexture {
         g.stroke();
         g.fillStyle = '#5c5f73';
         g.font = `800 ${Math.round(fs * 0.78)}px Nunito, ui-rounded, system-ui, sans-serif`;
-        g.fillText(clip(g, `${w.name} · ${store.plan().byId.get(w.deskId)?.label ?? 'desk'}`, nw - 28 - r * 2 - 8), -nw / 2 + 14 + r * 2 + 8, y + fs * 0.28);
+        g.fillText(clip(g, `${w.name} · ${store.plan().byId.get(w.deskId)?.label ?? 'bàn'}`, nw - 28 - r * 2 - 8), -nw / 2 + 14 + r * 2 + 8, y + fs * 0.28);
       }
       g.beginPath();
       g.arc(0, -nh / 2 + 10, 11, 0, Math.PI * 2);
@@ -181,14 +181,14 @@ export class BoardTexture {
       g.fillStyle = '#2b2d42';
       g.font = '800 26px Nunito, ui-rounded, system-ui, sans-serif';
       g.textAlign = 'right';
-      g.fillText(`+${open.length - cols * rows} more`, W - 20, H - 16);
+      g.fillText(`+${open.length - cols * rows} nữa`, W - 20, H - 16);
       g.textAlign = 'left';
     }
     this.texture.needsUpdate = true;
   }
 }
 
-/** The services board: a chalkboard listing the web servers workers are running. */
+/** Bảng dịch vụ: bảng phấn liệt kê các máy chủ web mà nhân viên đang chạy. */
 export class ServicesBoardTexture {
   readonly texture: THREE.CanvasTexture;
   private canvas = document.createElement('canvas');
@@ -207,9 +207,9 @@ export class ServicesBoardTexture {
   render(items: ServiceInfo[], workers: Map<string, WorkerInfo>) {
     const rows = items.map((s) => {
       const w = workers.get(s.workerId);
-      return { port: s.port, title: s.title || s.command, who: [w?.name ?? 'A worker', w?.worktree?.branch].filter(Boolean).join(' · '), color: w?.color ?? '#8d99ae' };
+      return { port: s.port, title: s.title || s.command, who: [w?.name ?? 'Một nhân viên', w?.worktree?.branch].filter(Boolean).join(' · '), color: w?.color ?? '#8d99ae' };
     });
-    // Worker updates stream in constantly; only redraw when what's shown changes.
+    // Cập nhật nhân viên đổ về liên tục; chỉ vẽ lại khi nội dung hiển thị thay đổi.
     const key = JSON.stringify(rows);
     if (key === this.drawn) return;
     this.drawn = key;
@@ -218,17 +218,17 @@ export class ServicesBoardTexture {
     const H = this.canvas.height;
     g.fillStyle = '#23303b';
     g.fillRect(0, 0, W, H);
-    // chalk smudges
+    // vết mờ phấn bảng
     g.fillStyle = 'rgba(255,255,255,.025)';
     for (let i = 0; i < 18; i++) g.fillRect(((i * 997) % W) - 60, ((i * 613) % H) - 20, 260, 34);
     if (!rows.length) {
       g.textAlign = 'center';
       g.fillStyle = '#e9ecef';
       g.font = '900 52px Nunito, ui-rounded, system-ui, sans-serif';
-      g.fillText('No web servers running', W / 2, H / 2 - 20);
+      g.fillText('Chưa có máy chủ web nào chạy', W / 2, H / 2 - 20);
       g.fillStyle = 'rgba(233,236,239,.6)';
       g.font = '700 32px Nunito, ui-rounded, system-ui, sans-serif';
-      g.fillText('When a worker starts one, it shows up here', W / 2, H / 2 + 36);
+      g.fillText('Khi một nhân viên khởi chạy, nó sẽ hiện ở đây', W / 2, H / 2 + 36);
       g.textAlign = 'left';
       this.texture.needsUpdate = true;
       return;
@@ -264,14 +264,14 @@ export class ServicesBoardTexture {
       g.fillStyle = '#e9ecef';
       g.font = '800 26px Nunito, ui-rounded, system-ui, sans-serif';
       g.textAlign = 'right';
-      g.fillText(`+${rows.length - shown.length} more`, W - 24, H - 10);
+      g.fillText(`+${rows.length - shown.length} nữa`, W - 24, H - 10);
       g.textAlign = 'left';
     }
     this.texture.needsUpdate = true;
   }
 }
 
-/** The task queue: a whiteboard with what's waiting, who is on what, and the PRs that came out of it. */
+/** Hàng đợi tác vụ: bảng trắng hiển thị việc đang chờ, ai đang làm gì và các PR tạo ra từ đó. */
 export class QueueBoardTexture {
   readonly texture: THREE.CanvasTexture;
   private canvas = document.createElement('canvas');
@@ -295,18 +295,18 @@ export class QueueBoardTexture {
     const rows = [
       ...running.map((t) => {
         const w = t.workerId ? workers.get(t.workerId) : undefined;
-        const st = { starting: 'starting', idle: 'ready', working: 'working', needs_input: 'needs input ✋', done: 'done', exited: 'stopped', offline: 'asleep' }[w?.status ?? 'working'];
-        return { icon: '🤖', text: name(t), side: `${t.workerName ?? 'a worker'} · ${st}`, color: '#1e8f4e' };
+        const st = { starting: 'đang khởi động', idle: 'sẵn sàng', working: 'đang làm', needs_input: 'cần phản hồi ✋', done: 'xong', exited: 'đã dừng', offline: 'đang ngủ' }[w?.status ?? 'working'];
+        return { icon: '🤖', text: name(t), side: `${t.workerName ?? 'một nhân viên'} · ${st}`, color: '#1e8f4e' };
       }),
-      ...queued.map((t, i) => ({ icon: '⏳', text: name(t), side: i === 0 ? 'up next' : `${i + 1}${['th', 'st', 'nd', 'rd'][i + 1 <= 3 ? i + 1 : 0]} in line`, color: '#2b2d42' })),
+      ...queued.map((t, i) => ({ icon: '⏳', text: name(t), side: i === 0 ? 'tiếp theo' : `thứ ${i + 1} trong hàng`, color: '#2b2d42' })),
       ...done.map((t) => ({
         icon: t.outcome === 'done' ? '✅' : '⚠️',
         text: name(t),
-        side: t.pr ? `PR #${t.pr.number}${t.pr.state === 'MERGED' ? ' · merged' : ''}` : t.outcome === 'done' ? 'done' : t.outcome === 'failed' ? "didn't start" : t.outcome === 'killed' ? 'sent home' : 'stopped',
+        side: t.pr ? `PR #${t.pr.number}${t.pr.state === 'MERGED' ? ' · đã gộp' : ''}` : t.outcome === 'done' ? 'xong' : t.outcome === 'failed' ? 'chưa chạy được' : t.outcome === 'killed' ? 'đã cho về' : 'đã dừng',
         color: '#8a8f98',
       })),
     ];
-    const summary = state.maxWorkers === 0 ? 'paused' : `${running.length} working · ${queued.length} waiting · up to ${state.maxWorkers} at once`;
+    const summary = state.maxWorkers === 0 ? 'tạm dừng' : `${running.length} đang làm · ${queued.length} đang chờ · tối đa ${state.maxWorkers} cùng lúc`;
     const key = JSON.stringify([rows, summary]);
     if (key === this.drawn) return;
     this.drawn = key;
@@ -315,7 +315,7 @@ export class QueueBoardTexture {
     const H = this.canvas.height;
     g.fillStyle = '#f7f9fb';
     g.fillRect(0, 0, W, H);
-    // A faint sheen and the marker tray along the bottom edge.
+    // Lớp bóng nhẹ và khay đựng bút dọc mép dưới.
     const sheen = g.createLinearGradient(0, 0, W, H);
     sheen.addColorStop(0, 'rgba(255,255,255,.6)');
     sheen.addColorStop(1, 'rgba(200,210,220,.25)');
@@ -332,8 +332,8 @@ export class QueueBoardTexture {
     g.textAlign = 'left';
     g.fillStyle = '#1f5fbf';
     g.font = `900 52px ${font}`;
-    g.fillText('Task queue', 40, 76);
-    // A hand-drawn underline.
+    g.fillText('Hàng đợi tác vụ', 40, 76);
+    // Đường gạch chân vẽ tay.
     g.strokeStyle = '#1f5fbf';
     g.lineWidth = 5;
     g.lineCap = 'round';
@@ -350,10 +350,10 @@ export class QueueBoardTexture {
       g.textAlign = 'center';
       g.fillStyle = '#2b2d42';
       g.font = `900 50px ${font}`;
-      g.fillText('Nothing queued', W / 2, H / 2 - 10);
+      g.fillText('Không có tác vụ nào', W / 2, H / 2 - 10);
       g.fillStyle = '#6b7280';
       g.font = `700 30px ${font}`;
-      g.fillText('Add issues from the 📌 Issues board, or press E here', W / 2, H / 2 + 44);
+      g.fillText('Thêm issue từ 📌 Bảng issue, hoặc nhấn E tại đây', W / 2, H / 2 + 44);
       g.textAlign = 'left';
       this.texture.needsUpdate = true;
       return;
@@ -386,7 +386,7 @@ export class QueueBoardTexture {
       g.fillStyle = '#6b7280';
       g.font = `800 24px ${font}`;
       g.textAlign = 'right';
-      g.fillText(`+${rows.length - shown.length} more`, W - 44, H - 34);
+      g.fillText(`+${rows.length - shown.length} nữa`, W - 44, H - 34);
       g.textAlign = 'left';
     }
     this.texture.needsUpdate = true;

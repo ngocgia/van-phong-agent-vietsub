@@ -1,7 +1,7 @@
 /**
- * Everyone else on your floor, as you see them: where they are and what they're up to, walking,
- * sitting, climbing, driving and smoking, what they said (a bubble over their head), and how loud
- * they are to you.
+ * Những người khác cùng tầng mà bạn nhìn thấy: vị trí và hoạt động của họ, đi bộ,
+ * ngồi, leo trèo, lái xe và hút thuốc, lời họ nói (bong bóng trên đầu), cùng âm lượng
+ * giọng nói của họ mà bạn nghe được.
  */
 import * as THREE from 'three';
 import { sameLook } from '../../../shared/avatar';
@@ -22,7 +22,7 @@ import { whereabouts } from '../../ui/whereabouts';
 import { Person } from '../../world/character';
 import { disposeSprite, textSprite } from '../../world/toon';
 
-/** Going faster than this (m/s), someone's running: a walk is 4.6 and a run 7.5 (see player/index.ts). */
+/** Vượt tốc độ này (m/s) thì được coi là chạy: đi bộ là 4.6 và chạy là 7.5 (xem player/index.ts). */
 const RUN_SPEED = 6;
 
 export interface RemotePeer {
@@ -33,15 +33,15 @@ export interface RemotePeer {
   label: string;
   look: PeerInfo['look'];
   bubble?: { sprite: THREE.Sprite; until: number };
-  /** Seconds walked since their last footstep. */
+  /** Số giây đi bộ kể từ tiếng bước chân gần nhất. */
   stepT: number;
-  /** How fast they're going (m/s), evened out: at a run, their feet say so. */
+  /** Tốc độ di chuyển (m/s) đã làm mượt: khi chạy, chuyển động chân thể hiện điều đó. */
   speed: number;
-  /** On the ladder or a pole, going by where they are. */
+  /** Đang bám thang hay cột, xác định theo vị trí hiện tại. */
   grip: Grip | null;
 }
 
-/** Registers what follows the people in the office (store 'peers' and 'cars'), their ticks, and chat and peer.act. */
+/** Đăng ký phần theo dõi mọi người trong văn phòng (store 'peers' và 'cars'), các nhịp cập nhật, cùng chat và peer.act. */
 export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff' | 'worlds' | 'cars' | 'walking' | 'talk' | 'hud'>) {
   const { scene, voice, sound, player, office } = ctx;
   const { plan, inOffice } = parts.worlds;
@@ -51,7 +51,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
 
   function syncPeers() {
     for (const [id, peer] of store.peers) {
-      // Only who's on your floor is in the room with you, and not someone on the 2D view: they're not standing anywhere.
+      // Chỉ người cùng tầng mới ở chung phòng với bạn, trừ người dùng chế độ xem 2D: họ không đứng ở vị trí nào.
       if (id === store.you || !store.onMyFloor(peer) || peer.lite) continue;
       let r = remotes.get(id);
       if (!r) {
@@ -96,14 +96,14 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
     parts.talk.refreshShares();
   }
   store.on('peers', syncPeers);
-  // Into a car or out of one: sitting in it, or back on their feet.
+  // Lên hoặc xuống xe: ngồi trong xe hoặc đứng dậy trở lại.
   store.on('cars', syncPeers);
 
   ctx.ticks.add('others', ({ dt, t, now }) => {
     for (const [id, r] of remotes) {
       const p = store.peers.get(id);
       if (!p) continue;
-      // Sitting, they're wherever their seat puts them; in a car, right in it as it goes.
+      // Khi ngồi, họ ở vị trí của ghế; khi ở trong xe, họ di chuyển cùng xe.
       const ride = parts.cars.rideOf(id);
       const sat = ride ?? (p.seat ? seatOn(plan(), p.seat) : undefined);
       const at = sat ?? p;
@@ -120,17 +120,17 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         r.person.root.rotation.y += diff * Math.min(1, dt * 12);
       }
-      // On their feet if they're standing on something: the floor, a desk, a stair, the loft.
+      // Đứng vững nếu đang đứng trên một bề mặt: sàn, bàn, bậc thang, gác lửng.
       const ground = groundAt(player.colliders, p.x, p.z, p.y);
       const airborne = !sat && p.y > ground + 0.05;
-      // Or holding on to the ladder or a pole; off a pole onto the mat, the firehouse bell rings.
+      // Hoặc đang bám thang hay cột; khi rời cột đáp xuống đệm, chuông trạm cứu hỏa vang lên.
       const holding = sat || core.upTop || !inOffice() ? null : gripOf(p, office.stack.poles(), ground);
       if (r.grip === 'pole' && !holding && Math.abs(p.y) < 0.2) sound.poleLanding(6, { x: pos.x, y: 0.5, z: pos.z });
       r.grip = holding;
       r.person.setGrip(holding);
       const walking = !sat && p.moving && !airborne;
       r.person.update(dt, t, walking || (holding === 'ladder' && p.moving), airborne && !holding && Math.abs(pos.y - r.target.y) > 0.01);
-      // Their walk cycle takes a step every π/11 seconds, and every π/14 at a run, as yours does.
+      // Chu kỳ bước chân của họ giống bạn: một bước mỗi π/11 giây khi đi bộ và mỗi π/14 giây khi chạy.
       if (dt > 0) r.speed += (Math.min(RUN_SPEED * 2, Math.hypot(pos.x - fromX, pos.z - fromZ) / dt) - r.speed) * Math.min(1, dt * 5);
       const running = r.speed > RUN_SPEED;
       const stride = Math.PI / (running ? 14 : 11);
@@ -154,14 +154,14 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
   ctx.ticks.add('hud', ({ now }) => {
     if (now - speakTick > 200) {
       speakTick = now;
-      // What people are up to changes as they walk about, not only when they open something.
+      // Hoạt động của mọi người thay đổi khi họ đi lại, chứ không chỉ khi họ mở thứ gì đó.
       for (const [id, r] of remotes) {
         const p = store.peers.get(id);
         if (p) r.person.setDoing(whereabouts(p, store.carOf(id), plan()));
       }
       renderPeople(voice, editProfile, walkTo, false);
       updateSpeaking(voice);
-      // People on other floors can't be heard here (their voice connection stays up for when you meet).
+      // Không nghe được người ở tầng khác tại đây (kết nối thoại vẫn duy trì để dùng khi gặp nhau).
       for (const p of store.peers.values()) if (p.id !== store.you && !store.onMyFloor(p)) voice.setVolume(p.id, 0);
     }
   });
@@ -169,7 +169,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
   ctx.messages.on('peer.act', (msg) => {
     const r = remotes.get(msg.id);
     if (msg.drink !== undefined) {
-      // A drink from the rooftop bar in their hand, or put down.
+      // Cầm đồ uống từ quầy bar sân thượng trên tay, hoặc đặt xuống.
       const p = store.peers.get(msg.id);
       if (p) {
         if (msg.drink) p.drink = msg.drink;
@@ -180,7 +180,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
       return;
     }
     if (msg.throwing !== undefined) {
-      // Stepped up to the dart board or the axe lane, or back from it.
+      // Tiến đến bảng phi tiêu hoặc làn ném rìu, hoặc rời khỏi đó.
       const p = store.peers.get(msg.id);
       if (p) {
         if (msg.throwing) p.throwing = msg.throwing;
@@ -190,7 +190,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
       return;
     }
     if (msg.golf !== undefined) {
-      // A club out at the tee, or back in the bag.
+      // Lấy gậy ra tại điểm phát bóng, hoặc cất lại vào túi.
       const p = store.peers.get(msg.id);
       if (p) {
         if (msg.golf) p.golfing = true;
@@ -223,7 +223,7 @@ export function installPeers(ctx: Ctx, core: CoreState, parts: Pick<Parts, 'puff
   }
 
   return {
-    /** Everyone else on your floor, as you see them, by peer id. */
+    /** Những người khác cùng tầng mà bạn nhìn thấy, theo id người tham gia. */
     remotes,
   };
 }

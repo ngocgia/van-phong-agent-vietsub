@@ -16,7 +16,7 @@ function canvasTexture(w: number, h: number): { canvas: HTMLCanvasElement; g: Ca
   return { canvas, g: canvas.getContext('2d')!, texture };
 }
 
-/** Breaks text into lines no wider than `maxW`, cutting words too long for a line of their own. */
+/** Ngắt văn bản thành các dòng rộng tối đa `maxW`, cắt bớt từ quá dài không vừa một dòng. */
 function wrap(g: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];
   let cur = '';
@@ -37,14 +37,14 @@ function wrap(g: CanvasRenderingContext2D, text: string, maxW: number): string[]
   return lines;
 }
 
-/** Who has the floor right now: the roles on the parts being worked on. */
+/** Ai đang phát biểu lúc này: các vai trò phụ trách những phần đang thực hiện. */
 export function speaking(m: Meeting): string[] {
   return m.turns.filter((t) => t.state !== 'done').map((t) => m.seats[t.seat]?.role ?? '?');
 }
 
 /**
- * The board on the meeting room's back wall: the meeting's output file as it's being written, like a
- * shared screen, with what's being worked on across the top.
+ * Bảng trên tường sau phòng họp: tệp đầu ra của cuộc họp khi đang được viết, giống một
+ * màn hình chia sẻ, kèm thông tin phần đang thực hiện ở phía trên cùng.
  */
 export class MeetingBoardTexture {
   readonly texture: THREE.CanvasTexture;
@@ -70,16 +70,16 @@ export class MeetingBoardTexture {
       g.fillStyle = INK;
       g.textAlign = 'center';
       g.font = `900 64px ${FONT}`;
-      g.fillText('🤝 The meeting room is free', W / 2, H / 2 - 10);
+      g.fillText('🤝 Phòng họp đang trống', W / 2, H / 2 - 10);
       g.font = `700 36px ${FONT}`;
       g.fillStyle = '#5c5f73';
-      g.fillText('Press E at the table to call a meeting: whatever it writes shows up here.', W / 2, H / 2 + 50);
+      g.fillText('Nhấn E tại bàn họp để mở cuộc họp: mọi nội dung được viết sẽ hiện ở đây.', W / 2, H / 2 + 50);
       g.textAlign = 'left';
       this.texture.needsUpdate = true;
       return;
     }
     const p = MEETING_PATTERNS[m.pattern];
-    // Across the top: the file, and where the meeting is.
+    // Dải phía trên: tên tệp và tiến độ hiện tại của cuộc họp.
     g.fillStyle = m.status === 'stopped' ? '#ffd6e0' : m.status === 'done' ? '#caffbf' : '#e7f5ff';
     g.fillRect(0, 0, W, 70);
     g.fillStyle = INK;
@@ -87,7 +87,7 @@ export class MeetingBoardTexture {
     g.fillText(`📄 ${m.output}`, 24, 48);
     g.font = `800 34px ${FONT}`;
     g.textAlign = 'right';
-    g.fillText(`${p.icon} ${p.label} · ${m.status === 'running' ? meetingStage(m) : m.status === 'done' ? '✅ done' : '⛔ stopped'}`, W - 24, 48);
+    g.fillText(`${p.icon} ${p.label} · ${m.status === 'running' ? meetingStage(m) : m.status === 'done' ? '✅ xong' : '⛔ đã dừng'}`, W - 24, 48);
     g.textAlign = 'left';
 
     const text = (m.preview ?? '').replace(/\r/g, '');
@@ -95,12 +95,12 @@ export class MeetingBoardTexture {
       g.fillStyle = '#8d99ae';
       g.font = `800 44px ${FONT}`;
       g.textAlign = 'center';
-      g.fillText(m.status === 'running' ? `Nothing written yet: ${speaking(m).join(', ') || 'the table'} ${speaking(m).length === 1 ? 'is' : 'are'} on it` : m.reason ? `⛔ ${m.reason}` : 'Nothing was written', W / 2, H / 2 + 30);
+      g.fillText(m.status === 'running' ? `Chưa có nội dung: ${speaking(m).join(', ') || 'bàn họp'} đang xử lý` : m.reason ? `⛔ ${m.reason}` : 'Không có nội dung nào được viết', W / 2, H / 2 + 30);
       g.textAlign = 'left';
       this.texture.needsUpdate = true;
       return;
     }
-    // The file, markdown-ish: headings bold and bigger, the rest as it is. Only what fits: its start.
+    // Nội dung tệp kiểu markdown: tiêu đề in đậm và lớn hơn, phần còn lại giữ nguyên. Chỉ hiện phần đầu vừa khung.
     let y = 118;
     const x = 30;
     const maxW = W - 60;
@@ -126,8 +126,8 @@ export class MeetingBoardTexture {
 }
 
 /**
- * The panel on the glass beside the meeting room's door, like a room-booking screen: what's on, the
- * round, who has the floor and what it has used so far; once it's over, its one-line summary.
+ * Bảng trên kính cạnh cửa phòng họp, giống màn hình đặt phòng: cuộc họp đang diễn ra,
+ * vòng hiện tại, ai đang phát biểu và mức tiêu thụ đến giờ; khi kết thúc sẽ hiện tóm tắt một dòng.
  */
 export class MeetingSignTexture {
   readonly texture: THREE.CanvasTexture;
@@ -159,16 +159,16 @@ export class MeetingSignTexture {
     g.fillStyle = !m ? '#2b2d42' : m.status === 'running' ? '#1d3557' : m.status === 'done' ? '#1b4332' : '#6a040f';
     g.fillRect(0, 0, W, H);
     g.textBaseline = 'alphabetic';
-    // A strip across the top says whether the room is taken.
-    const [strip, label] = !m ? ['#06d6a0', '● FREE'] : m.status === 'running' ? ['#ffd166', '● IN A MEETING'] : m.status === 'done' ? ['#9ef01a', '✅ DONE'] : ['#ffb3c1', '⛔ STOPPED'];
+    // Dải màu phía trên cho biết phòng đang trống hay đã có người họp.
+    const [strip, label] = !m ? ['#06d6a0', '● TRỐNG'] : m.status === 'running' ? ['#ffd166', '● ĐANG HỌP'] : m.status === 'done' ? ['#9ef01a', '✅ HOÀN TẤT'] : ['#ffb3c1', '⛔ ĐÃ DỪNG'];
     g.fillStyle = strip;
     g.fillRect(0, 0, W, 78);
     g.fillStyle = INK;
     g.font = `900 38px ${FONT}`;
     g.fillText(label, pad, 53);
     if (!m) {
-      let y = lines('🤝 Meeting room', `900 50px ${FONT}`, '#fffaf3', 160, 2, 58);
-      lines('Press E at the table to call a meeting: a debate, lead & team, map-reduce, red / blue or a review panel.', `700 32px ${FONT}`, '#e9ecef', y + 30, 8, 42);
+      let y = lines('🤝 Phòng họp', `900 50px ${FONT}`, '#fffaf3', 160, 2, 58);
+      lines('Nhấn E tại bàn họp để gọi họp: tranh luận, trưởng nhóm & đội, map-reduce, đội đỏ / xanh hoặc hội đồng đánh giá.', `700 32px ${FONT}`, '#e9ecef', y + 30, 8, 42);
       this.texture.needsUpdate = true;
       return;
     }
@@ -180,10 +180,10 @@ export class MeetingSignTexture {
       y = lines(meetingStage(m), `800 32px ${FONT}`, '#e9ecef', y, 3, 40);
       const who = speaking(m);
       if (who.length) lines(`💬 ${who.join(', ')}`, `700 30px ${FONT}`, '#bde0fe', y + 8, 3, 38);
-      // What's been spent, along the bottom.
-      if (m.tokens) lines(`${meetingSpend(m)} so far`, `800 30px ${FONT}`, '#fffaf3', H - 40, 1, 38);
+      // Mức tiêu thụ đến hiện tại, ở cạnh dưới.
+      if (m.tokens) lines(`Đã dùng ${meetingSpend(m)}`, `800 30px ${FONT}`, '#fffaf3', H - 40, 1, 38);
     } else {
-      // The summary line after the pattern, which is up top already.
+      // Dòng tóm tắt bỏ phần kiểu họp vì đã hiển thị ở trên cùng.
       lines(meetingSummary(m).split(' · ').slice(1).join(' · '), `700 30px ${FONT}`, '#e9ecef', y, Math.floor((H - y) / 38), 38);
     }
     this.texture.needsUpdate = true;

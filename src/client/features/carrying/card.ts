@@ -8,8 +8,8 @@ const H = 240;
 const FONT = 'Nunito, ui-rounded, system-ui, sans-serif';
 
 /**
- * An issue's sticky note, taken off the issues board: a thin card in the note's color, with the pin,
- * the number and the title on its front (+z) and plain paper behind. `width` is in meters.
+ * Giấy ghi chú của issue, được lấy khỏi bảng issue: thẻ mỏng cùng màu với ghi chú, có ghim,
+ * số và tiêu đề ở mặt trước (+z), mặt sau là giấy trơn. `width` tính bằng mét.
  */
 function issueCard(card: CarriedIssue, width: number): THREE.Mesh {
   const canvas = document.createElement('canvas');
@@ -37,13 +37,13 @@ function issueCard(card: CarriedIssue, width: number): THREE.Mesh {
   const face = toonUnique('#ffffff');
   face.map = tex;
   const paper = toon(color);
-  // Box faces go +x, -x, +y, -y, +z, -z: the note is on the front.
+  // Các mặt hộp lần lượt là +x, -x, +y, -y, +z, -z: ghi chú nằm ở mặt trước.
   const m = new THREE.Mesh(new THREE.BoxGeometry(width, (width * H) / W, width * 0.02), [paper, paper, paper, paper, face, paper]);
   m.castShadow = true;
   return m;
 }
 
-/** The issue card someone holds, under `parent`: swapped for another card, or dropped (null). */
+/** Thẻ issue đang được cầm, nằm dưới `parent`: được đổi sang thẻ khác hoặc thả xuống (null). */
 export class HeldCard {
   private mesh: THREE.Mesh | null = null;
   private issue = 0;

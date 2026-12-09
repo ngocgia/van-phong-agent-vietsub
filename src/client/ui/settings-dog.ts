@@ -7,18 +7,18 @@ import { h } from './dom';
 
 /** The setting, made by `frame` from what goes in it, and how to paint it afresh when the dog changes. */
 export function dogSetting(net: Net, frame: (body: Node[]) => HTMLElement): { section: HTMLElement; paint: () => void } {
-  const dogInput = h('input', { type: 'text', maxlength: DOG_NAME_MAX, 'aria-label': 'The dog’s name', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
-  const dogSave = h('button.btn.primary', { type: 'button' }, 'Rename');
+  const dogInput = h('input', { type: 'text', maxlength: DOG_NAME_MAX, 'aria-label': 'Tên chú chó', spellcheck: 'false', autocomplete: 'off' }) as HTMLInputElement;
+  const dogSave = h('button.btn.primary', { type: 'button' }, 'Đổi tên');
   const dogNote = h('p.setting-note');
-  const breedRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Breed' });
-  const coatRow = h('div.swatches', { role: 'radiogroup', 'aria-label': 'Coat' });
+  const breedRow = h('div.seg', { role: 'radiogroup', 'aria-label': 'Giống chó' });
+  const coatRow = h('div.swatches', { role: 'radiogroup', 'aria-label': 'Màu lông' });
   const dogSection = frame([h('div.webhook', {}, dogInput, dogSave), breedRow, coatRow, dogNote]);
   const paintDog = () => {
     const dog = store.dog;
     dogSection.classList.toggle('hidden', !dog);
     if (!dog) return;
     dogInput.placeholder = dog.name;
-    dogNote.textContent = `${dog.name} lives on this floor. When a worker needs input, ${dog.name} runs to its desk and barks. Walk up and press E to pet it. Its name, breed and coat are for everyone on this floor.`;
+    dogNote.textContent = `${dog.name} sống ở tầng này. Khi một nhân viên cần phản hồi, ${dog.name} sẽ chạy đến bàn của nhân viên đó và sủa. Hãy đến gần và nhấn E để vuốt ve. Tên, giống và màu lông của chú chó được dùng chung cho mọi người trên tầng này.`;
     const breed = dogBreed(dog.breed);
     breedRow.replaceChildren(
       ...DOG_BREEDS.map((b) =>

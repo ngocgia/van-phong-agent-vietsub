@@ -32,12 +32,12 @@ export interface HudAction {
 }
 
 const PANELS: { id: HudPanel; icon: string; label: string; what: string }[] = [
-  { id: 'workers', icon: '🤖', label: 'Workers', what: 'Every desk and what it’s up to' },
-  { id: 'people', icon: '👥', label: 'People', what: 'Who’s here, on which floor' },
-  { id: 'spend', icon: '💸', label: 'Spend', what: 'Today, the budget, all time' },
-  { id: 'limits', icon: '⏳', label: 'Claude limits', what: 'The plan’s 5-hour and week' },
-  { id: 'chat', icon: '💬', label: 'Chat', what: 'T opens it either way' },
-  { id: 'floor', icon: '🏢', label: 'Floor details', what: 'Branch, folder, default agent' },
+  { id: 'workers', icon: '🤖', label: 'Nhân viên', what: 'Từng bàn và công việc đang thực hiện' },
+  { id: 'people', icon: '👥', label: 'Mọi người', what: 'Ai đang ở đây, trên tầng nào' },
+  { id: 'spend', icon: '💸', label: 'Chi tiêu', what: 'Hôm nay, ngân sách, từ trước đến nay' },
+  { id: 'limits', icon: '⏳', label: 'Giới hạn Claude', what: 'Giới hạn 5 giờ và hằng tuần của gói' },
+  { id: 'chat', icon: '💬', label: 'Trò chuyện', what: 'Nhấn T để mở bất cứ lúc nào' },
+  { id: 'floor', icon: '🏢', label: 'Thông tin tầng', what: 'Nhánh, thư mục, agent mặc định' },
 ];
 
 /** The element each panel is. */
@@ -47,7 +47,7 @@ const PIN_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tr
 
 /** The ✕ in a panel's heading, which hides it until you turn it back on from the ☰ menu. */
 export function panelHide(id: HudPanel): HTMLElement {
-  return h('button.panel-x', { type: 'button', 'data-hud': id, 'aria-label': 'Hide', title: 'Hide (☰ brings it back)' }, '✕');
+  return h('button.panel-x', { type: 'button', 'data-hud': id, 'aria-label': 'Ẩn', title: 'Ẩn (☰ để hiện lại)' }, '✕');
 }
 
 export interface Hud {
@@ -70,7 +70,7 @@ export function mountHud(actions: HudAction[], settings: Settings, save: () => v
   const pinned = (a: HudAction) => settings.pins.includes(a.id);
   let menu: Modal | null = null;
 
-  const menuBtn = h('button.btn.dock-btn.dock-menu', { type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Menu: everything else, and what shows on screen (Tab)' }, h('span.burger', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
+  const menuBtn = h('button.btn.dock-btn.dock-menu', { type: 'button', 'aria-label': 'Trình đơn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Trình đơn: các chức năng khác và nội dung hiển thị trên màn hình (Tab)' }, h('span.burger', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
   menuBtn.addEventListener('click', () => toggleMenu());
 
   function applyPanels() {
@@ -117,7 +117,7 @@ export function mountHud(actions: HudAction[], settings: Settings, save: () => v
     const on = settings.hud[id];
     return h(
       'button.btn.dock-btn.dock-panel',
-      { type: 'button', 'aria-pressed': String(on), title: `${title}${on ? ' · click to hide' : ' · click to show'}`, onclick: () => setPanel(id, !settings.hud[id]) },
+      { type: 'button', 'aria-pressed': String(on), title: `${title}${on ? ' · nhấn để ẩn' : ' · nhấn để hiện'}`, onclick: () => setPanel(id, !settings.hud[id]) },
       icon,
       h('span.lbl', {}, label),
       n ? h('span.n', {}, String(n)) : null,
@@ -127,14 +127,14 @@ export function mountHud(actions: HudAction[], settings: Settings, save: () => v
   function render() {
     const items: HTMLElement[] = actions.filter((a) => offered(a) && (pinned(a) || a.status?.())).map(dockButton);
     const people = store.peers.size;
-    if (people > 1 || settings.hud.people) items.push(panelChip('people', '👥', 'People', people, `${people} in the office`));
+    if (people > 1 || settings.hud.people) items.push(panelChip('people', '👥', 'Mọi người', people, `${people} người trong văn phòng`));
     const workers = [...store.workers.values()];
     // Hired onto desks, bean bags and the meeting room's table; the board agents at their kiosks don't count.
     const hired = workers.filter((w) => !DESK_BY_ID.get(w.deskId)?.station).length;
     const waiting = workers.filter(waitingOnSomeone).length;
-    const workersTitle = hired || waiting ? `${hired} worker${hired === 1 ? '' : 's'} on this floor${waiting ? `, ${waiting} waiting on someone` : ''}` : 'No workers on this floor yet';
+    const workersTitle = hired || waiting ? `${hired} nhân viên${hired === 1 ? '' : ''} trên tầng này${waiting ? `, ${waiting} đang chờ người khác` : ''}` : 'Chưa có nhân viên nào trên tầng này';
     // Who's waiting has its own button on the bar (the 'waiting' action), so this just counts them.
-    items.push(panelChip('workers', '🤖', 'Workers', hired, workersTitle));
+    items.push(panelChip('workers', '🤖', 'Nhân viên', hired, workersTitle));
     // Redrawn only when it looks different, so a busy worker's updates don't swap a button out from under a click.
     const next = h('div', {}, ...items);
     if (next.innerHTML !== [...dock.children].filter((c) => c !== menuBtn).map((c) => c.outerHTML).join('')) dock.replaceChildren(...items, menuBtn);
@@ -170,8 +170,8 @@ export function mountHud(actions: HudAction[], settings: Settings, save: () => v
       pin.innerHTML = PIN_SVG;
       const paintPin = () => {
         pin.setAttribute('aria-pressed', String(pinned(a)));
-        pin.setAttribute('aria-label', `Pin ${labelOf(a)} to the top bar`);
-        pin.title = pinned(a) ? 'Unpin from the top bar' : 'Pin to the top bar';
+        pin.setAttribute('aria-label', `Ghim ${labelOf(a)} lên thanh trên cùng`);
+        pin.title = pinned(a) ? 'Bỏ ghim khỏi thanh trên cùng' : 'Ghim lên thanh trên cùng';
       };
       paintPin();
       pin.addEventListener('click', () => {
@@ -200,10 +200,10 @@ export function mountHud(actions: HudAction[], settings: Settings, save: () => v
     const rows = (s: HudAction['section']) => actions.filter((a) => a.section === s && offered(a)).map(row);
     const el = h(
       'div.hud-menu',
-      { role: 'menu', 'aria-label': 'Menu' },
-      h('div.menu-col', {}, ...section('Open', rows('Open')), ...section('Together', rows('Together'))),
-      h('div.menu-col', {}, ...section('Show on screen', PANELS.map(toggle)), ...section('Office', rows('Office'))),
-      h('p.menu-foot', {}, 'Pin what you use most to keep it on the top bar. ', h('kbd', {}, 'Tab'), ' opens and closes this menu.'),
+      { role: 'menu', 'aria-label': 'Trình đơn' },
+      h('div.menu-col', {}, ...section('Mở', rows('Open')), ...section('Cùng nhau', rows('Together'))),
+      h('div.menu-col', {}, ...section('Hiển thị trên màn hình', PANELS.map(toggle)), ...section('Văn phòng', rows('Office'))),
+      h('p.menu-foot', {}, 'Ghim các mục thường dùng lên thanh trên cùng. ', h('kbd', {}, 'Tab'), ' để mở và đóng trình đơn này.'),
     );
     // On the window, so the keys work wherever focus is while the menu is up.
     const onKey = (e: KeyboardEvent) => menuKey(el, e);

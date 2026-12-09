@@ -4,11 +4,11 @@ import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import type { Office } from './office.js';
 
-// Signing `agent-office tunnel` in to the office: with the session it kept from last time, or by
-// asking for the password in the terminal. The session is what a browser's cookie is, good for two
-// weeks, and is kept in a file only this user can read, so the password is asked for once.
+// Đăng nhập `agent-office tunnel` vào văn phòng: dùng phiên đã lưu từ lần trước, hoặc
+// hỏi mật khẩu trong terminal. Phiên tương tự cookie của trình duyệt, có hiệu lực hai
+// tuần và được lưu trong tệp mà chỉ người dùng này đọc được, nên chỉ cần hỏi mật khẩu một lần.
 
-/** Where the sessions are kept, one per office. */
+/** Nơi lưu các phiên, mỗi văn phòng một phiên. */
 export function sessionsFile(): string {
   return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'agent-office', 'tunnel.json');
 }
@@ -22,7 +22,7 @@ function saved(): Record<string, string> {
   }
 }
 
-/** Keeps the session for this office (or, without one, forgets it). */
+/** Lưu phiên cho văn phòng này (hoặc xóa nếu không có phiên). */
 function keep(office: string, token: string | undefined) {
   const all = saved();
   if (token) all[office] = token;
@@ -33,13 +33,13 @@ function keep(office: string, token: string | undefined) {
     writeFileSync(file, `${JSON.stringify(all, null, 2)}\n`, { mode: 0o600 });
     chmodSync(file, 0o600);
   } catch {
-    // Not kept: the password is asked for again next time.
+    // Không lưu được: lần sau sẽ hỏi lại mật khẩu.
   }
 }
 
 const tildify = (file: string) => (file.startsWith(os.homedir() + path.sep) ? `~${file.slice(os.homedir().length)}` : file);
 
-/** Someone's at a terminal to answer questions. */
+/** Có người đang dùng terminal để trả lời câu hỏi. */
 const interactive = () => !!process.stdin.isTTY && !!process.stdout.isTTY;
 
 async function ask(question: string): Promise<string> {
@@ -51,7 +51,7 @@ async function ask(question: string): Promise<string> {
   }
 }
 
-/** Asks without showing what's typed. */
+/** Hỏi mà không hiển thị nội dung được nhập. */
 function askHidden(question: string): Promise<string> {
   const { stdin, stdout } = process;
   return new Promise((resolve) => {
@@ -64,13 +64,13 @@ function askHidden(question: string): Promise<string> {
     };
     const onData = (chunk: Buffer) => {
       const text = chunk.toString('utf8');
-      if (text.startsWith('\u001b')) return; // an arrow key or the like
+      if (text.startsWith('\u001b')) return; // phím mũi tên hoặc tương tự
       for (const ch of text) {
         if (ch === '\r' || ch === '\n') {
           done();
           return resolve(typed);
         }
-        // Ctrl-C and Ctrl-D: the terminal isn't sending signals while it hides the typing.
+        // Ctrl-C và Ctrl-D: terminal không gửi tín hiệu khi đang ẩn nội dung nhập.
         if (ch === '\u0003' || ch === '\u0004') {
           done();
           process.emit('SIGINT');
@@ -80,7 +80,7 @@ function askHidden(question: string): Promise<string> {
         else if (ch >= ' ') typed += ch;
       }
     };
-    // Before the question shows: what's typed the moment it does mustn't be echoed either.
+    // Trước khi hiện câu hỏi: nội dung được nhập ngay lúc đó cũng phải được ẩn.
     stdin.setRawMode(true);
     stdin.resume();
     stdin.on('data', onData);
@@ -89,15 +89,15 @@ function askHidden(question: string): Promise<string> {
 }
 
 export interface Credentials {
-  /** An account's name; without one the password is the shared office password. */
+  /** Tên tài khoản; nếu không có thì mật khẩu là mật khẩu chung của văn phòng. */
   name?: string;
   password?: string;
 }
 
 /**
- * Signs in to the office: with the session kept from last time (`key` names the office in the
- * file), else the password given, else by asking. Resolves to why it couldn't, or '' when
- * `office.token` is good.
+ * Đăng nhập vào văn phòng: dùng phiên đã lưu từ lần trước (`key` xác định văn phòng trong
+ * tệp), nếu không thì dùng mật khẩu được cung cấp hoặc hỏi người dùng. Trả về lý do thất bại, hoặc '' khi
+ * `office.token` hợp lệ.
  */
 export async function signIn(office: Office, key: string, given: Credentials, say: (line: string) => void): Promise<string> {
   const kept = saved()[key];
@@ -110,7 +110,7 @@ export async function signIn(office: Office, key: string, given: Credentials, sa
   if (given.password !== undefined) {
     const err = await office.signIn(given.name ?? '', given.password);
     if (!err) keep(key, office.token);
-    // AGENT_OFFICE_PASSWORD may be another office's (one that runs on this computer): ask instead.
+    // AGENT_OFFICE_PASSWORD có thể thuộc văn phòng khác (chạy trên máy này): hỏi lại thay vì dùng nó.
     if (!err || !interactive()) return err;
     say(`  ${err}`);
   }
@@ -132,7 +132,7 @@ export async function signIn(office: Office, key: string, given: Credentials, sa
   return 'Sign-in failed';
 }
 
-/** The session stopped working (the password changed, the account was revoked): forget it. */
+/** Phiên không còn hiệu lực (mật khẩu đã đổi, tài khoản bị thu hồi): xóa phiên. */
 export function forget(office: Office, key: string) {
   office.token = '';
   keep(key, undefined);

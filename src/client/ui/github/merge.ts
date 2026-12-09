@@ -26,20 +26,20 @@ export function conflicted(d: GhPullDetail) {
 export function mergeStatus(d: GhPullDetail): MergeStatus {
   const failing = d.checks.filter((c) => c.state === 'fail').length;
   const pending = d.checks.filter((c) => c.state === 'pending').length;
-  if (d.state === 'MERGED') return { icon: '🎉', text: 'Merged.', cls: 'ok', can: false, auto: false };
-  if (d.state === 'CLOSED') return { icon: '🗑️', text: 'Closed without merging.', cls: 'muted', can: false, auto: false };
-  if (d.isDraft) return { icon: '📝', text: 'This is still a draft. Mark it ready for review on GitHub before merging.', cls: 'muted', can: false, auto: false };
+  if (d.state === 'MERGED') return { icon: '🎉', text: 'Đã hợp nhất.', cls: 'ok', can: false, auto: false };
+  if (d.state === 'CLOSED') return { icon: '🗑️', text: 'Đã đóng mà chưa hợp nhất.', cls: 'muted', can: false, auto: false };
+  if (d.isDraft) return { icon: '📝', text: 'Đây vẫn là bản nháp. Hãy đánh dấu sẵn sàng xem xét trên GitHub trước khi hợp nhất.', cls: 'muted', can: false, auto: false };
   if (conflicted(d))
-    return { icon: '⚠️', text: `This branch has conflicts with ${d.baseRefName} that must be resolved first.`, cls: 'bad', can: false, auto: false };
-  if (d.mergeStateStatus === 'BEHIND') return { icon: '⤵️', text: `The branch is behind ${d.baseRefName}, and this repo wants it up to date before merging.`, cls: 'warn', can: true, auto: true };
+    return { icon: '⚠️', text: `Nhánh này có xung đột với ${d.baseRefName} cần được giải quyết trước.`, cls: 'bad', can: false, auto: false };
+  if (d.mergeStateStatus === 'BEHIND') return { icon: '⤵️', text: `Nhánh này đang chậm hơn ${d.baseRefName}, và repo này yêu cầu cập nhật mới nhất trước khi hợp nhất.`, cls: 'warn', can: true, auto: true };
   if (d.mergeStateStatus === 'BLOCKED') {
-    const why = d.reviewDecision === 'CHANGES_REQUESTED' ? 'changes were requested' : d.reviewDecision === 'REVIEW_REQUIRED' ? 'it needs an approving review' : failing ? `${failing} check${failing > 1 ? 's are' : ' is'} failing` : pending ? 'required checks are still running' : 'a branch rule is not met yet';
-    return { icon: '🚫', text: `Merging is blocked: ${why}.`, cls: 'bad', can: true, auto: true };
+    const why = d.reviewDecision === 'CHANGES_REQUESTED' ? 'có yêu cầu chỉnh sửa' : d.reviewDecision === 'REVIEW_REQUIRED' ? 'cần có đánh giá chấp thuận' : failing ? `${failing} kiểm tra đang thất bại` : pending ? 'các kiểm tra bắt buộc vẫn đang chạy' : 'chưa đáp ứng quy tắc của nhánh';
+    return { icon: '🚫', text: `Việc hợp nhất bị chặn: ${why}.`, cls: 'bad', can: true, auto: true };
   }
-  if (failing) return { icon: '❌', text: `${failing} check${failing > 1 ? 's' : ''} failing. It can still be merged.`, cls: 'warn', can: true, auto: false };
-  if (pending || d.mergeStateStatus === 'UNSTABLE') return { icon: '🟡', text: 'Checks are still running. It can be merged now, or once they pass.', cls: 'warn', can: true, auto: true };
-  if (d.mergeStateStatus === 'UNKNOWN' || d.mergeable === 'UNKNOWN') return { icon: '⏳', text: 'GitHub is still working out whether this can merge. Refresh in a moment.', cls: 'muted', can: true, auto: false };
-  return { icon: '✅', text: `Ready to merge: no conflicts with ${d.baseRefName}${d.checks.length ? ' and all checks passed' : ''}.`, cls: 'ok', can: true, auto: false };
+  if (failing) return { icon: '❌', text: `${failing} kiểm tra thất bại. Vẫn có thể hợp nhất.`, cls: 'warn', can: true, auto: false };
+  if (pending || d.mergeStateStatus === 'UNSTABLE') return { icon: '🟡', text: 'Các kiểm tra vẫn đang chạy. Có thể hợp nhất ngay bây giờ hoặc sau khi chúng đạt.', cls: 'warn', can: true, auto: true };
+  if (d.mergeStateStatus === 'UNKNOWN' || d.mergeable === 'UNKNOWN') return { icon: '⏳', text: 'GitHub vẫn đang kiểm tra xem có thể hợp nhất hay không. Hãy làm mới sau giây lát.', cls: 'muted', can: true, auto: false };
+  return { icon: '✅', text: `Sẵn sàng hợp nhất: không có xung đột với ${d.baseRefName}${d.checks.length ? ' và tất cả kiểm tra đều đạt' : ''}.`, cls: 'ok', can: true, auto: false };
 }
 
 export function checksList(checks: GhCheck[]) {
@@ -54,7 +54,7 @@ export function checksList(checks: GhCheck[]) {
 
 // ---- Merge dialog -------------------------------------------------------------------------------
 
-const METHOD_LABEL: Record<GhMergeMethod, string> = { squash: 'Squash and merge', merge: 'Create a merge commit', rebase: 'Rebase and merge' };
+const METHOD_LABEL: Record<GhMergeMethod, string> = { squash: 'Squash và hợp nhất', merge: 'Tạo commit hợp nhất', rebase: 'Rebase và hợp nhất' };
 
 export function openMerge(it: GhPull, d: GhPullDetail, net: Net, handToWorker: () => void, onMerged: () => void) {
   const st = mergeStatus(d);
@@ -72,7 +72,7 @@ export function openMerge(it: GhPull, d: GhPullDetail, net: Net, handToWorker: (
         h('button.btn', { type: 'button', class: m === method ? 'on' : '', onclick: () => ((method = m), savePref(MERGE_KEY, { method, deleteBranch }), renderMethods()) }, METHOD_LABEL[m]),
       ),
     );
-    go.textContent = auto.checked ? '⏱ Merge when ready' : `🔀 ${METHOD_LABEL[method]}`;
+    go.textContent = auto.checked ? '⏱ Hợp nhất khi sẵn sàng' : `🔀 ${METHOD_LABEL[method]}`;
   };
   auto.addEventListener('change', renderMethods);
   const del = h('input', { type: 'checkbox', id: 'merge-del' }) as HTMLInputElement;
@@ -82,26 +82,26 @@ export function openMerge(it: GhPull, d: GhPullDetail, net: Net, handToWorker: (
     savePref(MERGE_KEY, { method, deleteBranch });
   });
   const result = h('div.gh-merge-result.hidden');
-  const cancel = h('button.btn', { type: 'button' }, 'Cancel');
+  const cancel = h('button.btn', { type: 'button' }, 'Hủy');
   // Conflicts can't be merged from here, so fixing them is the main button.
   const worker = conflicted(d)
-    ? h('button.btn.primary', { type: 'button', title: 'A new worker merges the base in, resolves the conflicts, then merges it the way picked above' }, '✨ New worker: fix conflicts & merge')
-    : h('button.btn', { type: 'button', title: 'A worker fixes whatever is in the way, then merges' }, '🤖 Hand to a worker');
+    ? h('button.btn.primary', { type: 'button', title: 'Một nhân viên mới sẽ hợp nhất nhánh gốc vào, giải quyết xung đột, rồi hợp nhất theo cách đã chọn ở trên' }, '✨ Nhân viên mới: sửa xung đột & hợp nhất')
+    : h('button.btn', { type: 'button', title: 'Một nhân viên sẽ xử lý mọi vướng mắc rồi hợp nhất' }, '🤖 Giao cho nhân viên');
 
   const el = h(
     'div.modal.gh-merge',
-    { role: 'dialog', 'aria-label': `Merge PR #${it.number}` },
-    h('header', {}, h('h2', {}, `🔀 Merge #${it.number}`)),
+    { role: 'dialog', 'aria-label': `Hợp nhất PR #${it.number}` },
+    h('header', {}, h('h2', {}, `🔀 Hợp nhất #${it.number}`)),
     h(
       'div.body',
       {},
       h('p.gh-merge-title', {}, it.title, h('small', {}, `${it.headRefName} → ${it.baseRefName}`)),
       h('div.gh-status', { class: st.cls }, h('span', {}, st.icon), st.text),
       d.checks.length ? checksList(d.checks) : null,
-      h('label', { style: 'margin-top:14px' }, 'How'),
+      h('label', { style: 'margin-top:14px' }, 'Cách hợp nhất'),
       methodBtns,
-      h('label.gh-check', { for: 'merge-del' }, del, `Delete ${it.headRefName} after merging`),
-      st.auto ? h('label.gh-check', { for: 'merge-auto', title: 'gh pr merge --auto (the repo must allow auto-merge)' }, auto, 'Merge automatically once the requirements pass') : null,
+      h('label.gh-check', { for: 'merge-del' }, del, `Xóa nhánh ${it.headRefName} sau khi hợp nhất`),
+      st.auto ? h('label.gh-check', { for: 'merge-auto', title: 'gh pr merge --auto (repo phải cho phép tự động hợp nhất)' }, auto, 'Tự động hợp nhất khi đạt đủ yêu cầu') : null,
       result,
     ),
     h('footer', {}, st.can || conflicted(d) ? null : worker, h('span.grow'), cancel, conflicted(d) ? worker : go),
@@ -120,7 +120,7 @@ export function openMerge(it: GhPull, d: GhPullDetail, net: Net, handToWorker: (
     busy = true;
     go.disabled = true;
     result.className = 'gh-merge-result';
-    result.replaceChildren(h('span.spinner'), auto.checked && st.auto ? 'Asking GitHub to merge it when ready…' : 'Merging…');
+    result.replaceChildren(h('span.spinner'), auto.checked && st.auto ? 'Đang yêu cầu GitHub hợp nhất khi sẵn sàng…' : 'Đang hợp nhất…');
     mergeWaiters.set(it.number, (msg) => {
       mergeWaiters.delete(it.number);
       busy = false;

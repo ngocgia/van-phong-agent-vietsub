@@ -1,18 +1,18 @@
-// The page's store: what it knows about the office, kept up to date from the server's messages, and the
-// topics it fires as that changes (store.on / store.emit).
+// Store của trang: những gì trang biết về văn phòng, được cập nhật liên tục từ thông điệp của máy chủ, và các
+// topic mà nó phát ra khi dữ liệu thay đổi (store.on / store.emit).
 //
-// The fields declared here are the core: who you are, the people, the building's floors, and the floor
-// you're on with its workers, their screens, its issues, pull requests and queue (./core.ts keeps them
-// up to date). Everything else is a slice (./slices): a module that adds its own fields and topics to
-// Store and Topics by module augmentation, sets where they start, and says what it takes in from each
-// server message and from each floor you arrive on. The store runs the slices in the one order they're
-// registered in (./slices/index.ts), and that order is the order their topics fire in.
+// Các trường khai báo ở đây là phần lõi: bạn là ai, mọi người, các tầng của tòa nhà và tầng
+// bạn đang ở cùng các nhân viên, màn hình của họ, các issue, pull request và hàng đợi (./core.ts giữ chúng
+// luôn được cập nhật). Mọi thứ khác là một slice (./slices): một module tự bổ sung các trường và topic riêng vào
+// Store và Topics bằng module augmentation, thiết lập giá trị khởi đầu, và quy định dữ liệu nhận vào từ mỗi
+// thông điệp máy chủ cũng như mỗi tầng bạn đi tới. Store chạy các slice theo đúng một thứ tự chúng được
+// đăng ký (./slices/index.ts), và đó cũng là thứ tự các topic của chúng được phát ra.
 
 import type { ChatLine, FloorInfo, FloorView, GhIssue, GhPull, GhState, Me, PeerInfo, ProjectInfo, ProjectsDirState, QueueState, QueueTask, RepoChoice, Run, ServerMsg, WorkerInfo } from '../../shared/protocol';
 import { randomLook } from '../../shared/avatar';
 import { AVATAR_COLORS, type Profile } from './persist';
 
-/** A worker's terminal as its laptop shows it, put together from the office's 'screen' frames. */
+/** Terminal của một nhân viên như hiển thị trên laptop của họ, được ghép từ các khung hình 'screen' của văn phòng. */
 export interface ScreenState {
   cols: number;
   rows: number;
@@ -22,8 +22,8 @@ export interface ScreenState {
 }
 
 /**
- * What the store fires when something changes, for store.on. These are the core's; each slice adds its
- * own (`declare module '../store' { interface Topics { … } }`).
+ * Những gì store phát ra khi có thay đổi, dùng cho store.on. Đây là các topic của phần lõi; mỗi slice tự thêm
+ * phần riêng (`declare module '../store' { interface Topics { … } }`).
  */
 export interface Topics {
   peers: true;
@@ -43,47 +43,47 @@ export interface Topics {
 
 export type Topic = keyof Topics;
 
-/** The server message of type `T`. */
+/** Thông điệp từ máy chủ có kiểu `T`. */
 export type MsgOf<T extends ServerMsg['t']> = Extract<ServerMsg, { t: T }>;
 
 /**
- * How a slice takes in a message (or the floor you arrived on): it changes the store's fields, and says
- * which topics that changed. Those fire once every slice has taken the message in.
+ * Cách một slice tiếp nhận một thông điệp (hoặc tầng bạn vừa tới): nó thay đổi các trường của store và cho biết
+ * các topic nào đã thay đổi. Các topic đó sẽ được phát sau khi mọi slice đã tiếp nhận thông điệp.
  */
 export type Take<M> = (s: Store, m: M) => readonly Topic[] | void;
 
-/** A slice's handler for each server message it takes in, by the message's type. */
+/** Hàm xử lý của một slice cho từng thông điệp máy chủ mà nó tiếp nhận, theo kiểu thông điệp. */
 export type Handlers = { readonly [T in ServerMsg['t']]?: Take<MsgOf<T>> };
 
-/** The store's methods, the ones slices add included. */
+/** Các phương thức của store, bao gồm cả những phương thức do các slice thêm vào. */
 type Methods = { [K in keyof Store as Store[K] extends (...args: never[]) => unknown ? K : never]?: Store[K] };
 
 /**
- * A piece of the store: some fields and topics (declared on Store and Topics by the slice's module
- * augmentation), where they start, and what changes them.
+ * Một phần của store: một số trường và topic (được khai báo trên Store và Topics qua module augmentation
+ * của slice), giá trị khởi đầu của chúng, và những gì làm thay đổi chúng.
  */
 export interface Slice {
-  /** Sets its fields to where they start, as the store is made. */
+  /** Thiết lập giá trị khởi đầu cho các trường của slice khi store được tạo. */
   init?(s: Store): void;
-  /** Methods it adds to the store (declared on Store with its fields), with the store as `this`. */
+  /** Các phương thức mà slice thêm vào store (khai báo trên Store cùng các trường của nó), với store là `this`. */
   readonly methods?: Methods & ThisType<Store>;
-  /** What it takes in from each server message it cares about. */
+  /** Dữ liệu mà slice tiếp nhận từ mỗi thông điệp máy chủ mà nó quan tâm. */
   readonly on?: Handlers;
-  /** What it takes in from each floor you arrive on (see Store.apply), in place of the last one's. */
+  /** Dữ liệu mà slice tiếp nhận từ mỗi tầng bạn tới (xem Store.apply), thay cho dữ liệu của tầng trước đó. */
   readonly enter?: Take<FloorView>;
   /**
-   * On a message that brings a floor, its topics fire before the floor is taken in rather than after it:
-   * the floor's own state hangs on it (the map: the floor's workers sit down in its seats, not the last one's).
+   * Với thông điệp mang theo dữ liệu tầng, các topic của slice này được phát trước khi tầng được nạp vào thay vì sau đó:
+   * trạng thái riêng của tầng phụ thuộc vào nó (bản đồ: các nhân viên của tầng ngồi đúng chỗ của tầng này, không phải tầng trước).
    */
   readonly beforeFloor?: boolean;
 }
 
-/** The floor a message brings with it: you were let in (welcome), or you went to another floor (floor.enter). */
+/** Dữ liệu tầng đi kèm trong thông điệp: khi bạn được vào (welcome), hoặc khi bạn chuyển sang tầng khác (floor.enter). */
 function floorOf(m: ServerMsg): FloorView | undefined {
   return m.t === 'welcome' || m.t === 'floor.enter' ? m : undefined;
 }
 
-/** The worker whose worktree branch a pull request came from, if it is still at a desk. */
+/** Nhân viên có nhánh worktree tạo nên pull request đó, nếu nhân viên vẫn còn ở tại bàn. */
 export function workerForPull(workers: Iterable<WorkerInfo>, pr: { number: number; headRefName: string }): WorkerInfo | undefined {
   for (const w of workers) if (w.pr?.number === pr.number || (w.worktree && w.worktree.branch === pr.headRefName)) return w;
   return undefined;
@@ -96,34 +96,34 @@ export class Store {
   workers = new Map<string, WorkerInfo>();
   screens = new Map<string, ScreenState>();
   project: ProjectInfo | null = null;
-  /** Every floor of the building, and the one you're on (null while there are none). */
+  /** Mọi tầng của tòa nhà, và tầng bạn đang ở (null khi chưa có tầng nào). */
   floors: FloorInfo[] = [];
   floor: string | null = null;
-  /** Where the office clones new floors to. */
+  /** Thư mục nơi văn phòng clone các tầng mới về. */
   projectsDir: ProjectsDirState = { dir: '', custom: false };
-  /** The repositories the office's gh login can clone, once asked for (see floor.repos). */
+  /** Các kho mã nguồn mà tài khoản đăng nhập gh của văn phòng có thể clone, sau khi được yêu cầu (xem floor.repos). */
   repos: { list: RepoChoice[]; error?: string; loading: boolean; at: number } = { list: [], loading: false, at: 0 };
   issues: GhState<GhIssue> = { items: [], fetchedAt: 0, loading: true };
   pulls: GhState<GhPull> = { items: [], fetchedAt: 0, loading: true };
   ice: RTCIceServer[] = [];
   chat: ChatLine[] = [];
-  /** Whether this office can invite teammates (deployed with deploy/aws.sh). */
+  /** Cho biết văn phòng này có thể mời đồng đội hay không (được triển khai bằng deploy/aws.sh). */
   invites = false;
   queue: QueueState = { tasks: [], maxWorkers: 0 };
-  /** Who you're signed in as (see /api/whoami). */
+  /** Tài khoản bạn đang đăng nhập (xem /api/whoami). */
   me: Me = { admin: false };
   private subs = new Map<Topic, Set<() => void>>();
-  // The slices, and each message type's handlers in their order. Kept in # fields, which aren't among
-  // the store's keys: those are its state (window.__office.store).
+  // Các slice và hàm xử lý của từng kiểu thông điệp theo thứ tự của chúng. Lưu trong các trường # để không nằm trong
+  // các key của store: những key đó chỉ là trạng thái của store (window.__office.store).
   readonly #slices: readonly Slice[];
   readonly #handlers = new Map<ServerMsg['t'], { slice: Slice; take: Take<ServerMsg> }[]>();
 
-  /** A store made of the core and `slices`, which run in this order. */
+  /** Một store được tạo từ phần lõi và `slices`, chạy theo đúng thứ tự này. */
   constructor(slices: readonly Slice[]) {
     this.#slices = slices;
     for (const slice of slices) {
       slice.init?.(this);
-      // Not enumerable, like a class's own methods.
+      // Không thể liệt kê (non-enumerable), giống như các phương thức riêng của một class.
       for (const [name, fn] of Object.entries(slice.methods ?? {})) Object.defineProperty(this, name, { value: fn, writable: true, configurable: true });
       const on = slice.on ?? {};
       for (const t of Object.keys(on) as ServerMsg['t'][]) {
@@ -145,12 +145,12 @@ export class Store {
     this.subs.get(topic)?.forEach((fn) => fn());
   }
 
-  /** The floor you're on. */
+  /** Tầng bạn đang ở. */
   currentFloor(): FloorInfo | undefined {
     return this.floors.find((f) => f.id === this.floor);
   }
 
-  /** Whether someone is on your floor (people on other floors aren't in the room with you). */
+  /** Cho biết một người có ở cùng tầng với bạn hay không (người ở tầng khác không ở cùng phòng với bạn). */
   onMyFloor(peer: PeerInfo): boolean {
     return (peer.floor ?? null) === this.floor;
   }
@@ -160,16 +160,16 @@ export class Store {
     return undefined;
   }
 
-  /** The queue task for an issue: the one on the queue if there is one, else the latest finished one. */
+  /** Tác vụ trong hàng đợi của một issue: tác vụ đang trong hàng đợi nếu có, nếu không thì lấy tác vụ hoàn thành gần nhất. */
   taskForIssue(issue: number): QueueTask | undefined {
     const tasks = this.queue.tasks.filter((t) => t.issue === issue);
     return tasks.find((t) => t.status !== 'done') ?? tasks[tasks.length - 1];
   }
 
   /**
-   * Takes in a server message: every slice that handles its type takes it in, in order, and then the
-   * topics they changed fire. A message that brings a floor (welcome, floor.enter) has the floor taken
-   * in between the two (see enter), after the topics of any slice the floor hangs on (beforeFloor).
+   * Tiếp nhận một thông điệp máy chủ: mọi slice xử lý kiểu thông điệp đó lần lượt nhận vào theo thứ tự, sau đó
+   * các topic chúng thay đổi được phát ra. Với thông điệp mang theo tầng (welcome, floor.enter), tầng được nạp
+   * vào ở giữa hai bước (xem enter), ngay sau các topic của những slice mà tầng phụ thuộc vào (beforeFloor).
    */
   apply(msg: ServerMsg) {
     const floor = floorOf(msg);
@@ -186,7 +186,7 @@ export class Store {
     for (const t of then) this.emit(t);
   }
 
-  /** Everything on the floor you just arrived on, in place of the last one's: every slice takes it in, then their topics fire. */
+  /** Mọi thứ trên tầng bạn vừa tới, thay thế cho tầng trước đó: mọi slice tiếp nhận dữ liệu, rồi các topic của chúng được phát ra. */
   private enter(v: FloorView) {
     const topics: Topic[] = [];
     for (const slice of this.#slices) {

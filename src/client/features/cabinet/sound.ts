@@ -1,9 +1,9 @@
 import type { AudioCore } from '../../sound/core';
 import { CABINET_AT } from '../../sound/places';
 
-// ---- The arcade -------------------------------------------------------------------------------
+// ---- Máy trò chơi -------------------------------------------------------------------------------
 
-/** The arcade cabinet's chip bleeps: a piece landing, lines clearing (a longer run up for more at once), the game ending. */
+/** Tiếng bíp của máy trò chơi: khối chạm đáy, xóa hàng (chuỗi âm dài hơn khi xóa nhiều hàng cùng lúc), kết thúc ván. */
 export function arcade(a: AudioCore, kind: 'land' | 'clear' | 'over', lines = 1) {
   const ctx = a.ctx;
   if (!ctx) return;

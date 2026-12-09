@@ -1,6 +1,6 @@
 /**
- * Hanging a picture on a wall of this floor (F), moving one, and looking closer at one hung already.
- * The pictures themselves are the gallery's (see gallery.ts).
+ * Treo tranh lên tường của tầng này (F), di chuyển tranh và xem kỹ tranh đã treo.
+ * Các bức tranh do gallery quản lý (xem gallery.ts).
  */
 import type { Ctx } from '../../core/context';
 import { aside, hintTitle, key, onE } from '../../core/hint';
@@ -9,7 +9,7 @@ import { store } from '../../state';
 import { h, toast } from '../../ui/dom';
 import type { Gallery } from './world';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     decor: true;
@@ -19,9 +19,9 @@ declare module '../../world/types' {
 export { installGallery } from './gallery';
 
 export interface HangingDeps {
-  /** The pictures on the walls (see installGallery). */
+  /** Các bức tranh trên tường (xem installGallery). */
   gallery: Gallery;
-  /** Plays the reach on your hands and your character, and shows it to everyone else. */
+  /** Phát động tác vươn tay cho tay và nhân vật của bạn, đồng thời hiển thị cho mọi người khác. */
   reach(): void;
 }
 
@@ -35,7 +35,7 @@ export function installHanging(ctx: Ctx, deps: HangingDeps) {
   ctx.activities.add({
     id: 'hanger',
     active: () => hanger.active,
-    // Put away for anything but walking over to someone, which you can do holding a picture up.
+    // Cất tranh khi làm việc khác, trừ khi đi đến chỗ ai đó vì vẫn có thể vừa đi vừa cầm tranh.
     stop: (why) => {
       if (why !== 'walk') hanger.cancel();
     },
@@ -51,14 +51,14 @@ export function installHanging(ctx: Ctx, deps: HangingDeps) {
     reach: 9,
     hint: (it) => {
       const d = store.decor.find((x) => x.id === it.decorId);
-      return { k: `${d?.title}|${d?.by}`, parts: [hintTitle(`🖼️ ${d?.title || 'A picture'}`), d ? aside(`hung by ${d.by}`) : '', key('E', 'Look closer')] };
+      return { k: `${d?.title}|${d?.by}`, parts: [hintTitle(`🖼️ ${d?.title || 'Một bức tranh'}`), d ? aside(`người treo: ${d.by}`) : '', key('E', 'Xem kỹ')] };
     },
     use: onE((it) => {
       if (it.decorId) hanger.view(it.decorId);
     }),
   });
 
-  /** Keys while hanging a picture. Walking, chat and voice work as usual. */
+  /** Các phím dùng khi treo tranh. Di chuyển, trò chuyện và thoại vẫn hoạt động bình thường. */
   function hangingKey(code: string): boolean {
     switch (code) {
       case 'Escape':
@@ -85,15 +85,15 @@ export function installHanging(ctx: Ctx, deps: HangingDeps) {
   function renderHangHint(el: HTMLElement) {
     const spot = hanger.spot;
     ctx.hint.draw(el, `hang|${hanger.moving}|${spot ? spot.ok : '-'}`, () => {
-      const title = !spot ? '🖼️ Aim at a wall' : !spot.ok ? "🚫 Something's in the way" : hanger.moving ? '🖼️ Moving a picture' : '🖼️ Hanging a picture';
-      return [h('span.title', {}, title), key('Click', 'Hang'), key('Scroll', 'Size'), key('Esc', 'Cancel')];
+      const title = !spot ? '🖼️ Hướng vào tường' : !spot.ok ? "🚫 Có vật cản" : hanger.moving ? '🖼️ Đang di chuyển tranh' : '🖼️ Đang treo tranh';
+      return [h('span.title', {}, title), key('Nhấp', 'Treo'), key('Cuộn', 'Kích thước'), key('Esc', 'Hủy')];
     });
   }
 
-  /** F: hang a picture on a wall of this floor. There are no walls for them up on the roof. */
+  /** F: treo tranh lên tường của tầng này. Trên mái không có tường để treo tranh. */
   function startHanging() {
-    if (ctx.upTop()) return toast('No walls to hang pictures on up here — take the elevator down to a floor', 'warn');
-    if (!ctx.inOffice()) return toast(`${ctx.plan().icon} ${ctx.plan().name}'s walls are hung already — pictures go up in the office`, 'warn');
+    if (ctx.upTop()) return toast('Ở đây không có tường để treo tranh — hãy đi thang máy xuống một tầng bên dưới', 'warn');
+    if (!ctx.inOffice()) return toast(`${ctx.plan().icon} Tường của ${ctx.plan().name} đã có tranh — hãy treo tranh trong văn phòng`, 'warn');
     hanger.start();
   }
 

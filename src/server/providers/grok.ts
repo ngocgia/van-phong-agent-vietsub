@@ -1,5 +1,5 @@
-// Grok: its hooks live in a GROK_HOME of the office's own (see ../grok.ts), so a worker never edits
-// ~/.grok, and report on /hooks/grok. Its spend isn't metered by the office.
+// Grok: hook nằm trong GROK_HOME riêng của văn phòng (xem ../grok.ts), nên nhân viên không bao giờ sửa
+// ~/.grok; hook báo cáo qua /hooks/grok. Văn phòng không đo lường chi phí sử dụng của nó.
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,7 +11,7 @@ import type { ProviderAdapter } from './types.js';
 interface GrokSetup {
   home: string;
   socket: string;
-  /** The person's own Grok sign-in, when there is one. */
+  /** Thông tin đăng nhập Grok riêng của người dùng, nếu có. */
   authPath?: string;
 }
 
@@ -41,7 +41,7 @@ export const grok: ProviderAdapter<undefined, GrokSetup> = {
     if (prompt) args.push('--', prompt);
     return { args, rotateToken: true, env: { GROK_HOME: setup.home, ...(setup.authPath ? { GROK_AUTH_PATH: setup.authPath } : {}) } };
   },
-  bootHint: 'Open the terminal: complete login if Grok asks',
+  bootHint: 'Mở terminal: hoàn tất đăng nhập nếu Grok yêu cầu',
   titleNoise: /^grok( build)?$/i,
   hook: {
     strictJson: true,

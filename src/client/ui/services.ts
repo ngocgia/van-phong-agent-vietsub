@@ -40,7 +40,7 @@ function elsewhere(s: ServicesState): boolean {
 
 function describe(svc: ServiceInfo): { who: string; color: string; branch?: string } {
   const w = store.workers.get(svc.workerId);
-  return { who: w?.name ?? 'A worker', color: w?.color ?? '#8d99ae', branch: w?.worktree?.branch };
+  return { who: w?.name ?? 'Một nhân viên', color: w?.color ?? '#8d99ae', branch: w?.worktree?.branch };
 }
 
 export function openServices() {
@@ -48,13 +48,13 @@ export function openServices() {
   let picked: number | null = null;
   let copied: number | null = null;
   const body = h('div.body.team.services');
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
   const tabs = h('div.os-tabs');
-  const footer = h('footer', {}, h('span.grow', {}, 'Tunnels go through the office, so the office password still guards every page. Keep the terminal open while you look.'));
+  const footer = h('footer', {}, h('span.grow', {}, 'Các đường hầm đi qua văn phòng nên mật khẩu văn phòng vẫn bảo vệ mọi trang. Hãy giữ terminal mở trong khi xem.'));
   const el = h(
     'div.modal',
-    { role: 'dialog', 'aria-label': 'Services', style: 'width:min(760px,100%)' },
-    h('header', {}, h('h2', {}, '🌐 Services'), tabs, close),
+    { role: 'dialog', 'aria-label': 'Dịch vụ', style: 'width:min(760px,100%)' },
+    h('header', {}, h('h2', {}, '🌐 Dịch vụ'), tabs, close),
     body,
     footer,
   );
@@ -75,15 +75,15 @@ export function openServices() {
       ),
     );
     footer.firstElementChild!.textContent = direct
-      ? 'Every link goes through the office, so the office sign-in still guards every page.'
-      : 'Tunnels go through the office, so the office password still guards every page. Keep the terminal open while you look.';
+      ? 'Mọi liên kết đều đi qua văn phòng nên mọi trang vẫn được bảo vệ bằng bước đăng nhập văn phòng.'
+      : 'Các đường hầm đi qua văn phòng nên mật khẩu văn phòng vẫn bảo vệ mọi trang. Hãy giữ terminal mở trong khi xem.';
     body.replaceChildren(
       h(
         'p.note',
         { style: 'margin:0 0 12px' },
         direct
-          ? 'Web servers the workers are running. Each has its own link on your Tailscale network: open it, or click the row to copy it for someone else on the network.'
-          : 'Web servers the workers are running. Click one to copy a command that opens it on your computer — run it in a terminal and the page opens by itself.',
+          ? 'Các máy chủ web mà nhân viên đang chạy. Mỗi máy chủ có liên kết riêng trên mạng Tailscale của bạn: mở liên kết hoặc nhấp vào hàng để sao chép cho người khác trong mạng.'
+          : 'Các máy chủ web mà nhân viên đang chạy. Nhấp vào một máy chủ để sao chép lệnh mở trên máy tính của bạn — chạy lệnh trong terminal và trang sẽ tự mở.',
       ),
     );
     if (!direct && elsewhere(s)) {
@@ -91,17 +91,17 @@ export function openServices() {
         h(
           'div.svc-auto',
           {},
-          h('p', {}, '⚡ Open them all, by themselves'),
+          h('p', {}, '⚡ Tự động mở tất cả'),
           h(
             'p.note',
             {},
-            'Run this on your computer and leave it running. Every server a worker starts opens on the same port there (',
+            'Chạy lệnh này trên máy tính của bạn và để nó tiếp tục chạy. Mỗi máy chủ do nhân viên khởi chạy sẽ mở trên cùng cổng ở máy bạn (',
             h('code', {}, 'localhost:5173'),
-            ' is the worker’s), and closes when the worker stops it. It needs the ',
+            ' là cổng của nhân viên), và đóng khi nhân viên dừng máy chủ. Máy tính của bạn cần có lệnh ',
             h('code', {}, 'agent-office'),
-            ' command on your computer: the install line in the README.',
+            ': xem dòng lệnh cài đặt trong README.',
           ),
-          h('div.cmd', {}, h('pre', {}, autoTunnel()), copyButton('Copy', () => autoTunnel())),
+          h('div.cmd', {}, h('pre', {}, autoTunnel()), copyButton('Sao chép', () => autoTunnel())),
         ),
       );
     }
@@ -110,8 +110,8 @@ export function openServices() {
         h(
           'div.svc-empty',
           {},
-          h('p', {}, 'Nothing running yet.'),
-          h('p.note', {}, 'When a worker starts a web server — ', h('code', {}, 'npm run dev'), ', a preview build, ', h('code', {}, 'python -m http.server'), ' — it shows up here within a few seconds. Try prompting: “start the dev server in the background so we can review it”.'),
+          h('p', {}, 'Chưa có máy chủ nào đang chạy.'),
+          h('p.note', {}, 'Khi nhân viên khởi chạy máy chủ web — ', h('code', {}, 'npm run dev'), ', một bản dựng xem trước, ', h('code', {}, 'python -m http.server'), ' — máy chủ sẽ xuất hiện ở đây sau vài giây. Thử nhập lệnh: “khởi chạy máy chủ phát triển ở chế độ nền để chúng ta xem thử”.'),
         ),
       );
       return;
@@ -120,18 +120,18 @@ export function openServices() {
     for (const svc of s.items) {
       const { who, color, branch } = describe(svc);
       const on = picked === svc.port;
-      const title = direct ? `Open ${serviceUrl(svc.port)}` : `Open ${serviceUrl(svc.port)} (needs the tunnel, unless the office runs on this computer)`;
-      const open = h('a.btn', { href: serviceUrl(svc.port), target: '_blank', rel: 'noopener', title }, 'Open ↗');
+      const title = direct ? `Mở ${serviceUrl(svc.port)}` : `Mở ${serviceUrl(svc.port)} (cần đường hầm, trừ khi văn phòng chạy trên máy tính này)`;
+      const open = h('a.btn', { href: serviceUrl(svc.port), target: '_blank', rel: 'noopener', title }, 'Mở ↗');
       open.addEventListener('click', (e) => e.stopPropagation());
       const li = h(
         'li',
-        { class: on ? 'on' : '', tabindex: 0, role: 'button', title: direct ? 'Copy the link' : 'Copy the tunnel command' },
+        { class: on ? 'on' : '', tabindex: 0, role: 'button', title: direct ? 'Sao chép liên kết' : 'Sao chép lệnh tạo đường hầm' },
         h('span.dot', { style: `background:${color}` }),
         h(
           'div.svc-main',
           {},
           h('div.svc-title', {}, svc.title || svc.command),
-          h('div.svc-meta', {}, [who, branch ? `🌿 ${branch}` : '', svc.title ? svc.command : '', `started ${timeAgo(svc.since)}`].filter(Boolean).join(' · ')),
+          h('div.svc-meta', {}, [who, branch ? `🌿 ${branch}` : '', svc.title ? svc.command : '', `đã khởi chạy ${timeAgo(svc.since)}`].filter(Boolean).join(' · ')),
         ),
         h('span.svc-port', {}, `:${svc.port}`),
         open,
@@ -151,25 +151,25 @@ export function openServices() {
     if (svc && direct) {
       body.append(
         copied === svc.port
-          ? h('p.team-status.ok', {}, `✅ Copied ${serviceUrl(svc.port)}. Anyone on the network who's signed in to the office can open it.`)
-          : h('p.team-status', {}, `The link for :${svc.port}: ${serviceUrl(svc.port)}`),
+          ? h('p.team-status.ok', {}, `✅ Đã sao chép ${serviceUrl(svc.port)}. Bất kỳ ai trong mạng đã đăng nhập vào văn phòng đều có thể mở.`)
+          : h('p.team-status', {}, `Liên kết cho :${svc.port}: ${serviceUrl(svc.port)}`),
       );
     } else if (svc) {
       const cmd = serviceTunnel(s, svc.port, os);
       body.append(
         copied === svc.port
-          ? h('p.team-status.ok', {}, `✅ Copied. Paste it in a terminal: it opens ${serviceUrl(svc.port)} once the tunnel is up.`)
-          : h('p.team-status', {}, `The command for :${svc.port} — run it in a terminal, and it opens ${serviceUrl(svc.port)}.`),
-        h('div.cmd', {}, h('pre', {}, cmd), copyButton('Copy', () => cmd)),
+          ? h('p.team-status.ok', {}, `✅ Đã sao chép. Dán vào terminal: lệnh sẽ mở ${serviceUrl(svc.port)} khi đường hầm sẵn sàng.`)
+          : h('p.team-status', {}, `Lệnh cho :${svc.port} — chạy trong terminal để mở ${serviceUrl(svc.port)}.`),
+        h('div.cmd', {}, h('pre', {}, cmd), copyButton('Sao chép', () => cmd)),
       );
     } else if (picked !== null) {
-      body.append(h('p.team-status.error', {}, `The server on :${picked} stopped.`));
+      body.append(h('p.team-status.error', {}, `Máy chủ trên :${picked} đã dừng.`));
     }
     if (direct) return;
     body.append(
       s.ssh
-        ? h('p.note', {}, 'It uses the same SSH access as the office. Not invited yourself (you set the office up)? Run ', h('code', {}, `${s.deploy ?? 'deploy/aws.sh'} service <port>`), ' instead.')
-        : h('p.note', {}, 'Replace ', h('code', {}, 'you@your-server'), ' with how you SSH to the office\'s machine. If the office runs on this computer, just click Open.'),
+        ? h('p.note', {}, 'Dùng cùng quyền truy cập SSH với văn phòng. Bạn chưa tự mời mình (vì bạn là người thiết lập văn phòng)? Hãy chạy ', h('code', {}, `${s.deploy ?? 'deploy/aws.sh'} service <port>`), ' để thay thế.')
+        : h('p.note', {}, 'Thay ', h('code', {}, 'you@your-server'), ' bằng thông tin bạn dùng để SSH vào máy chạy văn phòng. Nếu văn phòng chạy trên máy tính này, chỉ cần nhấp Mở.'),
     );
   };
 
@@ -177,7 +177,7 @@ export function openServices() {
   // Keeps "up 5m" fresh.
   const tick = setInterval(render, 30_000);
   const modal = openModal(el, {
-    doing: '🌐 at the services board',
+    doing: '🌐 đang xem bảng dịch vụ',
     onClose: () => {
       unsubs.forEach((u) => u());
       clearInterval(tick);

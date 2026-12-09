@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// office-workers: the office's workers, from inside Agent Office: who's at which desk and where their
-// pull requests stand, hiring one, sending some home (their worktrees and branches with them),
-// telling one something and saying which pull request is one's. The office puts it on every worker's PATH and gives each its own address and
-// token in AGENT_OFFICE_HOOK_URL, AGENT_OFFICE_WORKER_ID and AGENT_OFFICE_HOOK_TOKEN; this talks to
-// the /office/workers endpoint with them (src/server/office-workers.ts). `office-workers mcp` is the
-// same as an MCP server on stdio, which the office hands the agents that take one. Plain Node, no
-// build step, no dependencies.
+// office-workers: các nhân viên của văn phòng, từ bên trong Agent Office: ai đang ở bàn nào và
+// pull request của họ ra sao, thuê thêm một người, cho vài người về nhà (kèm theo worktree và nhánh của họ),
+// nhắn điều gì đó cho một người và chỉ định pull request thuộc về ai. Văn phòng đưa lệnh này vào PATH của mọi nhân viên và cấp cho mỗi người địa chỉ cùng
+// token riêng trong AGENT_OFFICE_HOOK_URL, AGENT_OFFICE_WORKER_ID và AGENT_OFFICE_HOOK_TOKEN; lệnh này giao tiếp với
+// endpoint /office/workers bằng các biến đó (src/server/office-workers.ts). `office-workers mcp` cung cấp
+// chức năng tương tự dưới dạng máy chủ MCP trên stdio, được văn phòng cấp cho các agent hỗ trợ. Chỉ dùng Node thuần, không
+// cần bước build, không phụ thuộc ngoài.
 
 import { realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -33,24 +33,24 @@ const USAGE = `Usage:
   office-workers pr --none [--worker <name|id>] take that pull request off the worker again
   office-workers mcp                            serve these as MCP tools on stdio`;
 
-/** A mistake in how the command was called: the usage is shown with it. */
+/** Lỗi trong cách gọi lệnh: hướng dẫn sử dụng sẽ được hiển thị kèm theo. */
 export class UsageError extends Error {}
 
 const ENV = ['AGENT_OFFICE_HOOK_URL', 'AGENT_OFFICE_WORKER_ID', 'AGENT_OFFICE_HOOK_TOKEN'];
 export const CLEANUPS = ['auto', 'keep', 'worktree', 'all'];
 export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-/** How long the office may take to come back when it's restarting (a dev reload, an upgrade). */
+/** Thời gian tối đa văn phòng có thể mất để hoạt động lại khi đang khởi động lại (tải lại khi dev, nâng cấp). */
 const RETRY_MS = 6000;
-/** Sending several workers home waits on git for each; hiring may fetch from GitHub first. */
+/** Cho nhiều nhân viên về nhà cần chờ git cho từng người; việc thuê có thể cần fetch từ GitHub trước. */
 const TIMEOUT_MS = { list: 15_000, tell: 15_000, pr: 45_000, hire: 90_000, home: 300_000 };
-/** Where each call goes, under /office/workers. */
+/** Đường dẫn cho từng lời gọi, bên dưới /office/workers. */
 const PATHS = { list: '', hire: '', home: '/home', tell: '/tell', pr: '/pr' };
 
 /**
- * Reads `--flag value` and `--flag=value` options, and the words that aren't options.
+ * Đọc các tùy chọn `--flag value` và `--flag=value`, cùng các từ không phải tùy chọn.
  * @param {string[]} args
- * @param {string[]} valued flags that take a value
- * @param {string[]} bare flags that don't
+ * @param {string[]} valued các cờ nhận giá trị
+ * @param {string[]} bare các cờ không nhận giá trị
  */
 function options(args, valued, bare) {
   /** @type {Record<string, string | true>} */
@@ -78,8 +78,8 @@ function options(args, valued, bare) {
 }
 
 /**
- * What the command line asks for.
- * @param {string[]} argv the arguments after the command's name
+ * Yêu cầu từ dòng lệnh.
+ * @param {string[]} argv các đối số đứng sau tên lệnh
  */
 export function parseArgs(argv) {
   const [cmd, ...rest] = argv;
@@ -94,7 +94,7 @@ export function parseArgs(argv) {
     if (words.length) throw new UsageError(`list takes no arguments (got ${words.join(' ')})`);
     return { cmd: 'list', json: opts['--json'] === true };
   }
-  // send-home, after the MCP tool, which is what an agent reaches for.
+  // send-home, đặt theo công cụ MCP, là tên mà agent thường dùng.
   if (cmd === 'home' || cmd === 'send-home') {
     const { opts, words } = options(rest, ['--cleanup'], ['--merged', '--json']);
     const merged = opts['--merged'] === true;
@@ -109,7 +109,7 @@ export function parseArgs(argv) {
     if (words.length !== 1) throw new UsageError('tell takes one worker, its name or id, with the prompt on stdin or --prompt "…"');
     return { cmd: 'tell', worker: words[0], ...(opts['--prompt'] !== undefined ? { prompt: opts['--prompt'] } : {}) };
   }
-  // link-pr, after the MCP tool.
+  // link-pr, đặt theo công cụ MCP.
   if (cmd === 'pr' || cmd === 'link-pr') {
     const { opts, words } = options(rest, ['--worker'], ['--none', '--json']);
     const none = opts['--none'] === true;
@@ -141,7 +141,7 @@ export function parseArgs(argv) {
 }
 
 /**
- * The office's address and this worker's id and token, from the environment.
+ * Địa chỉ văn phòng cùng id và token của nhân viên này, lấy từ biến môi trường.
  * @param {Record<string, string | undefined>} env
  */
 export function officeEnv(env) {
@@ -156,7 +156,7 @@ export function officeEnv(env) {
 }
 
 /**
- * The HTTP request for one of the office's worker calls.
+ * Yêu cầu HTTP cho một trong các lời gọi quản lý nhân viên của văn phòng.
  * @param {'list' | 'hire' | 'home' | 'tell' | 'pr'} what
  * @param {{ url: string, worker: string, token: string }} office
  * @param {Record<string, unknown>} [body]
@@ -170,7 +170,7 @@ export function buildRequest(what, office, body) {
   return { method: 'POST', url: url.href, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}), timeout: TIMEOUT_MS[what] };
 }
 
-/** Why the office turned a request down, in words. */
+/** Lý do văn phòng từ chối một yêu cầu, diễn đạt bằng lời. */
 export function refusal(status, body) {
   const said = body && typeof body.error === 'string' ? body.error : '';
   if (status === 401) return `The office didn't accept this worker's token (401)${said ? `: ${said}` : ''}. Is this a worker's terminal that's still running?`;
@@ -179,7 +179,7 @@ export function refusal(status, body) {
   return said || `The office said no (${status}).`;
 }
 
-/** Sends the request, retrying for a few seconds while nothing's listening (the office restarting). */
+/** Gửi yêu cầu, thử lại trong vài giây khi chưa có tiến trình lắng nghe (văn phòng đang khởi động lại). */
 async function send(req, fetchImpl) {
   const until = Date.now() + RETRY_MS;
   for (;;) {
@@ -205,7 +205,7 @@ async function send(req, fetchImpl) {
 }
 
 /**
- * Makes one call to the office; resolves to what it answered, or throws with why it said no.
+ * Gửi một lời gọi đến văn phòng; trả về phản hồi nhận được, hoặc ném lỗi nêu lý do bị từ chối.
  * @param {'list' | 'hire' | 'home' | 'tell' | 'pr'} what
  * @param {Record<string, unknown> | undefined} body
  * @param {{ env: Record<string, string | undefined>, fetch: typeof fetch }} io
@@ -216,7 +216,7 @@ export async function call(what, body, io) {
   return res.body;
 }
 
-/** One worker, in a line. */
+/** Một nhân viên, trên một dòng. */
 export function formatWorker(w) {
   const tags = [w.you ? 'you' : '', w.board ?? '', w.meeting ? 'meeting' : '', w.kind === 'shell' ? 'shell' : w.provider ?? ''].filter(Boolean);
   const parts = [`${w.name}${tags.length ? ` (${tags.join(', ')})` : ''}`, w.status, w.desk];
@@ -229,7 +229,7 @@ export function formatWorker(w) {
   return `${w.id}  ${parts.join(' · ')}`;
 }
 
-/** Everyone on the floor, as the office lists them. */
+/** Tất cả mọi người trên tầng, theo danh sách văn phòng trả về. */
 export function formatWorkers(view) {
   const workers = view?.workers ?? [];
   const floor = view?.floor ? `${view.floor.name}${view.floor.repo ? ` (${view.floor.repo})` : ''}` : 'this floor';
@@ -239,7 +239,7 @@ export function formatWorkers(view) {
   return [head, ...workers.map(formatWorker)].join('\n');
 }
 
-/** How sending home went, a line per worker. */
+/** Kết quả cho về nhà, mỗi nhân viên một dòng. */
 export function formatHome(answer, merged) {
   const results = answer?.results ?? [];
   if (!results.length) return merged ? "Nobody's pull request has merged: nobody to send home." : 'Nobody went home.';
@@ -252,7 +252,7 @@ export function formatHome(answer, merged) {
     .join('\n');
 }
 
-/** Whose pull request is whose now, after `pr` said so. */
+/** Pull request nào thuộc về ai hiện tại, sau khi lệnh `pr` cập nhật. */
 export function formatLinked(answer) {
   const w = answer?.worker ?? {};
   if (!w.pr) return `${w.name} has no pull request now.`;
@@ -261,7 +261,7 @@ export function formatLinked(answer) {
 
 // --- MCP ------------------------------------------------------------------------------------------
 
-/** The MCP protocol versions this server speaks; it answers in the client's when it knows it. */
+/** Các phiên bản giao thức MCP mà máy chủ này hỗ trợ; sẽ phản hồi theo phiên bản của client nếu có hỗ trợ. */
 const MCP_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const WORKER_NOTE = 'A worker is named by its name (e.g. "Mochi") or its id, as list_workers shows them.';
@@ -368,7 +368,7 @@ const INSTRUCTIONS =
   "worker's when list_workers does not show it. Everyone in the office sees who did what. " +
   'The office-workers command on your PATH does the same from a shell.';
 
-/** Runs a tool; resolves to its text, and whether nothing it was asked came off, or throws with why it failed. */
+/** Chạy một công cụ; trả về nội dung văn bản và cờ báo nếu không có yêu cầu nào thành công, hoặc ném lỗi nêu lý do thất bại. */
 async function runTool(name, args, io) {
   const a = args && typeof args === 'object' ? args : {};
   if (name === 'list_workers') return { text: JSON.stringify(await call('list', undefined, io), null, 1) };
@@ -391,7 +391,7 @@ async function runTool(name, args, io) {
 }
 
 /**
- * What the MCP server answers one JSON-RPC message with; undefined for a notification.
+ * Phản hồi của máy chủ MCP cho một thông điệp JSON-RPC; trả về undefined nếu là thông báo (notification).
  * @param {any} msg
  * @param {{ env: Record<string, string | undefined>, fetch: typeof fetch }} io
  */
@@ -430,7 +430,7 @@ export async function handleMcp(msg, io) {
   }
 }
 
-/** Serves MCP on stdio: a JSON-RPC message per line each way. Resolves when stdin closes. */
+/** Phục vụ MCP trên stdio: mỗi dòng một thông điệp JSON-RPC theo cả hai chiều. Hoàn tất khi stdin đóng. */
 function serveMcp(io, stdin, stdout) {
   return new Promise((resolve) => {
     const lines = createInterface({ input: stdin, crlfDelay: Infinity });
@@ -446,7 +446,7 @@ function serveMcp(io, stdin, stdout) {
       } catch {
         return reply({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
       }
-      // A batch, from an older client.
+      // Một gói yêu cầu hàng loạt (batch), từ client phiên bản cũ.
       const one = (m) => handleMcp(m, io).catch((e) => ({ jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32603, message: e.message } }));
       const p = Array.isArray(msg) ? Promise.all(msg.map(one)).then((all) => all.filter(Boolean)).then((all) => (all.length ? all : undefined)) : one(msg);
       pending.add(p);
@@ -467,7 +467,7 @@ function readStdin(stdin) {
 }
 
 /**
- * Runs the command; resolves to its exit code.
+ * Chạy lệnh; trả về mã thoát của lệnh.
  * @param {string[]} argv
  * @param {{ env?: Record<string, string | undefined>, stdin?: NodeJS.ReadableStream & { isTTY?: boolean }, stdout?: NodeJS.WritableStream, fetch?: typeof fetch, out?: (s: string) => void, err?: (s: string) => void }} [io]
  */
@@ -484,7 +484,7 @@ export async function main(argv, io = {}) {
       out(USAGE);
       return 0;
     }
-    // Starts even without the office's variables, so the agent hears why each tool fails.
+    // Vẫn khởi chạy ngay cả khi thiếu biến môi trường của văn phòng, để agent nhận được lý do mỗi công cụ thất bại.
     if (cmd.cmd === 'mcp') {
       await serveMcp(ctx, stdin, io.stdout ?? process.stdout);
       return 0;

@@ -26,14 +26,14 @@ export function tunnelCommand(t: TeamState, os: Os): string {
 }
 
 function inviteMessage(t: TeamState, os: Os): string {
-  const project = store.project?.name ?? 'our';
+  const project = store.project?.name ?? 'chúng ta';
   return [
-    `You're invited to the ${project} Agent Office. Run this in a terminal (${OS_LABEL[os]}):`,
+    `Bạn được mời vào Agent Office của ${project}. Chạy lệnh này trong terminal (${OS_LABEL[os]}):`,
     '',
     tunnelCommand(t, os),
     '',
-    `It opens the office at http://localhost:${t.port} — sign in (with the office password, or the account link you get from me) and keep that terminal open while you're in.`,
-    t.fingerprint ? `The first time, ssh asks whether to trust the server. Only say yes if it shows ${t.fingerprint}` : '',
+    `Lệnh sẽ mở văn phòng tại http://localhost:${t.port} — hãy đăng nhập (bằng mật khẩu văn phòng hoặc liên kết tài khoản tôi gửi) và giữ terminal mở khi sử dụng.`,
+    t.fingerprint ? `Lần đầu, ssh sẽ hỏi có tin cậy máy chủ hay không. Chỉ trả lời yes nếu dấu vân tay hiển thị là ${t.fingerprint}` : '',
   ]
     .filter((l, i, all) => l || all[i - 1])
     .join('\n')
@@ -42,11 +42,11 @@ function inviteMessage(t: TeamState, os: Os): string {
 
 /** On an office on a Tailscale network: the link, and how to get onto the network. */
 function tailnetMessage(t: TeamState): string {
-  const project = store.project?.name ?? 'our';
+  const project = store.project?.name ?? 'chúng ta';
   return [
-    `You're invited to the ${project} Agent Office: https://${t.tailnet}`,
+    `Bạn được mời vào Agent Office của ${project}: https://${t.tailnet}`,
     '',
-    "It's on our Tailscale network. If you aren't on it yet: install Tailscale (https://tailscale.com/download), sign in, and accept the invite I send you from Tailscale. Then open the link and sign in with the office password, or the account link you get from me.",
+    "Văn phòng nằm trong mạng Tailscale của chúng ta. Nếu bạn chưa tham gia: cài Tailscale (https://tailscale.com/download), đăng nhập và chấp nhận lời mời tôi gửi qua Tailscale. Sau đó mở liên kết và đăng nhập bằng mật khẩu văn phòng hoặc liên kết tài khoản tôi gửi.",
   ].join('\n');
 }
 
@@ -71,7 +71,7 @@ export async function copy(text: string): Promise<boolean> {
 export function copyButton(label: string, text: () => string, cls = '') {
   const btn = h('button.btn', { type: 'button', class: cls }, label);
   btn.addEventListener('click', async () => {
-    btn.textContent = (await copy(text())) ? '✓ Copied' : 'Copy failed';
+    btn.textContent = (await copy(text())) ? '✓ Đã sao chép' : 'Sao chép thất bại';
     setTimeout(() => (btn.textContent = label), 1600);
   });
   return btn;
@@ -87,14 +87,14 @@ export function openTeam(net: Net) {
   let os = guessOs();
   let status: HTMLElement | null = null;
   const body = h('div.body.team');
-  const close = h('button.btn.close', { 'aria-label': 'Close' }, '✕');
+  const close = h('button.btn.close', { 'aria-label': 'Đóng' }, '✕');
   const message = (t: TeamState) => (t.tailnet ? tailnetMessage(t) : inviteMessage(t, os));
-  const copyMsg = copyButton('✉️ Copy invite message', () => (store.team ? message(store.team) : ''), 'primary');
-  const footer = h('footer', {}, h('span.grow', {}, 'Invited people still need to sign in: the office password, or an account from 🔑 Accounts.'), copyMsg);
-  const el = h('div.modal', { role: 'dialog', 'aria-label': 'Invite teammates', style: 'width:min(680px,100%)' }, h('header', {}, h('h2', {}, '👥 Invite teammates'), close), body, footer);
+  const copyMsg = copyButton('✉️ Sao chép lời mời', () => (store.team ? message(store.team) : ''), 'primary');
+  const footer = h('footer', {}, h('span.grow', {}, 'Người được mời vẫn cần đăng nhập bằng mật khẩu văn phòng hoặc tài khoản từ 🔑 Tài khoản.'), copyMsg);
+  const el = h('div.modal', { role: 'dialog', 'aria-label': 'Mời đồng đội', style: 'width:min(680px,100%)' }, h('header', {}, h('h2', {}, '👥 Mời đồng đội'), close), body, footer);
 
-  const input = h('input', { type: 'text', maxlength: 40, placeholder: 'GitHub username', 'aria-label': 'GitHub username', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
-  const inviteBtn = h('button.btn.primary', { type: 'submit' }, 'Invite');
+  const input = h('input', { type: 'text', maxlength: 40, placeholder: 'Tên người dùng GitHub', 'aria-label': 'Tên người dùng GitHub', autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+  const inviteBtn = h('button.btn.primary', { type: 'submit' }, 'Mời');
   const form = h('form.invite-row', {}, input, inviteBtn) as HTMLFormElement;
   const setStatus = (text: string, kind: 'busy' | 'ok' | 'error') => {
     status = h('p.team-status', { class: kind }, text);
@@ -105,7 +105,7 @@ export function openTeam(net: Net) {
     const github = input.value.trim();
     if (!github) return input.focus();
     inviteBtn.disabled = true;
-    setStatus(`Fetching ${github}'s keys from GitHub…`, 'busy');
+    setStatus(`Đang lấy khóa của ${github} từ GitHub…`, 'busy');
     net.send({ t: 'team.invite', github });
   });
 
@@ -114,15 +114,15 @@ export function openTeam(net: Net) {
     const t = store.team;
     const typing = document.activeElement === input;
     body.replaceChildren();
-    if (!t) return body.append(h('p.empty', {}, 'Loading…'));
+    if (!t) return body.append(h('p.empty', {}, 'Đang tải…'));
     footer.classList.toggle('hidden', !!t.unavailable);
     if (t.unavailable) return body.append(h('p', { style: 'margin:0;font-weight:700' }, t.unavailable));
     if (t.tailnet) return renderTailnet(t);
 
     body.append(
-      h('label', {}, 'Invite someone by their GitHub username'),
+      h('label', {}, 'Mời người khác bằng tên người dùng GitHub'),
       form,
-      h('p.note', {}, 'Their SSH keys from github.com/<username>.keys can open a tunnel to this office — nothing else: no shell on the machine, no other ports.'),
+      h('p.note', {}, 'Khóa SSH của họ từ github.com/<username>.keys chỉ cho phép mở đường hầm đến văn phòng này: không có quyền truy cập shell hay các cổng khác trên máy.'),
     );
     if (status) body.append(status);
     if (t.error) body.append(h('p.team-status.error', {}, t.error));
@@ -135,22 +135,22 @@ export function openTeam(net: Net) {
       ),
     );
     body.append(
-      h('div.team-head', {}, h('h4', {}, 'Then send them this'), tabs),
-      h('div.cmd', {}, h('pre', {}, tunnelCommand(t, os)), copyButton('Copy', () => tunnelCommand(t, os))),
+      h('div.team-head', {}, h('h4', {}, 'Sau đó gửi cho họ nội dung này'), tabs),
+      h('div.cmd', {}, h('pre', {}, tunnelCommand(t, os)), copyButton('Sao chép', () => tunnelCommand(t, os))),
       h(
         'p.note',
         {},
-        `It opens the tunnel and http://localhost:${t.port} in their browser. They keep the terminal open while they're in. `,
-        t.fingerprint ? h('span', {}, 'The first time, ssh asks whether to trust the server: the fingerprint must be ', h('code', {}, t.fingerprint), '.') : null,
+        `Lệnh sẽ mở đường hầm và http://localhost:${t.port} trong trình duyệt của họ. Họ cần giữ terminal mở khi sử dụng. `,
+        t.fingerprint ? h('span', {}, 'Lần đầu, ssh sẽ hỏi có tin cậy máy chủ hay không: dấu vân tay phải là ', h('code', {}, t.fingerprint), '.') : null,
       ),
     );
     // Railway's TCP proxy, a Fly.io app's IP address and the port Dokploy or Coolify publishes
     // (addresses with a port of their own) answer every IP; AWS's firewall doesn't.
     if (!t.ssh?.startsWith('ssh://')) {
-      body.append(h('p.note', {}, 'SSH only answers IP addresses you allowed. If theirs isn\'t, run ', h('code', {}, `${t.deploy ?? 'deploy/aws.sh'} allow <their-ip>`), ' (or ', h('code', {}, 'allow anywhere'), ') on your machine.'));
+      body.append(h('p.note', {}, 'SSH chỉ chấp nhận các địa chỉ IP bạn đã cho phép. Nếu IP của họ chưa được phép, hãy chạy ', h('code', {}, `${t.deploy ?? 'deploy/aws.sh'} allow <their-ip>`), ' (hoặc ', h('code', {}, 'allow anywhere'), ') trên máy của bạn.'));
     }
 
-    body.append(h('h4', {}, `Invited `, h('span.count', {}, String(t.members.length))), memberList(t));
+    body.append(h('h4', {}, `Đã mời `, h('span.count', {}, String(t.members.length))), memberList(t));
     if (typing || !focused) setTimeout(() => input.focus(), 30);
     focused = true;
   };
@@ -160,43 +160,43 @@ export function openTeam(net: Net) {
     const url = `https://${t.tailnet}`;
     const link = (path: string, text: string) => h('a', { href: `${TAILSCALE_ADMIN}/${path}`, target: '_blank', rel: 'noopener' }, text);
     body.append(
-      h('label', {}, 'Everyone on your Tailscale network opens'),
-      h('div.cmd', {}, h('pre', {}, url), copyButton('Copy', () => url)),
-      h('p.note', {}, 'Nothing to run and no terminal to keep open. It comes over HTTPS, so voice and screen sharing work.'),
-      h('h4', {}, "Someone who isn't on it"),
+      h('label', {}, 'Mọi người trong mạng Tailscale của bạn có thể mở'),
+      h('div.cmd', {}, h('pre', {}, url), copyButton('Sao chép', () => url)),
+      h('p.note', {}, 'Không cần chạy lệnh hay giữ terminal mở. Kết nối qua HTTPS nên có thể dùng thoại và chia sẻ màn hình.'),
+      h('h4', {}, "Người chưa tham gia mạng"),
       h(
         'p.note',
         {},
-        'Share this one machine with them: on Tailscale\'s ',
-        link('machines', 'Machines'),
-        ' page, open ',
+        'Chia sẻ riêng máy này với họ: trên trang quản trị Tailscale, vào mục ',
+        link('machines', 'Máy'),
+        ' rồi mở ',
         h('code', {}, t.tailnet!.split('.')[0]),
-        ', choose Share… and send them the link. Once they accept, they reach this machine and nothing else of yours. Or add them to your network under ',
-        link('users', 'Users'),
+        ', chọn Chia sẻ… rồi gửi liên kết cho họ. Sau khi chấp nhận, họ chỉ truy cập được máy này. Hoặc thêm họ vào mạng của bạn trong mục ',
+        link('users', 'Người dùng'),
         '.',
       ),
     );
     if (status) body.append(status);
     if (t.error) body.append(h('p.team-status.error', {}, t.error));
     // People invited before the office went on the tailnet can still tunnel in, until they're removed.
-    if (t.members.length) body.append(h('h4', {}, 'Invited by SSH key ', h('span.count', {}, String(t.members.length))), memberList(t));
+    if (t.members.length) body.append(h('h4', {}, 'Đã mời bằng khóa SSH ', h('span.count', {}, String(t.members.length))), memberList(t));
   };
 
   const memberList = (t: TeamState) => {
     const list = h('ul.team-list');
     for (const m of t.members) {
-      const remove = h('button.btn', { type: 'button', title: `Remove ${m.name}'s access` }, 'Remove');
+      const remove = h('button.btn', { type: 'button', title: `Thu hồi quyền truy cập của ${m.name}` }, 'Xóa');
       remove.addEventListener('click', () =>
         confirmDialog(
-          `Remove ${m.name}?`,
-          `Their keys stop working right away. Every open tunnel drops for a moment too (other teammates just re-run their command). ${m.name} still knows the office password.`,
-          'Remove',
+          `Xóa ${m.name}?`,
+          `Khóa của họ sẽ mất hiệu lực ngay lập tức. Mọi đường hầm đang mở cũng bị ngắt trong chốc lát (các đồng đội khác chỉ cần chạy lại lệnh). ${m.name} vẫn biết mật khẩu văn phòng.`,
+          'Xóa',
           () => net.send({ t: 'team.remove', name: m.name }),
         ),
       );
-      list.append(h('li', {}, h('span.name', {}, m.name), h('span.keys', {}, `${m.keys} key${m.keys === 1 ? '' : 's'}`), remove));
+      list.append(h('li', {}, h('span.name', {}, m.name), h('span.keys', {}, `${m.keys} khóa${m.keys === 1 ? '' : ''}`), remove));
     }
-    if (!t.members.length) list.append(h('li.empty', {}, 'Nobody yet'));
+    if (!t.members.length) list.append(h('li.empty', {}, 'Chưa có ai'));
     return list;
   };
 
@@ -204,7 +204,7 @@ export function openTeam(net: Net) {
     inviteBtn.disabled = false;
     if (msg.error) return setStatus(msg.error, 'error');
     input.value = '';
-    setStatus(`✅ ${msg.name} is invited (${msg.keys} key${msg.keys === 1 ? '' : 's'}). Send them the command below.`, 'ok');
+    setStatus(`✅ Đã mời ${msg.name} (${msg.keys} khóa${msg.keys === 1 ? '' : ''}). Hãy gửi cho họ lệnh bên dưới.`, 'ok');
   };
   const unsub = store.on('team', render);
   const modal = openModal(el, {

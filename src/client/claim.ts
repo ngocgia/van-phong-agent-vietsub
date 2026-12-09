@@ -1,7 +1,7 @@
-// One-time password reveal: /claim?t=<token>. The server forgets the plaintext as soon as it answers.
+// Hiển thị mật khẩu một lần: /claim?t=<token>. Máy chủ xóa bản rõ ngay sau khi trả lời.
 const $ = (id: string) => document.getElementById(id)!;
 const token = new URLSearchParams(location.search).get('t') ?? '';
-// Keep the single-use token out of the address bar and history.
+// Xóa token dùng một lần khỏi thanh địa chỉ và lịch sử.
 history.replaceState(null, '', '/claim');
 
 function fail(msg: string) {
@@ -11,23 +11,23 @@ function fail(msg: string) {
 }
 
 async function claim() {
-  if (!token) return fail('This link is missing its claim token.');
+  if (!token) return fail('Liên kết này thiếu token nhận mật khẩu.');
   try {
     const res = await fetch('/api/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) return fail(body.error ?? 'Could not unlock the office.');
-    $('sub').textContent = 'One last thing before you walk in:';
+    if (!res.ok) return fail(body.error ?? 'Không thể mở khóa văn phòng.');
+    $('sub').textContent = 'Một việc cuối trước khi bạn vào:';
     $('pw').textContent = body.password;
     $('reveal').hidden = false;
   } catch {
-    fail('Server unreachable.');
+    fail('Không thể kết nối với máy chủ.');
   }
 }
 
 $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('pw').textContent ?? '');
-    $('copy').textContent = 'Copied ✓';
+    $('copy').textContent = 'Đã sao chép ✓';
   } catch {
     getSelection()?.selectAllChildren($('pw'));
   }

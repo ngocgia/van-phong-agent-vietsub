@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Agent Office</title>
+    <title>Văn phòng agent</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <!-- The loading screen: up from the first paint until the office is ready to be seen (see ui/loading.ts). -->
+    <!-- Màn hình tải: hiển thị từ lần vẽ đầu tiên đến khi văn phòng sẵn sàng xuất hiện (xem ui/loading.ts). -->
     <div id="loading" role="status" aria-live="polite">
       <div class="loading-card">
         <svg class="loading-paw" viewBox="0 0 64 64" aria-hidden="true">
@@ -19,9 +19,9 @@
           <ellipse cx="52.5" cy="31" rx="5.5" ry="7.5" transform="rotate(24 52.5 31)" />
         </svg>
         <span class="loading-shadow" aria-hidden="true"></span>
-        <div class="loading-name">Agent Office</div>
-        <div class="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loading-fill"></span></div>
-        <p class="loading-say">Loading the office</p>
+        <div class="loading-name">Văn phòng agent</div>
+        <div class="loading-bar" role="progressbar" aria-label="Đang tải" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="loading-fill"></span></div>
+        <p class="loading-say">Đang tải văn phòng</p>
       </div>
     </div>
     <div id="app">
@@ -30,49 +30,49 @@
       <div id="telescope-view" class="telescope-view" aria-hidden="true">
         <div class="telescope-glass"></div>
         <div class="telescope-reticle" aria-hidden="true"></div>
-        <button id="telescope-exit" class="btn telescope-exit" type="button">Exit telescope <span class="key">Esc</span></button>
+        <button id="telescope-exit" class="btn telescope-exit" type="button">Thoát kính thiên văn <span class="key">Esc</span></button>
       </div>
       <div id="hud">
         <div id="compass"></div>
         <header class="topbar">
-          <div class="project panel" id="project" role="button" tabindex="-1" title="Floors: go to another project">
-            <div class="project-name"><span id="project-name">Agent Office</span><span id="floors-waiting" class="svc-count hidden"></span></div>
+          <div class="project panel" id="project" role="button" tabindex="-1" title="Các tầng: chuyển sang dự án khác">
+            <div class="project-name"><span id="project-name">Văn phòng agent</span><span id="floors-waiting" class="svc-count hidden"></span></div>
             <div class="project-meta" id="project-meta"></div>
           </div>
-          <!-- Filled by ui/menu.ts: pinned actions, what needs you right now, and the ☰ menu with everything else. -->
-          <nav id="dock" class="dock" aria-label="Office"></nav>
+          <!-- Được điền bởi ui/menu.ts: thao tác đã ghim, việc đang cần bạn và menu ☰ chứa các mục còn lại. -->
+          <nav id="dock" class="dock" aria-label="Văn phòng"></nav>
         </header>
         <aside class="side">
           <section id="people-panel" class="panel people">
-            <h3>In the office <span id="people-count" class="count"></span><button class="panel-x" data-hud="people" aria-label="Hide" title="Hide (☰ brings it back)">✕</button></h3>
+            <h3>Trong văn phòng <span id="people-count" class="count"></span><button class="panel-x" data-hud="people" aria-label="Ẩn" title="Ẩn (☰ để hiện lại)">✕</button></h3>
             <ul id="people"></ul>
           </section>
           <section id="workers-panel" class="panel workers">
-            <h3>Workers <span id="worker-count" class="count"></span><span id="workers-cost" class="cost" title="Spent by the workers at their desks"></span><button class="panel-x" data-hud="workers" aria-label="Hide" title="Hide (☰ brings it back)">✕</button></h3>
-            <button id="waiting" class="hidden" title="Go to the next worker waiting on someone: the ones that need you first (N)"></button>
+            <h3>Nhân viên <span id="worker-count" class="count"></span><span id="workers-cost" class="cost" title="Chi phí của các nhân viên tại bàn làm việc"></span><button class="panel-x" data-hud="workers" aria-label="Ẩn" title="Ẩn (☰ để hiện lại)">✕</button></h3>
+            <button id="waiting" class="hidden" title="Đến nhân viên tiếp theo đang chờ ai đó: ưu tiên người cần bạn (N)"></button>
             <ul id="workers"></ul>
           </section>
           <section id="spend" class="panel spend">
-            <h3>Spend<button class="panel-x" data-hud="spend" aria-label="Hide" title="Hide (☰ brings it back)">✕</button></h3>
+            <h3>Chi phí<button class="panel-x" data-hud="spend" aria-label="Ẩn" title="Ẩn (☰ để hiện lại)">✕</button></h3>
             <div id="usage" class="usage hidden"></div>
           </section>
-          <section id="limits" class="panel limits hidden" title="Read again now"></section>
+          <section id="limits" class="panel limits hidden" title="Đọc lại ngay"></section>
         </aside>
         <section class="chat" id="chat">
           <ul id="chat-log"></ul>
-          <input id="chat-input" maxlength="500" placeholder="Press T to chat" autocomplete="off" />
+          <input id="chat-input" maxlength="500" placeholder="Nhấn T để trò chuyện" autocomplete="off" />
         </section>
-        <div id="crosshair" class="crosshair hidden"><span class="look-hint">Click to look around</span></div>
+        <div id="crosshair" class="crosshair hidden"><span class="look-hint">Nhấp để nhìn xung quanh</span></div>
         <div id="hint" class="hint hidden"></div>
         <div id="shot-meter" class="shot-meter hidden" aria-hidden="true"><span class="sweet"></span><span class="mark"></span></div>
         <div id="toasts"></div>
-        <div id="caffeine" class="caffeine panel hidden" aria-label="Coffee buzz left">
+        <div id="caffeine" class="caffeine panel hidden" aria-label="Thời gian tỉnh táo nhờ cà phê còn lại">
           <span id="caffeine-cups"></span>
           <span class="bar"><span id="caffeine-fill"></span></span>
           <span id="caffeine-left" class="left"></span>
         </div>
         <div id="shares"></div>
-        <div id="conn" class="conn hidden">Reconnecting…</div>
+        <div id="conn" class="conn hidden">Đang kết nối lại…</div>
         <div id="upgrade-banner" class="conn upgrading hidden"></div>
       </div>
       <div id="modal-root"></div>

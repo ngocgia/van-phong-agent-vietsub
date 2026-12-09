@@ -1,21 +1,21 @@
-// Telling when the 3D office is too much for this computer, to offer the 2D view (/lite) instead.
+// Phát hiện khi máy tính này không đủ sức chạy văn phòng 3D để đề xuất chế độ 2D (/lite).
 
 export interface SlowFramesOptions {
-  /** A frame this long or longer on average (ms) is slow: 50 is under 20 frames a second. */
+  /** Khung hình có thời gian trung bình từ mức này trở lên (ms) được coi là chậm: 50 là dưới 20 khung hình mỗi giây. */
   slowMs: number;
-  /** How long frames have to stay that slow (ms of drawing) before it counts. */
+  /** Khoảng thời gian các khung hình phải chậm như vậy (ms dựng hình) trước khi được tính. */
   spanMs: number;
-  /** Not counted at first (ms from the first frame), while the office loads and its shaders compile. */
+  /** Không tính lúc đầu (ms kể từ khung hình đầu tiên), khi văn phòng đang tải và các shader đang biên dịch. */
   warmupMs: number;
-  /** A frame longer than this (ms) is a gap, not a slow frame: a hidden tab, a stall. It starts the span over. */
+  /** Khung hình lâu hơn mức này (ms) là khoảng gián đoạn, không phải khung hình chậm: tab bị ẩn, máy bị khựng. Khoảng theo dõi sẽ bắt đầu lại. */
   gapMs: number;
 }
 
 export const SLOW_FRAMES: SlowFramesOptions = { slowMs: 50, spanMs: 10_000, warmupMs: 8_000, gapMs: 1_000 };
 
 /**
- * Watches how long frames take. Once the office has warmed up, frames averaging `slowMs` or more
- * through a whole `spanMs` say the 3D is too slow here, once.
+ * Theo dõi thời gian dựng khung hình. Sau khi văn phòng chạy ổn định, nếu thời gian trung bình từ `slowMs` trở lên
+ * trong suốt khoảng `spanMs` thì báo một lần rằng 3D chạy quá chậm trên máy này.
  */
 export class SlowFrames {
   private warmUntil: number | null = null;
@@ -26,7 +26,7 @@ export class SlowFrames {
 
   constructor(private opts: SlowFramesOptions = SLOW_FRAMES) {}
 
-  /** A frame drawn at `now`, `dt` ms after the one before. True the first time frames have been slow for a whole span. */
+  /** Khung hình được dựng tại `now`, sau khung trước `dt` ms. Trả về true lần đầu các khung hình chậm suốt một khoảng theo dõi. */
   frame(now: number, dt: number): boolean {
     if (this.said) return false;
     this.warmUntil ??= now + this.opts.warmupMs;

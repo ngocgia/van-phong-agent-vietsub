@@ -3,25 +3,25 @@ import { mesh, toon } from '../toon';
 import { boxOfStuff } from './props';
 import type { WorkerRig } from './rig';
 
-// A worker sent home (see Worker.leave): its things packed into a box, and waddling off with it.
+// Nhân viên được cho về (xem Worker.leave): đồ đạc được đóng vào hộp, rồi ôm hộp bước lạch bạch đi.
 
-/** Sent home: the box of its things in its arms, and how far into its waddle it is. */
+/** Được cho về: hộp đồ trong tay và tiến độ bước đi lạch bạch. */
 export interface Leaving {
   box: THREE.Group;
   boxT: number;
   stride: number;
 }
 
-/** Its face falls and its things pop into a box in its arms: returns the box. */
+/** Mặt xị xuống, đồ đạc bật hiện trong hộp trên tay: trả về hộp. */
 export function packUp(rig: WorkerRig): THREE.Group {
-  // Looking down, brows up in the middle.
+  // Nhìn xuống, phần giữa lông mày nhướn lên.
   for (const p of rig.pupils) p.position.y -= 0.035;
   for (const sx of [-1, 1]) {
     const brow = mesh(new THREE.CapsuleGeometry(0.014, 0.08, 4, 6), toon('#1d1d1d'), sx * 0.11, 0.83, 0.228, false);
     brow.rotation.z = Math.PI / 2 - sx * 0.4;
     rig.body.add(brow);
   }
-  // Hugged to its belly, the arms round the sides.
+  // Ôm sát bụng, hai tay vòng quanh hai bên.
   const box = boxOfStuff();
   box.position.set(0, 0.22, 0.33);
   box.scale.setScalar(0.001);
@@ -29,9 +29,9 @@ export function packUp(rig: WorkerRig): THREE.Group {
   return box;
 }
 
-/** Head hung, the box in its arms, waddling along while `walking`. */
+/** Cúi đầu, ôm hộp trong tay, bước lạch bạch khi `walking`. */
 export function waddle(rig: WorkerRig, l: Leaving, walking: boolean, dt: number) {
-  // The box pops in, overshooting a little.
+  // Hộp bật hiện, phóng lớn hơi quá mức một chút.
   l.boxT = Math.min(1, l.boxT + dt * 2.5);
   const u = l.boxT - 1;
   l.box.scale.setScalar(Math.max(0.001, 1 + 2.7 * u * u * u + 1.7 * u * u));

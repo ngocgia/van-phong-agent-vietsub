@@ -4,28 +4,28 @@ import { noOutline } from '../../core/outline';
 import { store } from '../../state';
 import { Dog } from './world';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     dog: true;
   }
 }
 
-/** The floor's dog, the office's own: it walks about, barks at workers waiting on someone, and E pets it. */
+/** Chó của tầng, thuộc văn phòng: đi loanh quanh, sủa gọi giúp những nhân viên đang chờ ai đó, nhấn E để vuốt ve. */
 export function installDog(ctx: Ctx): Dog {
-  // The floor's dog. It goes quiet once someone has the terminal of the worker it's barking at open.
+  // Chó của tầng. Nó im lặng khi có người mở terminal của nhân viên mà nó đang sủa gọi giúp.
   const dog = new Dog(ctx.sound, (id) => (store.workers.get(id)?.viewers.length ?? 0) > 0);
   ctx.scene.add(dog.root);
   noOutline(dog.root);
-  // The dog walks about on its own, not on the building: it's there to aim at by itself.
+  // Chó tự đi lại, không gắn với tòa nhà: có thể nhắm riêng vào nó.
   ctx.usables.add({ usable: () => dog.interactables, pickable: () => dog.root });
   store.on('dog', () => {
     dog.sync(store.dog, store.dogStart);
-    // The dog lives in the office: on a map of its own it stays home.
+    // Chó sống trong văn phòng: khi ở bản đồ riêng, nó ở nhà.
     if (!ctx.inOffice()) dog.root.visible = false;
   });
   ctx.ticks.add('others', ({ dt }) => {
-    // The dog is the office's: on a map of its own it stays at home, quiet.
+    // Chó thuộc văn phòng: khi ở bản đồ riêng, nó ở nhà và im lặng.
     if (ctx.inOffice()) dog.update(dt);
   });
   ctx.interactions.define('dog', {
@@ -33,9 +33,9 @@ export function installDog(ctx: Ctx): Dog {
     hint: () => {
       const doing = dog.doing(
         (id) => store.workers.get(id)?.name,
-        (id) => (id === store.you ? 'you' : store.peers.get(id)?.name),
+        (id) => (id === store.you ? 'bạn' : store.peers.get(id)?.name),
       );
-      return { k: `${dog.name}|${doing}`, parts: [hintTitle(`🐶 ${dog.name}`), doing ? aside(doing) : '', key('E', 'Pet')] };
+      return { k: `${dog.name}|${doing}`, parts: [hintTitle(`🐶 ${dog.name}`), doing ? aside(doing) : '', key('E', 'Vuốt ve')] };
     },
     use: onE(() => ctx.net.send({ t: 'dog.pet' })),
   });

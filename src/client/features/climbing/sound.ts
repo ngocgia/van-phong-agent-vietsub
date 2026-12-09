@@ -1,9 +1,9 @@
 import type { AudioCore } from '../../sound/core';
 import { biquad, envelope, pick, rand } from '../../sound/dsp';
 
-// The ladder and the fire poles: rungs, the hatch at the top, your head on the ceiling, and the slide down.
+// Thang và các cột trượt cứu hỏa: bậc thang, cửa sập phía trên, tiếng cụng đầu vào trần và cú trượt xuống.
 
-/** Your hand closing on a steel rung, or on the pole: a soft clank. */
+/** Tay nắm lấy bậc thang thép hoặc cột trượt: một tiếng leng keng khẽ. */
 export function rung(a: AudioCore, soft = false) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -15,7 +15,7 @@ export function rung(a: AudioCore, soft = false) {
   a.play(pick(a.buf.steps), { gain: 0.12, rate: rand(1.6, 1.9) });
 }
 
-/** A trapdoor at the ladder: creaking open, or banging shut. From where it is, so you hear it from across the room. */
+/** Cửa sập ở đầu thang: kẽo kẹt mở ra, hoặc đóng sầm lại. Phát ra từ đúng vị trí đó nên bạn nghe được từ phía bên kia phòng. */
 export function hatch(a: AudioCore, at: { x: number; y: number; z: number }, open: boolean) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -24,7 +24,7 @@ export function hatch(a: AudioCore, at: { x: number; y: number; z: number }, ope
   out.connect(a.ambience);
   const t0 = ctx.currentTime + 0.01;
   if (open) {
-    // A creaky hinge: a rough, wavering squeak.
+    // Bản lề kẽo kẹt: một tiếng rít thô, rung rinh.
     const o = ctx.createOscillator();
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(420, t0);
@@ -49,7 +49,7 @@ export function hatch(a: AudioCore, at: { x: number; y: number; z: number }, ope
   } else a.play(pick(a.buf.steps), { gain: 0.5, rate: 0.62, dest: out });
 }
 
-/** Your head on the ceiling: the ladder doesn't go any higher. */
+/** Đụng đầu vào trần: thang không thể leo cao hơn nữa. */
 export function bonk(a: AudioCore) {
   if (!a.ctx) return;
   a.count('bonk');
@@ -57,7 +57,7 @@ export function bonk(a: AudioCore) {
   a.blip(a.ambience, a.ctx.currentTime + 0.01, 180, 0.6, 0.18, 0.12);
 }
 
-/** Whoosh: the rush of air and the squeal of hands on brass, all the way down a fire pole. */
+/** Vù: tiếng gió rít và tiếng tay ma sát trên đồng thau suốt dọc đường trượt cột cứu hỏa. */
 export function slide(a: AudioCore, seconds = 1.6) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -77,7 +77,7 @@ export function slide(a: AudioCore, seconds = 1.6) {
   air.connect(tone).connect(ag).connect(a.ambience);
   air.start(t0);
   air.stop(end + 0.05);
-  // Palms squeaking on the brass, higher as you speed up.
+  // Lòng bàn tay rít trên cột đồng, cao dần khi bạn trượt nhanh hơn.
   const squeal = ctx.createOscillator();
   squeal.type = 'triangle';
   squeal.frequency.setValueAtTime(1100, t0 + 0.1);
@@ -101,7 +101,7 @@ export function slide(a: AudioCore, seconds = 1.6) {
   }
 }
 
-/** A little "wheee!" whistle, swinging round the pole. */
+/** Một tiếng huýt gió "vù!" nhỏ khi xoay vòng quanh cột. */
 export function twirl(a: AudioCore) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -124,8 +124,8 @@ export function twirl(a: AudioCore) {
 }
 
 /**
- * Down the pole and onto the mat: a thump (harder the faster you came), and the firehouse bell,
- * ding-ding-ding. `at` is someone else landing; without it, it's you.
+ * Trượt xuống cột và đáp lên tấm đệm: tiếng bịch (càng mạnh khi rơi càng nhanh) cùng chuông trạm cứu hỏa,
+ * kính-coong-kính-coong. `at` là vị trí người khác đáp xuống; nếu bỏ trống thì là chính bạn.
  */
 export function poleLanding(a: AudioCore, speed: number, at?: { x: number; y: number; z: number }) {
   const ctx = a.ctx;
@@ -137,7 +137,7 @@ export function poleLanding(a: AudioCore, speed: number, at?: { x: number; y: nu
   const t0 = ctx.currentTime + 0.08;
   for (let i = 0; i < 3; i++) {
     const when = t0 + i * 0.16;
-    // A bell: a bright strike, then partials that ring on.
+    // Tiếng chuông: một cú gõ trong trẻo, rồi các hòa âm ngân dài.
     for (const [ratio, amp, len] of [
       [1, 0.16, 1.1],
       [2.76, 0.07, 0.6],

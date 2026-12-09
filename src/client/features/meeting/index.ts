@@ -1,4 +1,4 @@
-/** The meeting room: E there (or 🤝 in the menu) opens its window, how the meeting's going or the form to call one. */
+/** Phòng họp: nhấn E ở đó (hoặc 🤝 trong menu) sẽ mở cửa sổ phòng họp, xem cuộc họp đang diễn ra thế nào hoặc biểu mẫu để mở cuộc họp. */
 import { MEETING_PATTERNS, meetingStage } from '../../../shared/meetings';
 import type { Ctx } from '../../core/context';
 import { aside, hintTitle, key, onE } from '../../core/hint';
@@ -7,7 +7,7 @@ import { store } from '../../state';
 import { clip } from '../../ui/dom';
 import { openMeeting, type MeetingPreset } from '../../ui/meeting';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa ở đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     meeting: true;
@@ -15,7 +15,7 @@ declare module '../../world/types' {
 }
 
 export function installMeeting(ctx: Ctx, parts: Pick<Parts, 'waiting' | 'actions'>) {
-  /** The meeting room's window: how the meeting's going, or the form to call one (prefilled from an issue or a PR). */
+  /** Cửa sổ phòng họp: xem cuộc họp đang diễn ra thế nào, hoặc biểu mẫu để mở cuộc họp (điền sẵn từ một issue hoặc PR). */
   function showMeeting(preset?: MeetingPreset) {
     openMeeting(
       ctx.net,
@@ -35,8 +35,8 @@ export function installMeeting(ctx: Ctx, parts: Pick<Parts, 'waiting' | 'actions
     hint: () => {
       const m = store.meeting.current;
       const p = m && MEETING_PATTERNS[m.pattern];
-      const what = !m || !p ? 'free' : m.status === 'running' ? `${p.icon} ${p.label} · ${meetingStage(m)}` : `${p.icon} ${p.label} ${m.status === 'done' ? 'done ✅' : 'stopped ⛔'}`;
-      return { k: what, parts: [hintTitle('🤝 Meeting room'), aside(clip(what, 50)), key('E', m?.status === 'running' ? 'See how it’s going' : m ? 'See it / call a meeting' : 'Call a meeting')] };
+      const what = !m || !p ? 'trống' : m.status === 'running' ? `${p.icon} ${p.label} · ${meetingStage(m)}` : `${p.icon} ${p.label} ${m.status === 'done' ? 'xong ✅' : 'đã dừng ⛔'}`;
+      return { k: what, parts: [hintTitle('🤝 Phòng họp'), aside(clip(what, 50)), key('E', m?.status === 'running' ? 'Xem tiến độ' : m ? 'Xem lại / mở cuộc họp' : 'Mở cuộc họp')] };
     },
     use: onE(() => showMeeting()),
   });

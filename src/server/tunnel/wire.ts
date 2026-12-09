@@ -1,34 +1,34 @@
-// What `agent-office tunnel` and the office say to each other: the client asks which web servers
-// the workers are running (GET /api/services), listens on each one's port on its own computer, and
-// sends what arrives there to the office, which relays it to that server (relay.ts).
+// Giao tiếp giữa `agent-office tunnel` và văn phòng: máy khách hỏi danh sách máy chủ web
+// mà nhân viên đang chạy (GET /api/services), lắng nghe trên cổng của từng máy chủ trên máy mình, rồi
+// gửi dữ liệu nhận được tới văn phòng để chuyển tiếp tới máy chủ đó (relay.ts).
 
-/** Where the client asks for the list. */
+/** Địa chỉ máy khách dùng để lấy danh sách. */
 export const FORWARDS_PATH = '/api/services';
 
 /**
- * Names the worker's server a request is for. The client reaches the office at whatever address
- * the office has (an SSH tunnel, a domain, a tailnet), where the Host header can't always say.
+ * Xác định máy chủ của nhân viên mà yêu cầu nhắm tới. Máy khách truy cập văn phòng qua địa chỉ
+ * sẵn có (đường hầm SSH, tên miền, tailnet), nơi tiêu đề Host không phải lúc nào cũng xác định được đích.
  */
 export const SERVICE_HEADER = 'x-agent-office-service';
 
-/** A worker's web server, as the client shows it in its terminal. */
+/** Máy chủ web của nhân viên, được máy khách hiển thị trong terminal. */
 export interface Forward {
   port: number;
-  /** Its page's <title>, or its command line when it has none. */
+  /** <title> của trang, hoặc dòng lệnh nếu trang không có tiêu đề. */
   title: string;
-  /** Its command line, shortened, e.g. "vite --port 5173". */
+  /** Dòng lệnh đã rút gọn, ví dụ "vite --port 5173". */
   command: string;
-  /** The worker who started it. */
+  /** Nhân viên đã khởi động máy chủ. */
   worker?: string;
-  /** The floor that worker is on. */
+  /** Tầng nơi nhân viên đó làm việc. */
   floor?: string;
 }
 
 export interface ForwardList {
-  /** The office's own port on its machine. */
+  /** Cổng riêng của văn phòng trên máy chủ của nó. */
   port: number;
   items: Forward[];
 }
 
-/** A Host a browser on this computer would send: localhost, 127.0.0.1, [::1] or <name>.localhost, with or without a port. */
+/** Host mà trình duyệt trên máy này sẽ gửi: localhost, 127.0.0.1, [::1] hoặc <name>.localhost, có hoặc không có cổng. */
 export const LOOPBACK_NAME = /^(?:localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.localhost)(?::\d{1,5})?$/i;

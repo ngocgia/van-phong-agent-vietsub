@@ -2,23 +2,23 @@ import type { AudioCore } from '../../sound/core';
 import { biquad, envelope, rand } from '../../sound/dsp';
 import { COFFEE_MACHINE } from '../../sound/places';
 
-// ---- The coffee machine -------------------------------------------------------------------------
+// ---- Máy pha cà phê -------------------------------------------------------------------------
 
-/** Grind, gurgle and drip. */
+/** Tiếng xay, tiếng róc rách và tiếng nhỏ giọt. */
 export function coffee(a: AudioCore) {
   const ctx = a.ctx;
   if (!ctx) return;
   a.count('coffee');
-  // In a hall of its own it's ale drawn from a cask, where you're standing: no grinder, just the pour.
+  // Trong sảnh riêng, đó là bia rót từ thùng ngay chỗ bạn đứng: không có tiếng xay, chỉ có tiếng rót.
   const cask = !!a.hall;
   const out = a.panner(cask ? { x: a.listener.x, y: a.listener.y + 0.2, z: a.listener.z } : COFFEE_MACHINE, 1.2, 1);
   out.connect(a.ambience);
   const t0 = ctx.currentTime + 0.05;
-  // The grinder first (not at a cask), then the pour.
+  // Tiếng xay trước (trừ khi rót từ thùng), rồi đến tiếng rót.
   const grinder: AudioScheduledSourceNode[] = [];
   if (!cask) {
 
-    // Grinder: a buzzing motor with beans crunching in it.
+    // Máy xay: động cơ kêu ù ù cùng tiếng hạt cà phê bị nghiền bên trong.
     const motor = ctx.createOscillator();
     motor.type = 'sawtooth';
     motor.frequency.setValueAtTime(70, t0);
@@ -45,7 +45,7 @@ export function coffee(a: AudioCore) {
     grinder.push(motor, crunch, rattle);
   }
 
-  // Brewing: a hissing, gurgling pour with bubbles popping.
+  // Pha cà phê: tiếng rót xì xì, róc rách cùng tiếng bong bóng vỡ.
   const t1 = t0 + (cask ? 0 : 1.8);
   const pour = a.noise(a.buf.white);
   const pourTone = biquad(ctx, 'bandpass', 850, 0.9);
@@ -62,7 +62,7 @@ export function coffee(a: AudioCore) {
   pour.connect(pourTone).connect(gurgle).connect(brew).connect(out);
   for (let i = 0; i < 14; i++) a.blip(out, t1 + rand(0.2, 2.6), rand(350, 800), rand(1.6, 2.4), 0.05, 0.1);
 
-  // The last few drips into the cup.
+  // Vài giọt cuối cùng nhỏ vào cốc.
   for (const dt of [3.3, 3.9, 4.7]) a.blip(out, t1 + dt + rand(-0.1, 0.1), rand(1100, 1400), 0.55, 0.05, 0.11);
 
   const end = t1 + 3.2;

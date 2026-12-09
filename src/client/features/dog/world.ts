@@ -9,41 +9,41 @@ import { disposeSprite, textSprite, toon, toonUnique } from '../../world/toon';
 
 export interface DogSounds {
   bark(x: number, z: number, times: number): void;
-  /** A happy little yip, when someone pets it. */
+  /** Một tiếng sủa nhỏ vui vẻ khi có người vuốt ve. */
   yip(x: number, z: number): void;
 }
 
-/** What it's doing, as its clips have it: one of its acts, or on its way there at a trot or, in a hurry, a gallop. */
+/** Hoạt động theo các đoạn hoạt ảnh: thực hiện một hành động, hoặc chạy lon ton đến đó, hay phi nước đại khi vội. */
 type Act = DogAct | 'walk' | 'run';
 
 /**
- * Meters a second from which it gallops rather than trots. The server trots it at 1.3 and has it keep up
- * with someone at 1.8 or 2.7, or run at 3.4; trotting at 1.8 its legs would be a blur.
+ * Tốc độ tính bằng mét mỗi giây mà từ đó chó phi nước đại thay vì chạy lon ton. Máy chủ cho nó chạy lon ton ở 1.3 và theo kịp
+ * người khác ở 1.8 hoặc 2.7, hoặc chạy ở 3.4; nếu chạy lon ton ở 1.8 thì chân sẽ nhòe đi.
  */
 const RUN_FROM = 1.6;
 
 /**
- * Meters a second that the walk and run clips carry it at their own pace, whatever its breed (a short-legged
- * one's clips are quicker, its strides shorter): played at its speed over this, its paws keep pace with the floor.
+ * Tốc độ mét mỗi giây của các đoạn hoạt ảnh đi bộ và chạy ở nhịp tự nhiên, bất kể giống chó (giống chân ngắn
+ * có hoạt ảnh nhanh hơn, bước ngắn hơn): phát với tỷ lệ tốc độ hiện tại chia cho giá trị này để chân khớp với mặt sàn.
  */
 const STRIDE_SPEED = { walk: 0.8, run: 1.2 };
 
 /**
- * How high its name tag floats over the top of it standing, and its bubbles over that. Both sink as far as
- * the top of it does in what it's doing (see Rig.drop), a little less for the tag.
+ * Độ cao của bảng tên so với đỉnh đầu khi đứng, và của bong bóng so với bảng tên. Cả hai hạ xuống theo
+ * đỉnh đầu khi chó hoạt động (xem Rig.drop), bảng tên hạ ít hơn một chút.
  */
 const TAG_OVER = 0.29;
 const BUBBLE_OVER = 0.57;
-/** How tall it's taken to be before its model is in: the pup's height. */
+/** Chiều cao giả định trước khi mô hình tải xong: chiều cao của chó con. */
 const PUP_TOP = 0.71;
 
-/** Seconds it takes to go from one clip to the next. */
+/** Số giây để chuyển từ đoạn hoạt ảnh này sang đoạn kế tiếp. */
 const FADE = 0.4;
 
 /**
- * What each part of the model is painted with, by its material's name in dog-<breed>.glb: a coat color
- * (0 body, 1 belly and muzzle, 2 ears, recolored on sync) or a fixed one. Anything else wears the body's
- * coat. Only the coat casts a shadow, not the little bits.
+ * Màu tô từng phần mô hình theo tên vật liệu trong dog-<breed>.glb: màu lông
+ * (0 thân, 1 bụng và mõm, 2 tai, tô lại khi đồng bộ) hoặc màu cố định. Các phần khác dùng màu lông
+ * của thân. Chỉ lông đổ bóng, các chi tiết nhỏ thì không.
  */
 const PAINT: Record<string, number | string> = {
   Fur: 0,
@@ -58,10 +58,10 @@ const PAINT: Record<string, number | string> = {
 };
 
 /**
- * What the mouse picks it by: a capsule on each of these bones, from the bone to the next one down its
- * chain (null at the end of one), fitted to whichever breed it is (see fitPicking). Picking its skin
- * itself, three would pose every vertex in JavaScript for each ray, some 6 ms a ray, and in first person
- * the crosshair casts one every frame.
+ * Hình dùng để chọn bằng chuột: một khối con nhộng trên mỗi xương này, từ xương đó đến xương tiếp theo trong
+ * chuỗi (null ở cuối chuỗi), điều chỉnh theo giống chó (xem fitPicking). Nếu chọn trực tiếp lớp da
+ * thì three phải tính tư thế mọi đỉnh bằng JavaScript cho mỗi tia, khoảng 6 ms mỗi tia, mà ở góc nhìn thứ nhất
+ * tâm ngắm phát một tia mỗi khung hình.
  */
 const PICK: [bone: string, next: string | null][] = [
   ['hips', 'spine'],
@@ -85,72 +85,72 @@ const PICK: [bone: string, next: string | null][] = [
   ]),
 ];
 
-/** How much of the skin a bone pulls on its capsule is thick enough to take in (the odd stray vertex is left out). */
+/** Phần da chịu ảnh hưởng của xương mà độ dày khối con nhộng bao phủ (bỏ qua các đỉnh lẻ nằm xa). */
 const PICK_REACH = 0.9;
 
 /**
- * The picking capsules' material: never drawn (nor outlined), yet rays still hit them. Hiding the capsules
- * with `visible = false` instead would get their hits skipped in main.ts.
+ * Vật liệu của các khối con nhộng dùng để chọn: không vẽ (cũng không viền) nhưng tia vẫn chạm được. Nếu ẩn chúng
+ * bằng `visible = false` thì main.ts sẽ bỏ qua các điểm chạm.
  */
 const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
 /**
- * costumes.ts puts every piece where it goes on the pup, from the pup's socket_head. Rudolph's nose and the
- * scarf go on the breed's own nose and collar sockets instead, so they're moved back by where those are
- * on the pup (from its socket_head, and the pup collar's half width, which the scarf is sized to).
+ * costumes.ts đặt từng món lên chó con theo socket_head của nó. Mũi Rudolph và
+ * khăn quàng lại gắn vào điểm gắn mũi và vòng cổ riêng của giống chó, nên được dịch ngược theo vị trí các điểm đó
+ * trên chó con (tính từ socket_head và nửa chiều rộng vòng cổ chó con, kích thước dùng để làm khăn).
  */
 const PUP_NOSE = new THREE.Vector3(0, 0, 0.207);
 const PUP_COLLAR = new THREE.Vector3(0, -0.1138, -0.0864);
 const PUP_COLLAR_WIDTH = 0.119;
 
-/** The loaded model's moving parts. */
+/** Các bộ phận chuyển động của mô hình đã tải. */
 interface Rig {
   breed: DogBreed;
   model: THREE.Object3D;
   mixer: THREE.AnimationMixer;
-  /** Each clip's action and how much of the pose is its: they fade in and out over FADE, adding up to 1. */
+  /** Hành động của mỗi đoạn hoạt ảnh và tỷ trọng tư thế của nó: tăng giảm dần trong FADE, tổng bằng 1. */
   clips: Map<string, { action: THREE.AnimationAction; w: number }>;
-  /** Bones the clips hold still and the code moves (see animate), with how they sit at rest. */
+  /** Các xương mà hoạt ảnh giữ yên còn mã điều khiển (xem animate), kèm tư thế nghỉ. */
   jaw: { bone: THREE.Object3D; rest: THREE.Quaternion };
   eyes: { bone: THREE.Object3D; rest: THREE.Vector3 }[];
-  /** Where costumes go: on its head, on its back, on its nose and round its collar. */
+  /** Vị trí gắn trang phục: trên đầu, trên lưng, trên mũi và quanh vòng cổ. */
   head: THREE.Object3D;
   back: THREE.Object3D;
   noseTip: THREE.Object3D;
   neck: THREE.Object3D;
-  /** How big its collar is next to the pup's, for the scarf. */
+  /** Kích thước vòng cổ so với chó con, dùng cho khăn quàng. */
   collar: number;
-  /** Its own nose, hidden under Rudolph's. */
+  /** Mũi thật của nó, ẩn dưới mũi Rudolph. */
   nose: THREE.Object3D[];
-  /** The picking capsules, whose geometry is this copy's own. */
+  /** Các khối con nhộng dùng để chọn, có hình học riêng cho bản sao này. */
   pick: THREE.Mesh[];
-  /** How tall it stands, and how far the top of it sinks from that in each clip (see drops). */
+  /** Chiều cao khi đứng và độ hạ của đỉnh đầu trong từng đoạn hoạt ảnh (xem drops). */
   top: number;
   drop: Partial<Record<Act, number>>;
 }
 
 /**
- * The office dog, as everyone on the floor sees it: a chunky cartoon dog of its floor's breed that walks
- * where the server says (see shared/dog.ts), sits, lies down, naps with its head on its paws, sniffs, barks
- * at a worker that needs input and wags when it's petted. Forward is +z. Every breed is modelled and
- * animated in Blender (dog-<breed>.glb, see models.ts) with the same rig, and loads the first time a floor
- * has one; the woof, the panting, blinking and dressing up are done here.
+ * Chó văn phòng mà mọi người trên tầng nhìn thấy: chó hoạt hình mập mạp thuộc giống chó của tầng, đi
+ * theo chỉ dẫn máy chủ (xem shared/dog.ts), ngồi, nằm, ngủ gật gối đầu lên chân, ngửi, sủa
+ * gọi giúp nhân viên cần phản hồi và vẫy đuôi khi được vuốt ve. Hướng trước là +z. Mỗi giống được dựng mô hình và
+ * tạo hoạt ảnh trong Blender (dog-<breed>.glb, xem models.ts) với cùng bộ xương, được tải lần đầu một tầng
+ * có chó; tiếng sủa, thở hổn hển, chớp mắt và mặc trang phục được xử lý ở đây.
  */
 export class Dog {
   readonly root = new THREE.Group();
   readonly interactable: Interactable = { kind: 'dog', x: 0, z: 0, radius: 1.5 };
-  /** Holds the model, and lifts it off the floor for the little hop it gives with a woof. */
+  /** Chứa mô hình và nhấc nó khỏi mặt sàn khi nhảy nhẹ theo tiếng sủa. */
   private body = new THREE.Group();
-  /** The model, once it's loaded; until then there's only its name tag and bubbles. */
+  /** Mô hình sau khi tải xong; trước đó chỉ có bảng tên và bong bóng. */
   private rig: Rig | null = null;
-  /** The breed it last synced as, whose model it has on or is loading. */
+  /** Giống chó được đồng bộ gần nhất, có mô hình đang dùng hoặc đang tải. */
   private wants: DogBreed | null = null;
   private loading: Promise<boolean> = Promise.resolve(false);
   private firstIn = () => {};
   /**
-   * Settles the first time there's a dog to see: the model of the breed it was synced as is on, or couldn't
-   * be loaded, or the first sync had no dog at all (a building without floors). The loading screen waits on
-   * it; unlike `ready`, a later breed never makes it wait again. Never rejects.
+   * Hoàn tất lần đầu có chó để xem: mô hình giống chó được đồng bộ đã gắn vào, hoặc không thể
+   * tải được, hoặc lần đồng bộ đầu không có chó (tòa nhà không có tầng). Màn hình tải chờ
+   * giá trị này; khác `ready`, đổi giống sau đó không khiến nó chờ lại. Không bao giờ bị từ chối.
    */
   readonly firstReady = new Promise<void>((resolve) => (this.firstIn = resolve));
   private coatMats: [THREE.MeshToonMaterial, THREE.MeshToonMaterial, THREE.MeshToonMaterial];
@@ -160,19 +160,19 @@ export class Dog {
   private bubble: { sprite: THREE.Sprite; kind: string; until: number } | null = null;
 
   private state: DogState | null = null;
-  /** performance.now() when the current leg began. */
+  /** Giá trị performance.now() khi chặng hiện tại bắt đầu. */
   private start = 0;
   private arriveAt = 0;
   private nextBark = 0;
   private barks = 0;
-  /** How far it has sunk toward the floor (see Rig.drop) and how open its eyes are, easing toward what it's doing. */
+  /** Độ hạ xuống mặt sàn (xem Rig.drop) và độ mở mắt, chuyển dần theo hoạt động hiện tại. */
   private drop = 0;
   private eyes = 1;
-  /** Seconds since the last woof, for the jaw and the hop. */
+  /** Số giây từ tiếng sủa gần nhất, dùng cho hàm và cú nhảy. */
   private woofT = 9;
   private t = 0;
   private placed = false;
-  /** Dressed up for a holiday (see setCostume): what it's wearing, its bat wings, and Rudolph's nose. */
+  /** Trang phục ngày lễ (xem setCostume): đồ đang mặc, cánh dơi và mũi Rudolph. */
   private costume: Theme | null = null;
   private outfit: THREE.Object3D[] = [];
   private wings: THREE.Object3D[] = [];
@@ -180,7 +180,7 @@ export class Dog {
 
   constructor(
     private sounds: DogSounds,
-    /** Someone already has this worker's terminal open, so there's no one to bark for. */
+    /** Đã có người mở terminal của nhân viên này nên không cần sủa gọi giúp nữa. */
     private hushed: (workerId: string) => boolean,
   ) {
     this.coatMats = [toonUnique(DOG_COATS[0][0]), toonUnique(DOG_COATS[0][1]), toonUnique(DOG_COATS[0][2])];
@@ -190,22 +190,22 @@ export class Dog {
   }
 
   /**
-   * True once the model of the breed it last synced as is on, false if it couldn't be loaded (or another
-   * breed was asked for meanwhile). Never rejects.
+   * Trả về true khi mô hình của giống được đồng bộ gần nhất đã gắn vào, false nếu không tải được (hoặc có yêu cầu
+   * đổi giống trong lúc đó). Không bao giờ bị từ chối.
    */
   get ready(): Promise<boolean> {
     return this.loading;
   }
 
-  /** The breed whose model it has on, if any. */
+  /** Giống chó của mô hình đang dùng, nếu có. */
   get breed(): DogBreed | null {
     return this.rig?.breed ?? null;
   }
 
   /**
-   * Dresses it up for a holiday: bat wings and a little witch's hat for Halloween, reindeer antlers, a
-   * glowing red nose and a scarf for Christmas. Null takes it all off. Asked before the model is in, it
-   * puts them on once it is.
+   * Mặc trang phục ngày lễ: cánh dơi và mũ phù thủy nhỏ cho Halloween, gạc tuần lộc,
+   * mũi đỏ phát sáng và khăn quàng cho Giáng sinh. Null tháo tất cả. Nếu yêu cầu trước khi mô hình tải xong thì
+   * mặc vào sau khi tải xong.
    */
   setCostume(theme: Theme | null) {
     if (theme === this.costume) return;
@@ -213,7 +213,7 @@ export class Dog {
     this.dress();
   }
 
-  /** Nothing to pet in a building without floors. */
+  /** Không có chó để vuốt ve trong tòa nhà không có tầng. */
   get interactables(): Interactable[] {
     return this.state ? [this.interactable] : [];
   }
@@ -222,7 +222,7 @@ export class Dog {
     return this.state?.name ?? '';
   }
 
-  /** A new leg of its day from the server; `start` is when it began, on performance.now()'s clock. */
+  /** Chặng mới trong ngày do máy chủ gửi; `start` là thời điểm bắt đầu theo đồng hồ performance.now(). */
   sync(state: DogState | null, start: number) {
     this.state = state;
     this.start = start;
@@ -232,18 +232,18 @@ export class Dog {
       this.firstIn();
       return;
     }
-    // Another floor's dog (someone took the elevator): its breed's model, once that's in.
+    // Chó của tầng khác (có người đi thang máy): dùng mô hình giống đó khi tải xong.
     const breed = dogBreed(state.breed);
     if (breed !== this.wants) this.wear(breed);
     if (state.coat !== this.coat) paintCoat(this.coatMats, (this.coat = state.coat));
     if (state.name !== this.tagName) this.setTag(state.name);
     this.arriveAt = start + legSeconds(state) * 1000;
-    // The next woof on its schedule (a page opened halfway through picks up where it's at).
+    // Tiếng sủa kế tiếp theo lịch (trang mở giữa chừng tiếp tục từ thời điểm hiện tại).
     const since = (performance.now() - this.arriveAt) / 1000;
     const k = since <= 0.3 ? 0 : Math.ceil(since / BARK_EVERY_S);
     this.nextBark = this.arriveAt + k * BARK_EVERY_S * 1000;
     this.barks = k;
-    // Just petted (not a pat from before this page loaded).
+    // Vừa được vuốt ve (không phải lần vuốt ve trước khi trang này tải).
     if (state.act === 'wag' && state.petBy && performance.now() - start < 1000) {
       const p = dogAt(state, 0);
       this.sounds.yip(p.x, p.z);
@@ -251,26 +251,26 @@ export class Dog {
     }
   }
 
-  /** What it's up to, for the hint bar: "napping under Ada's desk". */
+  /** Hoạt động hiện tại, dùng cho thanh gợi ý: "đang ngủ gật dưới bàn của Ada". */
   doing(workerName: (id: string) => string | undefined, personName: (id: string) => string | undefined): string {
     const s = this.state;
     if (!s) return '';
     const moving = performance.now() < this.arriveAt;
-    const w = s.workerId ? (workerName(s.workerId) ?? 'a worker') : 'a worker';
-    if (s.following) return `following ${personName(s.following) ?? 'someone'}`;
+    const w = s.workerId ? (workerName(s.workerId) ?? 'một nhân viên') : 'một nhân viên';
+    if (s.following) return `đang đi theo ${personName(s.following) ?? 'ai đó'}`;
     switch (s.act) {
       case 'bark':
-        return moving ? `running to ${w}, who needs input` : `barking at ${w}: needs input`;
+        return moving ? `đang chạy đến chỗ ${w}, người đang cần phản hồi` : `đang sủa gọi giúp ${w}: cần phản hồi`;
       case 'nap':
-        return moving ? 'off for a nap' : `napping under ${w}'s desk`;
+        return moving ? 'đang đi ngủ một lát' : `đang ngủ gật dưới bàn của ${w}`;
       case 'wag':
-        return s.petBy ? `wagging at ${s.petBy}` : 'wagging';
+        return s.petBy ? `đang vẫy đuôi với ${s.petBy}` : 'đang vẫy đuôi';
       case 'lie':
-        return moving ? 'trotting to the lounge' : 'lounging';
+        return moving ? 'đang chạy lon ton đến khu nghỉ ngơi' : 'đang nằm nghỉ';
       case 'sniff':
-        return moving ? 'trotting about' : 'sniffing around';
+        return moving ? 'đang chạy lon ton quanh đây' : 'đang ngửi quanh đây';
       case 'sit':
-        return 'sitting';
+        return 'đang ngồi';
       default:
         return '';
     }
@@ -283,7 +283,7 @@ export class Dog {
     const now = performance.now();
     const at = dogAt(s, (now - this.start) / 1000);
     const pos = this.root.position;
-    // Somewhere new (just synced, or a floor away): straight there, already doing whatever it's doing.
+    // Vị trí mới (vừa đồng bộ hoặc sang tầng khác): đặt thẳng vào đó, thực hiện ngay hoạt động hiện tại.
     const jump = !this.placed || Math.hypot(pos.x - at.x, pos.z - at.z) > 3;
     if (jump) {
       pos.set(at.x, 0, at.z);
@@ -300,12 +300,12 @@ export class Dog {
     this.interactable.x = pos.x;
     this.interactable.z = pos.z;
 
-    // Woof, on schedule, while nobody's seeing to the worker yet.
+    // Sủa theo lịch khi chưa có ai hỗ trợ nhân viên.
     if (!at.moving && s.act === 'bark' && s.workerId && now >= this.nextBark && now - this.arriveAt < BARK_FOR_S * 1000) {
       if (!this.hushed(s.workerId)) {
         this.sounds.bark(at.x, at.z, this.barks === 0 ? 3 : 2);
         this.woofT = 0;
-        this.say('woof', this.barks === 0 ? 'Woof! Woof! Woof!' : 'Woof! Woof!', 1.4);
+        this.say('woof', this.barks === 0 ? 'Gâu! Gâu! Gâu!' : 'Gâu! Gâu!', 1.4);
       }
       this.barks++;
       this.nextBark = this.arriveAt + this.barks * BARK_EVERY_S * 1000;
@@ -314,12 +314,12 @@ export class Dog {
     this.animate(dt, at.moving ? (s.speed >= RUN_FROM ? 'run' : 'walk') : s.act, at.moving ? s.speed : 0, jump);
   }
 
-  // ---- The model ----------------------------------------------------------------------------------
+  // ---- Mô hình ----------------------------------------------------------------------------------
 
   /**
-   * Loads a breed's model and puts it on. The one it has on stays until then, so a floor's dog never goes
-   * missing while another breed loads; one that finishes loading after yet another breed was asked for is
-   * dropped.
+   * Tải mô hình của một giống và gắn vào. Giữ mô hình hiện tại cho đến lúc đó để chó của tầng không
+   * biến mất khi tải giống khác; mô hình tải xong sau khi đã có yêu cầu đổi sang giống khác nữa sẽ
+   * bị loại bỏ.
    */
   private wear(breed: DogBreed) {
     this.wants = breed;
@@ -329,23 +329,23 @@ export class Dog {
         this.attach(m, breed);
         return true;
       })
-      // A file that didn't load, or isn't the model the code knows (a part missing): no dog but its name tag.
+      // Tệp không tải được hoặc không đúng mô hình mà mã yêu cầu (thiếu bộ phận): chỉ còn bảng tên, không có chó.
       .catch((err: unknown) => {
         console.error(`The office dog's model (${breed}) didn't load`, err);
         return false;
       });
-    // On or not coming, unless another breed was asked for meanwhile: then it's that one's turn.
+    // Đã gắn vào hoặc không tải được, trừ khi có yêu cầu đổi giống trong lúc đó: khi ấy chờ giống mới.
     void this.loading.then(() => this.wants === breed && this.firstIn());
   }
 
   /**
-   * Puts a loaded model on in place of the one it had: paints it, fits its picking capsules, finds the
-   * bones the code moves and the costume sockets, and dresses it.
+   * Gắn mô hình đã tải thay cho mô hình cũ: tô màu, điều chỉnh các khối con nhộng dùng để chọn, tìm
+   * các xương do mã điều khiển và điểm gắn trang phục, rồi mặc trang phục.
    */
   private attach({ scene: model, clips }: Model, breed: DogBreed) {
     const nose: THREE.Object3D[] = [];
     let collar = PUP_COLLAR_WIDTH;
-    // The model comes split into one part per material; its materials are only names for what to paint.
+    // Mô hình được chia thành từng phần theo vật liệu; vật liệu chỉ mang tên để xác định màu tô.
     model.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
       if (!m.isMesh) return;
@@ -358,9 +358,9 @@ export class Dog {
       m.material = typeof paint === 'number' ? this.coatMats[paint] : toon(paint);
       m.castShadow = typeof paint === 'number';
       m.receiveShadow = true;
-      // Culled by bounds worked out standing, it would vanish lying down at the edge of the screen.
+      // Nếu loại bỏ theo biên tính lúc đứng, chó sẽ biến mất khi nằm ở mép màn hình.
       m.frustumCulled = false;
-      // Picked by its capsules instead (see PICK).
+      // Chọn qua các khối con nhộng thay thế (xem PICK).
       m.raycast = () => {};
       if (name === 'Nose') nose.push(m);
     });
@@ -369,7 +369,7 @@ export class Dog {
       if (!o) throw new Error(`dog-${breed}.glb has no ${name}`);
       return o;
     };
-    // Everything here reads the model at rest, before any clip has posed it.
+    // Mọi thao tác ở đây đọc mô hình ở tư thế nghỉ, trước khi hoạt ảnh tạo tư thế.
     const { pick, top } = fitPicking(model);
     const jaw = part('jaw');
     const jawRest = jaw.quaternion.clone();
@@ -403,9 +403,9 @@ export class Dog {
   }
 
   /**
-   * Takes a model off for good: what's this copy's own goes (its capsules, its skeleton's bone texture,
-   * the mixer's bindings). The breed's geometry stays: it's shared with every other copy of the breed,
-   * and kept for the next one by models.ts.
+   * Gỡ hẳn mô hình: giải phóng tài nguyên riêng của bản sao này (khối con nhộng, kết cấu xương,
+   * các liên kết của bộ trộn). Giữ hình học của giống: dùng chung cho mọi bản sao cùng giống,
+   * và được models.ts giữ lại cho lần tiếp theo.
    */
   private detach(rig: Rig) {
     rig.mixer.stopAllAction();
@@ -415,13 +415,13 @@ export class Dog {
     rig.model.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());
   }
 
-  /** Puts on what setCostume last asked for, taking off what it had on. */
+  /** Mặc theo yêu cầu setCostume gần nhất, tháo trang phục cũ. */
   private dress() {
     for (const o of this.outfit) {
       o.removeFromParent();
       o.traverse((m) => (m as THREE.Mesh).geometry?.dispose());
     }
-    // The wings' and the red nose's materials are the costume's own; the rest are shared toon ones.
+    // Vật liệu cánh và mũi đỏ thuộc riêng trang phục; phần còn lại dùng chung vật liệu toon.
     for (const w of this.wings) w.traverse((m) => ((m as THREE.Mesh).material as THREE.Material | undefined)?.dispose());
     this.rudolph?.dispose();
     this.outfit = [];
@@ -442,7 +442,7 @@ export class Dog {
       wear(rig.head, dogWitchHat());
     } else if (theme === 'christmas') {
       wear(rig.head, dogAntlers());
-      // Round its own collar, as big as that is.
+      // Quàng quanh vòng cổ riêng, theo đúng kích thước của nó.
       const scarf = dogScarf();
       scarf.scale.setScalar(rig.collar);
       scarf.position.copy(PUP_COLLAR).multiplyScalar(-rig.collar);
@@ -466,7 +466,7 @@ export class Dog {
     this.root.add(this.tag);
   }
 
-  /** A bubble over its head for a moment: "Woof!", ❤️, 💤. */
+  /** Bong bóng xuất hiện thoáng chốc trên đầu: "Gâu!", ❤️, 💤. */
   private say(kind: string, text: string, seconds: number) {
     if (this.bubble?.kind === kind && this.bubble.sprite.userData.text === text) {
       this.bubble.until = this.t + seconds;
@@ -486,7 +486,7 @@ export class Dog {
     this.bubble = null;
   }
 
-  /** `snap`: it's just been put somewhere, so there's nothing to ease or fade from. */
+  /** `snap`: vừa được đặt ở vị trí mới nên không có trạng thái cũ để chuyển tiếp dần. */
   private animate(dt: number, act: Act, speed: number, snap: boolean) {
     const rig = this.rig;
     const k = snap ? 1 : 1 - Math.exp(-dt * 7);
@@ -495,23 +495,23 @@ export class Dog {
     const t = this.t;
     const moving = act === 'walk' || act === 'run';
 
-    // A little hop with each woof.
+    // Nhảy nhẹ theo mỗi tiếng sủa.
     this.body.position.y = this.woofT < 0.25 ? Math.sin((this.woofT / 0.25) * Math.PI) * 0.05 : 0;
     if (rig) {
       this.play(rig, dt, act, speed, snap);
-      // The clips hold the jaw and eyes still, and the mixer only writes what changed since the last
-      // frame, so they're set from rest every frame rather than turned from wherever they were.
-      // Jaw: snaps open on a woof, hangs open panting when it's happy or after a run, shut asleep.
+      // Hoạt ảnh giữ hàm và mắt đứng yên, còn bộ trộn chỉ ghi phần thay đổi từ khung hình
+      // trước, nên mỗi khung hình đặt lại từ tư thế nghỉ thay vì xoay tiếp từ tư thế hiện tại.
+      // Hàm: bật mở khi sủa, há thở hổn hển khi vui hoặc sau khi chạy, khép khi ngủ.
       const woof = this.woofT < 0.35 ? Math.sin((this.woofT / 0.35) * Math.PI) : 0;
       const pant = act === 'wag' || act === 'sit' || moving ? 0.25 + Math.sin(t * 14) * 0.08 : 0;
       rig.jaw.bone.quaternion.copy(rig.jaw.rest);
       rig.jaw.bone.rotateX(Math.max(woof * 0.6, pant));
-      // Eyes shut to nap; otherwise a blink now and then.
+      // Nhắm mắt khi ngủ gật; lúc khác thỉnh thoảng chớp mắt.
       const blink = this.eyes > 0.5 && t % 4.3 < 0.12 ? 0.1 : this.eyes;
       for (const e of rig.eyes) e.bone.scale.copy(e.rest).setY(e.rest.y * Math.max(0.12, blink));
     }
 
-    // Bat wings flap (fast when it runs or is happy, folded while it naps); Rudolph's nose glows.
+    // Cánh dơi vỗ (nhanh khi chạy hoặc vui, gập khi ngủ gật); mũi Rudolph phát sáng.
     const flap = act === 'nap' ? 0 : moving || act === 'wag' || act === 'bark' ? 1 : 0.35;
     this.wings.forEach((w, i) => {
       const sx = i ? 1 : -1;
@@ -520,7 +520,7 @@ export class Dog {
     });
     if (this.rudolph) this.rudolph.emissiveIntensity = 0.7 + Math.sin(t * 3) * 0.3;
 
-    // Bubbles: 💤 while it naps, gone when it's up.
+    // Bong bóng: 💤 khi ngủ gật, biến mất khi thức dậy.
     const top = rig?.top ?? PUP_TOP;
     if (act === 'nap' && !this.bubble) this.say('nap', '💤', 1e9);
     if (this.bubble) {
@@ -534,7 +534,7 @@ export class Dog {
     if (this.tag) this.tag.position.y = top + TAG_OVER - this.drop * 0.8;
   }
 
-  /** Fades toward the clip for what it's doing (or straight to it with `snap`), then poses the model. */
+  /** Chuyển dần sang hoạt ảnh của hành động hiện tại (hoặc ngay lập tức với `snap`), rồi tạo tư thế mô hình. */
   private play(rig: Rig, dt: number, act: Act, speed: number, snap: boolean) {
     const want = rig.clips.has(act) ? act : 'stand';
     const step = snap ? 1 : dt / FADE;
@@ -546,9 +546,9 @@ export class Dog {
       c.w = w;
       total += w;
     }
-    // Weights short of 1 would blend in the model's rest pose, so a fade cut short by another shares out 1.
+    // Tổng trọng số dưới 1 sẽ pha thêm tư thế nghỉ, nên khi chuyển tiếp bị ngắt thì phân bổ lại để tổng bằng 1.
     if (total > 0) for (const c of rig.clips.values()) if (c.w > 0) c.action.setEffectiveWeight(c.w / total);
-    // Its legs keep up with how fast it's going.
+    // Chân chuyển động theo kịp tốc độ di chuyển.
     if (act === 'walk' || act === 'run') {
       const gait = rig.clips.get(act);
       if (gait) gait.action.timeScale = speed / STRIDE_SPEED[act];
@@ -558,22 +558,22 @@ export class Dog {
 }
 
 /**
- * A vertex belongs to a bone's capsule when the bone pulls on it this much or more (not the blend between
- * two). A bone with fewer than PICK_FEW such (a short leg shared out between its bones) takes the vertices
- * it pulls on more than any other bone does instead.
+ * Đỉnh thuộc khối con nhộng của xương khi chịu ảnh hưởng của xương từ mức này trở lên (không phải phần pha giữa
+ * hai xương). Xương có ít hơn PICK_FEW đỉnh như vậy (chân ngắn chia cho nhiều xương) sẽ lấy các đỉnh
+ * mà nó tác động mạnh hơn mọi xương khác.
  */
 const PICK_OWN = 0.6;
 const PICK_FEW = 12;
 
 /**
- * The picking capsules for a model at rest (see PICK), on its bones, and how tall it stands. Each bone's
- * capsule runs from it to the next bone down its chain, or at the end of a chain through the middle of the
- * skin the bone pulls on, the way that's longest, its round ends where the skin ends. It's as thick as
- * that skin reaches round it (see PICK_REACH), so it fits a corgi's legs as well as a dachshund's head.
+ * Các khối con nhộng dùng để chọn mô hình ở tư thế nghỉ (xem PICK), gắn trên xương, cùng chiều cao khi đứng. Khối của mỗi xương
+ * kéo dài đến xương tiếp theo trong chuỗi, hoặc ở cuối chuỗi thì đi qua giữa
+ * phần da chịu ảnh hưởng của xương, theo chiều dài nhất, hai đầu tròn ở biên da. Độ dày bao phủ
+ * phần da xung quanh (xem PICK_REACH), nên vừa với cả chân corgi lẫn đầu dachshund.
  */
 function fitPicking(model: THREE.Object3D): { pick: THREE.Mesh[]; top: number } {
   model.updateMatrixWorld(true);
-  // Every vertex at rest, under the bone that pulls on it (see PICK_OWN), and under the one that pulls most.
+  // Mỗi đỉnh ở tư thế nghỉ, nhóm theo xương tác động lên nó (xem PICK_OWN) và xương tác động mạnh nhất.
   const owned = new Map<string, THREE.Vector3[]>();
   const most = new Map<string, THREE.Vector3[]>();
   const add = (map: Map<string, THREE.Vector3[]>, bone: string, v: THREE.Vector3) => {
@@ -598,7 +598,7 @@ function fitPicking(model: THREE.Object3D): { pick: THREE.Mesh[]; top: number } 
   const pick: THREE.Mesh[] = [];
   const up = new THREE.Vector3(0, 1, 0);
   const on = new THREE.Vector3();
-  /** How far out from a to b the skin reaches (see PICK_REACH). */
+  /** Khoảng cách phần da vươn ra khỏi đoạn từ a đến b (xem PICK_REACH). */
   const thickness = (verts: THREE.Vector3[], a: THREE.Vector3, b: THREE.Vector3) => {
     const line = new THREE.Line3(a, b);
     return quantile(verts.map((v) => line.closestPointToPoint(v, true, on).distanceTo(v)));
@@ -616,8 +616,8 @@ function fitPicking(model: THREE.Object3D): { pick: THREE.Mesh[]; top: number } 
       b = child.getWorldPosition(new THREE.Vector3());
       radius = thickness(verts, a, b);
     } else {
-      // The end of a chain (a paw, the head, the tip of the tail or an ear): through the middle of its
-      // skin, the way that skin is longest, with its round ends where it ends.
+      // Cuối chuỗi (bàn chân, đầu, chóp đuôi hoặc tai): đi qua giữa phần
+      // da theo chiều dài nhất, hai đầu tròn nằm ở biên da.
       const middle = verts.reduce((sum, v) => sum.add(v), new THREE.Vector3()).divideScalar(verts.length);
       const along = longest(verts, middle);
       let near = 0;
@@ -642,7 +642,7 @@ function fitPicking(model: THREE.Object3D): { pick: THREE.Mesh[]; top: number } 
   return { pick, top };
 }
 
-/** The way a cloud of points around `middle` is longest: its spread's main axis, found by power iteration. */
+/** Chiều dài nhất của đám điểm quanh `middle`: trục phân tán chính, tìm bằng phương pháp lặp lũy thừa. */
 function longest(points: THREE.Vector3[], middle: THREE.Vector3): THREE.Vector3 {
   let [xx, xy, xz, yy, yz, zz] = [0, 0, 0, 0, 0, 0];
   for (const p of points) {
@@ -657,23 +657,23 @@ function longest(points: THREE.Vector3[], middle: THREE.Vector3): THREE.Vector3 
     zz += z * z;
   }
   const spread = new THREE.Matrix3().set(xx, xy, xz, xy, yy, yz, xz, yz, zz);
-  // Any start that isn't square to the answer will do.
+  // Mọi hướng khởi đầu không vuông góc với kết quả đều dùng được.
   const axis = new THREE.Vector3(0.3, 0.5, 0.8).normalize();
   for (let i = 0; i < 32 && axis.lengthSq() > 0; i++) axis.applyMatrix3(spread).normalize();
   return axis.lengthSq() > 0 ? axis : new THREE.Vector3(0, 1, 0);
 }
 
-/** The value PICK_REACH of the way up a list of them. */
+/** Giá trị ở vị trí theo tỷ lệ PICK_REACH trong danh sách đã sắp xếp. */
 function quantile(values: number[]): number {
   values.sort((x, y) => x - y);
   return values[Math.floor((values.length - 1) * PICK_REACH)];
 }
 
 /**
- * How far the top of it sinks from standing at rest in each clip, at its tallest of four moments through
- * it, for its name tag and bubbles to sink with it: sitting up it's as tall, sniffing only its tail is up,
- * lying down its head is. Every fifth vertex is posed (in JavaScript, once), on a mixer of its own, which
- * puts every bone back at rest when it stops.
+ * Độ hạ của đỉnh đầu so với tư thế đứng nghỉ trong mỗi đoạn hoạt ảnh, lấy mức cao nhất trong bốn thời điểm
+ * để bảng tên và bong bóng hạ theo: ngồi vẫn cao như đứng, ngửi chỉ có đuôi nhô lên,
+ * nằm thì đầu nhô lên. Cứ năm đỉnh lấy một để tính tư thế (bằng JavaScript, một lần) với bộ trộn riêng,
+ * đưa mọi xương về tư thế nghỉ khi dừng.
  */
 function drops(model: THREE.Object3D, clips: THREE.AnimationClip[], standing: number): Partial<Record<Act, number>> {
   const meshes: THREE.SkinnedMesh[] = [];

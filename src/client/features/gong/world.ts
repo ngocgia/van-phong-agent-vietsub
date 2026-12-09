@@ -5,8 +5,8 @@ import type { Collider, Interactable } from '../../world/types';
 import type { Fixture } from '../../world/office/fixture';
 import { boxFootprint } from '../../../shared/maps/props';
 
-// The gong: a brass disc hung in a red lacquered frame, next to the PR board. It rings when a pull
-// request merges, and anyone can walk up and hit it.
+// Chiêng: một đĩa đồng treo trong khung sơn son đỏ, đặt cạnh bảng PR. Nó vang lên khi một pull
+// request được merge, và bất kỳ ai cũng có thể đi tới gõ thử.
 
 const BRASS = '#e9b949';
 const LACQUER = '#b23a48';
@@ -15,16 +15,16 @@ const INK = '#2b2d42';
 export interface Gong {
   group: THREE.Group;
   colliders: Collider[];
-  /** Walk up and press E. */
+  /** Đi tới gần và nhấn E. */
   interactable: Interactable;
-  /** Swings the disc and flashes it; `strength` 1 is a good whack. */
+  /** Làm đĩa chiêng đung đưa và lóe sáng; `strength` bằng 1 là một cú đánh mạnh. */
   strike(strength?: number): void;
-  /** Where confetti bursts from when there's no desk to burst over: just above the frame. */
+  /** Nơi pháo giấy bung ra khi không có bàn nào để bung phía trên: ngay phía trên khung chiêng. */
   readonly top: THREE.Vector3;
   update(dt: number): void;
 }
 
-/** The gong, where the office has it, or at (x, z) facing `rotY` (0 is +z, the office's way), on a floor `y` up. */
+/** Chiêng đặt tại vị trí mặc định của văn phòng, hoặc tại (x, z) quay theo `rotY` (0 là +z, hướng của văn phòng), ở độ cao tầng `y`. */
 export function buildGong(at: { x: number; y?: number; z: number; rotY?: number } = GONG): Gong {
   const { width, height } = GONG;
   const { x, z } = at;
@@ -37,7 +37,7 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
   const ink = toon(INK);
   const half = width / 2;
 
-  // The frame: two posts on feet, a beam across the top with its ends turned up, a rail below it.
+  // Phần khung: hai trụ đứng trên chân đế, một thanh ngang phía trên có hai đầu uốn cong lên, và một thanh đỡ bên dưới.
   for (const sx of [-half, half]) {
     group.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, height, 10), lacquer, sx, height / 2, 0));
     group.add(mesh(roundedBox(0.2, 0.12, 0.6, 0.04), ink, sx, 0.06, 0));
@@ -50,12 +50,12 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
     group.add(tip);
   }
   group.add(mesh(new THREE.BoxGeometry(width, 0.07, 0.08), ink, 0, height - 0.32, 0, false));
-  const plaque = textPlane('🎉 Merge gong', { bg: '#fffaf3', size: 48 });
+  const plaque = textPlane('🎉 Chiêng merge', { bg: '#fffaf3', size: 48 });
   plaque.scale.multiplyScalar(0.5);
   plaque.position.set(0, height - 0.08, 0.1);
   group.add(plaque);
 
-  // The disc hangs on two cords from a pivot under the beam, so it can swing when it's hit.
+  // Đĩa chiêng treo bằng hai sợi dây từ điểm trục dưới thanh ngang, để có thể đung đưa khi bị gõ.
   const pivot = new THREE.Group();
   pivot.position.y = height - 0.34;
   group.add(pivot);
@@ -79,7 +79,7 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
     pivot.add(cord);
   }
 
-  // The mallet leans against the right post.
+  // Dùi đánh chiêng tựa vào trụ bên phải.
   const mallet = new THREE.Group();
   mallet.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), toon('#8a5a3b'), 0, 0.45, 0, false));
   mallet.add(mesh(new THREE.SphereGeometry(0.1, 12, 10), toon('#ef476f'), 0, 0.92, 0, false));
@@ -87,7 +87,7 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
   mallet.rotation.z = 0.22;
   group.add(mallet);
 
-  // A ring of sound spreading out from the disc when it's struck.
+  // Vòng sóng âm lan tỏa ra từ đĩa chiêng khi bị gõ.
   const waveMat = new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const wave = new THREE.Mesh(new THREE.RingGeometry(R * 0.95, R * 1.08, 40), waveMat);
   wave.position.set(0, pivot.position.y - drop, 0.08);
@@ -112,7 +112,7 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
     interactable,
     top: new THREE.Vector3(x + ahead.x * 0.3, y + height + 0.4, z + ahead.z * 0.3),
     strike(strength = 1) {
-      // Hit from the front, it swings back towards the wall first.
+      // Bị gõ từ phía trước, chiêng sẽ văng ngược về phía tường trước tiên.
       swing = Math.min(0.3, swing * 0.5 + 0.16 * strength);
       phase = 0;
       glow = Math.min(1, 0.6 + 0.3 * strength);
@@ -125,7 +125,7 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
         swing *= Math.exp(-dt * 0.9);
         pivot.rotation.x = swing * Math.sin(phase);
         disc.rotation.z = swing * 0.35 * Math.sin(phase * 1.6);
-        // The metal shivers while it rings.
+        // Mặt kim loại rung bần bật trong lúc ngân vang.
         disc.position.z = Math.sin(phase * 40) * 0.012 * glow;
       } else if (swing) {
         swing = 0;
@@ -147,12 +147,12 @@ export function buildGong(at: { x: number; y?: number; z: number; rotY?: number 
 
 declare module '../../world/types' {
   interface OfficeHandles {
-    /** The merge gong by the PR board. */
+    /** Chiêng merge đặt cạnh bảng PR. */
     gong: Gong;
   }
 }
 
-/** The gong, just past the elevator from the PR board. */
+/** Chiêng đặt ngay qua khỏi thang máy tính từ bảng PR. */
 export const gong: Fixture<'gong'> = (site) => {
   const built = buildGong();
   site.wall('north', GONG.x, (GONG.height + 0.3) / 2, GONG.width + 1.2, GONG.height + 0.3);

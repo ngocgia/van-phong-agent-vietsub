@@ -1,5 +1,5 @@
-// People in the office: walking about, reaching for things, sitting, carrying issue cards, emotes,
-// their name and look, what they have open, voice and screen sharing, and chat.
+// Mọi người trong văn phòng: đi lại, tương tác với đồ vật, ngồi, cầm thẻ issue, biểu cảm,
+// tên và ngoại hình, nội dung đang mở, thoại, chia sẻ màn hình và trò chuyện.
 import type { ChatLine, PresenceClientMsg } from '../../../shared/protocol.js';
 import { seatHereOn } from '../../../shared/maps/index.js';
 import { sanitizeLook } from '../../../shared/avatar.js';
@@ -22,7 +22,7 @@ export const presenceHandlers = {
   },
   act(ctx, c, msg) {
     if (msg.drink !== undefined) {
-      // A drink from the rooftop bar, which stays up there.
+      // Đồ uống từ quầy bar sân thượng, chỉ được dùng ở đó.
       const drink = isDrink(msg.drink) && c.peer.floor === ROOF ? msg.drink : undefined;
       if (drink === c.peer.drink) return;
       if (drink) c.peer.drink = drink;
@@ -37,7 +37,7 @@ export const presenceHandlers = {
       return;
     }
     if (typeof msg.golf === 'boolean') {
-      // The tee's on an office floor's balcony; there's none up on the roof.
+      // Điểm phát bóng nằm ở ban công của tầng văn phòng; trên sân thượng không có.
       const golf = msg.golf && c.peer.floor !== ROOF;
       if (golf === !!c.peer.golfing) return;
       if (golf) c.peer.golfing = true;
@@ -46,7 +46,7 @@ export const presenceHandlers = {
       return;
     }
     if (msg.throwing !== undefined) {
-      // The dart board and the axe lane are up on the roof.
+      // Bảng phi tiêu và làn ném rìu nằm trên sân thượng.
       const game = isBarGame(msg.throwing) && c.peer.floor === ROOF ? msg.throwing : undefined;
       if (game === c.peer.throwing) return;
       if (game) c.peer.throwing = game;
@@ -61,13 +61,13 @@ export const presenceHandlers = {
     if (isEmote(msg.emote) && c.emotes.take(Date.now())) ctx.toNeighbors(c, { t: 'peer.emote', id: c.id, emote: msg.emote }, true);
   },
   sit(ctx, c, msg) {
-    // Everyone sees them sit down (or get up), and anyone who comes in later finds them sitting.
-    // Only on a seat where they are: the roof's up on the roof, the office's on a floor.
+    // Mọi người đều thấy họ ngồi xuống (hoặc đứng dậy), người vào sau cũng thấy họ đang ngồi.
+    // Chỉ ngồi tại nơi đang đứng: ghế sân thượng ở trên sân thượng, ghế văn phòng ở trên tầng.
     const key = str(msg.seat, 40);
     const seat = seatHereOn(ctx.maps.plan(), key, c.peer.floor === ROOF) ? key : undefined;
     if (seat === c.peer.seat) return;
-    // Somebody on the floor got there first (two people arriving at an empty throne at once).
-    // (Not yourself, on a connection that hasn't timed out yet after a reconnect.)
+    // Có người trên tầng đã đến trước (hai người cùng đến một ngai trống).
+    // (Không tính chính mình trên kết nối chưa hết thời gian chờ sau khi kết nối lại.)
     const same = (o: typeof c) => o.peer.name === c.peer.name || (!!o.accountId && o.accountId === c.accountId);
     const there = seat && [...ctx.clients.values()].find((o) => o !== c && !same(o) && o.peer.seat === seat && o.peer.floor === c.peer.floor);
     if (there) {
@@ -79,7 +79,7 @@ export const presenceHandlers = {
     ctx.broadcast({ t: 'peer.update', peer: c.peer }, c.id);
   },
   carry(ctx, c, msg) {
-    // Everyone on the floor sees the issue card in their hands, and whoever comes in later too.
+    // Mọi người trên tầng đều thấy thẻ issue trên tay họ, kể cả người vào sau.
     const issue = issueNumber(msg.issue);
     if (issue === c.peer.carrying?.issue) return;
     if (issue !== undefined) c.peer.carrying = { issue, title: str(msg.title, 200) };

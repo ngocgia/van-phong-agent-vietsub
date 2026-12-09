@@ -1,22 +1,22 @@
-# Run it on a server for your team
+# Chạy trên máy chủ cho đội ngũ của bạn
 
-Any Ubuntu or Debian server, with one line, or set up by hand behind Caddy or nginx. Back to the [README](../README.md).
+Trên bất kỳ máy chủ Ubuntu hoặc Debian nào chỉ với một dòng lệnh, hoặc tự thiết lập thủ công phía sau Caddy hay nginx. Quay lại [README](../README.md).
 
-Run this on any Ubuntu or Debian server, as root or as a user with sudo:
+Chạy lệnh này trên bất kỳ máy chủ Ubuntu hoặc Debian nào, với quyền root hoặc người dùng có sudo:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash
 ```
 
-Or run it from your computer without logging in first: `ssh root@203.0.113.7 'curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash'`.
+Hoặc chạy từ máy tính của bạn mà không cần đăng nhập trước: `ssh root@203.0.113.7 'curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash'`.
 
-It takes a few minutes the first time:
+Lần đầu tiên sẽ mất vài phút:
 
-1. Installs Node.js 22, git, the GitHub CLI and **Claude Code**. Run as root, it creates an `agentoffice` user and runs the office as that user, so workers never run as root.
-2. Clones agent-office into `/opt/agent-office` and runs it under systemd. `Restart=always` brings it back after a crash or a reboot, and `KillMode=process` keeps workers running through a restart. It listens on `127.0.0.1:4600` only. The office keeps its data in `~/agent-office` and clones projects into `~/workspace/<owner>/<repo>`.
-3. Sets up **👥 Invite teammates**. Teammates' SSH keys log in as a separate `office` user that can only forward to the office port: no shell, no other ports.
-4. Offers to sign the GitHub CLI in, if it's running in a terminal.
-5. Prints how to get in:
+1. Cài đặt Node.js 22, git, GitHub CLI và **Claude Code**. Khi chạy với quyền root, script sẽ tạo người dùng `agentoffice` và chạy văn phòng dưới tài khoản đó, nên các worker không bao giờ chạy bằng root.
+2. Clone agent-office vào `/opt/agent-office` và chạy nó dưới dạng systemd. `Restart=always` giúp tự khởi động lại sau sự cố hoặc khi reboot, và `KillMode=process` giữ cho các worker tiếp tục chạy xuyên suốt quá trình khởi động lại. Văn phòng chỉ lắng nghe trên `127.0.0.1:4600`. Văn phòng lưu dữ liệu trong `~/agent-office` và clone các dự án vào `~/workspace/<owner>/<repo>`.
+3. Thiết lập **👥 Invite teammates**. SSH key của đồng đội sẽ đăng nhập dưới một người dùng `office` riêng biệt chỉ có thể forward tới cổng của văn phòng: không mở được shell, không vào được cổng khác.
+4. Đề nghị đăng nhập GitHub CLI, nếu script đang chạy trong một terminal.
+5. In ra hướng dẫn truy cập:
 
 ```
   On your computer, open a tunnel and leave it running:
@@ -27,25 +27,25 @@ It takes a few minutes the first time:
   It shows the office password once: write it down.
 ```
 
-Everything goes through SSH, so there are no certificates to manage, and `localhost` counts as a secure origin, so voice and screen sharing work. Claude signs in from the office: the first worker asks you to type `/login` in its terminal. If GitHub isn't signed in yet, run `gh auth login` from a shell at any desk (**B**). Do both while you're in on the office password: those are the machine's own sign-ins. Teammates you give [accounts](../README.md#add-users) sign in to their own Claude and GitHub in **☰ → 🔐 Your sign-ins**, and their workers run on their own plan. To update, run the same line again, or use **⬆️ Upgrade the office** in the **☰** menu. Options go after `bash -s --`: `--project owner/repo` clones a first floor, and `--help` lists the rest.
+Mọi thứ đều đi qua SSH nên không cần quản lý chứng chỉ, và `localhost` được tính là nguồn an toàn (secure origin), do đó thoại và chia sẻ màn hình hoạt động bình thường. Claude đăng nhập ngay từ trong văn phòng: worker đầu tiên sẽ yêu cầu bạn gõ `/login` trong terminal của nó. Nếu GitHub chưa đăng nhập, hãy chạy `gh auth login` từ shell tại bất kỳ bàn làm việc nào (**B**). Hãy thực hiện cả hai khi bạn đang đăng nhập bằng mật khẩu văn phòng: đó là phiên đăng nhập chung của máy chủ. Đồng đội mà bạn cấp [tài khoản](../README.md#add-users) sẽ đăng nhập Claude và GitHub của riêng họ trong **☰ → 🔐 Your sign-ins**, và các worker của họ sẽ chạy bằng gói dịch vụ của chính họ. Để cập nhật, hãy chạy lại cùng dòng lệnh trên hoặc dùng **⬆️ Upgrade the office** trong menu **☰**. Các tùy chọn được truyền sau `bash -s --`: `--project owner/repo` clone một tầng đầu tiên, và `--help` liệt kê các tùy chọn còn lại.
 
-**On your own domain.** Point a DNS record at the server, open ports 80 and 443, and add `--domain`:
+**Trên tên miền riêng của bạn.** Trỏ một bản ghi DNS về máy chủ, mở cổng 80 và 443, rồi thêm `--domain`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash -s -- --domain office.example.com
 ```
 
-It installs [Caddy](https://caddyserver.com), which gets a certificate from Let's Encrypt by itself and serves the office on https://office.example.com. The claim link is then `https://office.example.com/claim?t=…`. Give teammates an invite link each from **🔑 Accounts**.
+Script sẽ cài đặt [Caddy](https://caddyserver.com), tự động lấy chứng chỉ từ Let's Encrypt và phục vụ văn phòng tại https://office.example.com. Khi đó đường dẫn nhận mật khẩu sẽ là `https://office.example.com/claim?t=…`. Cấp cho mỗi đồng đội một đường dẫn mời từ **🔑 Accounts**.
 
-**On your Tailscale network.** No domain, and no ports to open: add `--tailscale`, and the server joins your tailnet and serves the office on `https://agent-office.<your-tailnet>.ts.net` with [Tailscale Serve](https://tailscale.com/kb/1312/serve), which brings its own certificate:
+**Trên mạng Tailscale của bạn.** Không cần tên miền và không cần mở cổng: thêm `--tailscale`, máy chủ sẽ tham gia vào tailnet của bạn và phục vụ văn phòng tại `https://agent-office.<your-tailnet>.ts.net` bằng [Tailscale Serve](https://tailscale.com/kb/1312/serve), có sẵn chứng chỉ riêng:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AgentSystemLabs/agent-office/main/deploy/provision.sh | bash -s -- --tailscale
 ```
 
-It prints a link to add the machine to your tailnet (or pass `--tailscale-auth-key tskey-auth-…`), and the first time, one that turns on MagicDNS and HTTPS Certificates for the tailnet. It waits for each. `--tailscale-hostname` names the machine (`agent-office` by default). Then anyone on your tailnet opens the link, and workers' web servers get links of their own, `https://agent-office.<your-tailnet>.ts.net:<port>`, still behind the office sign-in. For someone outside your tailnet, share the machine with them from Tailscale's Machines page. Re-running the script keeps it on the tailnet. Turn off key expiry for the machine on that page, or it drops off after 180 days. The details, and what else the tailnet can reach on the machine, are in the [AWS reference](aws.md#tailscale), since `deploy/aws.sh up --tailscale` does the same thing.
+Script sẽ in ra một đường dẫn để thêm máy vào tailnet của bạn (hoặc truyền `--tailscale-auth-key tskey-auth-…`), và trong lần đầu tiên sẽ in thêm một đường dẫn để bật MagicDNS và HTTPS Certificates cho tailnet. Script sẽ chờ hoàn tất từng bước. `--tailscale-hostname` đặt tên cho máy (mặc định là `agent-office`). Sau đó bất kỳ ai trong tailnet đều mở được đường dẫn đó, và các web server của worker cũng có đường dẫn riêng là `https://agent-office.<your-tailnet>.ts.net:<port>`, vẫn nằm sau màn hình đăng nhập của văn phòng. Với người ngoài tailnet, hãy chia sẻ máy đó cho họ từ trang Machines của Tailscale. Chạy lại script vẫn giữ máy nằm trên tailnet. Hãy tắt thời hạn hết hạn key (key expiry) cho máy trên trang đó, nếu không máy sẽ bị ngắt khỏi tailnet sau 180 ngày. Chi tiết và những thứ khác mà tailnet có thể truy cập trên máy nằm trong [tài liệu tham khảo AWS](aws.md#tailscale), vì `deploy/aws.sh up --tailscale` hoạt động theo cách tương tự.
 
-**Setting it up by hand** (another distribution, or your own proxy): run `agent-office`, which listens on `127.0.0.1` only, and reach it through `ssh -L 4600:localhost:4600 you@server`. Or put it behind HTTPS on a domain, which voice and screen sharing need, with Caddy:
+**Tự thiết lập thủ công** (bản phân phối khác, hoặc proxy riêng của bạn): chạy `agent-office` (chỉ lắng nghe trên `127.0.0.1`) và truy cập thông qua `ssh -L 4600:localhost:4600 you@server`. Hoặc đặt nó phía sau HTTPS trên một tên miền — điều kiện cần cho thoại và chia sẻ màn hình — với Caddy:
 
 ```caddy
 # /etc/caddy/Caddyfile
@@ -59,7 +59,7 @@ agent-office setup --projects ~/workspace --project owner/repo   # once; or pick
 agent-office --host 127.0.0.1 --trust-proxy --password "$(openssl rand -base64 18)"
 ```
 
-Caddy proxies WebSockets out of the box. With nginx, forward the Host and Upgrade headers:
+Caddy hỗ trợ proxy WebSocket ngay lập tức. Với nginx, hãy chuyển tiếp các header Host và Upgrade:
 
 ```nginx
 location / {
@@ -74,7 +74,7 @@ location / {
 }
 ```
 
-To keep the office running, use a systemd unit:
+Để giữ văn phòng luôn chạy, hãy dùng một systemd unit:
 
 ```ini
 # /etc/systemd/system/agent-office.service
@@ -96,6 +96,6 @@ KillMode=process
 WantedBy=multi-user.target
 ```
 
-If you don't have a domain, `--self-signed` serves HTTPS directly. Browsers will warn once per person.
+Nếu bạn không có tên miền, `--self-signed` sẽ phục vụ HTTPS trực tiếp. Trình duyệt sẽ hiển thị cảnh báo một lần cho mỗi người.
 
-**Voice across strict NATs.** Peers connect directly using public STUN. If some teammates can't hear each other (common on corporate networks), run a TURN server such as coturn and pass `--turn turn:user:pass@turn.example.com:3478`, or set `AGENT_OFFICE_TURN` (several separated by spaces), which is how an office in a container (Railway, Fly.io, Dokploy) gets one. When a call can't connect at all, the office says so in a toast instead of leaving people talking to silence.
+**Thoại qua các mạng NAT nghiêm ngặt.** Các máy ngang hàng kết nối trực tiếp bằng STUN công khai. Nếu một số đồng đội không nghe được nhau (thường gặp trên mạng công ty), hãy chạy một máy chủ TURN như coturn và truyền `--turn turn:user:pass@turn.example.com:3478`, hoặc đặt `AGENT_OFFICE_TURN` (nhiều giá trị cách nhau bằng dấu cách) — đây cũng là cách văn phòng chạy trong container (Railway, Fly.io, Dokploy) nhận cấu hình này. Khi cuộc gọi hoàn toàn không thể kết nối, văn phòng sẽ hiển thị thông báo toast thay vì để mọi người nói chuyện trong im lặng.

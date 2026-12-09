@@ -1,8 +1,8 @@
-// The 2D view (/lite): the office without the 3D, for a phone or a computer the 3D office is too
-// much for. Every worker on the floor and how it's doing, the ones waiting on someone first; its
-// terminal, with the keys a phone's keyboard hasn't got and a box to send it a prompt; and the boards
-// and the task queue. You're in the office as someone on the 2D view (PeerInfo.lite), not standing
-// anywhere in it.
+// Chế độ 2D (/lite): văn phòng không dùng 3D, dành cho điện thoại hoặc máy tính không đủ sức
+// chạy 3D. Hiển thị mọi nhân viên trên tầng cùng tình trạng, ưu tiên người đang chờ phản hồi; kèm
+// terminal có các phím bàn phím điện thoại còn thiếu và ô gửi yêu cầu; cùng các bảng
+// và hàng đợi nhiệm vụ. Bạn hiện diện trong văn phòng qua chế độ 2D (PeerInfo.lite), không đứng
+// ở vị trí cụ thể nào trong đó.
 
 import { Net } from './net';
 import { AVATAR_COLORS, loadProfile, loadSettings, saveProfile, store } from './state';
@@ -27,24 +27,24 @@ import { modelBadge, providerLabel } from './ui/provider';
 import { byUrgency, waitingInOrder, waitingLabel } from './nextup';
 import { askNotifyPermission, DesktopNotifier, notifyPermission, waitingOnSomeone } from './notify';
 import { repoChoices } from './shared/hiring';
-// The tab title counts the workers waiting on someone, on every floor, as the 3D office's does.
+// Tiêu đề tab đếm nhân viên đang chờ phản hồi trên mọi tầng, giống văn phòng 3D.
 import { renderTitle } from './shared/title';
 
-// Sent here because this browser can't draw the 3D office (see noWebGL in core/scene.ts).
+// Chuyển đến đây vì trình duyệt này không thể dựng văn phòng 3D (xem noWebGL trong core/scene.ts).
 if (new URLSearchParams(location.search).get('why') === 'webgl') {
   history.replaceState(null, '', location.pathname);
-  toast("This browser can't draw the 3D office (WebGL is off or missing), so here's the 2D view", 'warn');
+  toast("Trình duyệt này không thể dựng văn phòng 3D (WebGL bị tắt hoặc không có), nên bạn đang xem chế độ 2D", 'warn');
 }
 
-// Your name and color from the 3D office, if this browser has been in it. Nobody sees a character
-// of yours from here, so a look is only made up to connect with.
+// Tên và màu của bạn từ văn phòng 3D, nếu trình duyệt này từng vào đó. Không ai thấy nhân vật
+// của bạn từ đây, nên ngoại hình chỉ được tạo để kết nối.
 const saved = loadProfile();
-store.profile = { name: saved?.name ?? 'Guest', color: saved?.color ?? AVATAR_COLORS[1], look: saved?.look ?? randomLook() };
+store.profile = { name: saved?.name ?? 'Khách', color: saved?.color ?? AVATAR_COLORS[1], look: saved?.look ?? randomLook() };
 const net = new Net(() => store.profile, () => null, true);
 const settings = loadSettings();
 const notifier = new DesktopNotifier(() => settings.notify, (id) => openWorker(id));
 
-/** The server version this page was loaded with. */
+/** Phiên bản máy chủ khi trang này được tải. */
 let bootVersion = '';
 
 net.onStatus((up) => $('conn').classList.toggle('hidden', up));
@@ -56,11 +56,11 @@ net.onMessage((msg) => {
   routeWorktreeMessage(msg);
   switch (msg.t) {
     case 'welcome': {
-      // Back from a restart on another version: this page's code is stale, so load the new one.
+      // Kết nối lại sau khi khởi động bằng phiên bản khác: mã trang này đã cũ, nên tải phiên bản mới.
       if (!bootVersion) bootVersion = msg.version;
       else if (msg.version !== bootVersion) return location.reload();
       offTheRoof();
-      // After a reconnect the server has forgotten which terminal we had open, and what we're doing.
+      // Sau khi kết nối lại, máy chủ không còn nhớ terminal đang mở và hoạt động hiện tại của chúng ta.
       sendDoing(true);
       const openId = openTerminalFor();
       if (openId && store.workers.has(openId)) net.send({ t: 'worker.attach', workerId: openId });
@@ -80,39 +80,39 @@ net.onMessage((msg) => {
     case 'upgrade':
       if (msg.state.phase === 'restarting') {
         net.expectRestart();
-        toast('⬆️ The office is restarting on its new version. Back in a minute.');
+        toast('⬆️ Văn phòng đang khởi động lại với phiên bản mới. Sẽ trở lại sau ít phút.');
       }
       break;
   }
 });
 
-/** Nothing to see up on the roof from here: down to the first floor instead (the 3D office left you up there, say). */
+/** Không có gì để xem trên sân thượng ở chế độ này: xuống tầng đầu tiên (chẳng hạn nếu bạn đang ở trên đó trong văn phòng 3D). */
 function offTheRoof() {
   if (store.floor !== ROOF) return;
   const to = store.floors.find((f) => !f.cloning);
   if (to) net.send({ t: 'floor.go', floor: to.id });
 }
 
-// ---- The floor you're on ------------------------------------------------------------------------
+// ---- Tầng bạn đang ở ------------------------------------------------------------------------
 const floorSelect = $('floor') as HTMLSelectElement;
 const floorLabel = (f: FloorInfo) => `${f.name}${f.cloning ? ` (${cloneLabel(f.clone)})` : f.waiting ? ` · 🙋 ${f.waiting}` : ''}`;
 
 function renderFloors() {
   const options = store.floors.map((f) => h('option', { value: f.id, disabled: !!f.cloning }, floorLabel(f)));
-  if (!store.floors.length) options.push(h('option', { value: '' }, 'No floors yet'));
+  if (!store.floors.length) options.push(h('option', { value: '' }, 'Chưa có tầng nào'));
   floorSelect.replaceChildren(...options);
   floorSelect.value = store.floor ?? '';
   floorSelect.disabled = store.floors.length < 2;
   const p = store.project;
   const f = store.currentFloor();
-  $('floor-meta').textContent = p ? [p.branch && `⎇ ${p.branch}`, f?.repo ?? p.dir, f && `👥 ${f.people} here`].filter(Boolean).join(' · ') : store.floors.length ? '' : 'Add a project from the elevator in the 3D office.';
-  // Someone waiting on another floor: a way straight there.
+  $('floor-meta').textContent = p ? [p.branch && `⎇ ${p.branch}`, f?.repo ?? p.dir, f && `👥 ${f.people} người ở đây`].filter(Boolean).join(' · ') : store.floors.length ? '' : 'Thêm dự án từ thang máy trong văn phòng 3D.';
+  // Có người đang chờ ở tầng khác: lối đi thẳng đến đó.
   const elsewhere = store.floors.filter((o) => o.id !== store.floor && o.waiting > 0 && !o.cloning);
   const box = $('elsewhere');
   box.classList.toggle('hidden', !elsewhere.length);
   box.replaceChildren(
     ...elsewhere.map((o) =>
-      h('button.btn.lite-go', { type: 'button', onclick: () => net.send({ t: 'floor.go', floor: o.id }) }, `🙋 ${o.waiting} waiting on ${o.name}`, h('span', { 'aria-hidden': 'true' }, '→')),
+      h('button.btn.lite-go', { type: 'button', onclick: () => net.send({ t: 'floor.go', floor: o.id }) }, `🙋 ${o.waiting} người đang chờ tại ${o.name}`, h('span', { 'aria-hidden': 'true' }, '→')),
     ),
   );
   renderTitle();
@@ -124,15 +124,15 @@ store.on('floors', renderFloors);
 store.on('floor', renderFloors);
 store.on('project', renderFloors);
 
-// ---- Workers ------------------------------------------------------------------------------------
-/** What each worker was last, to tell when one starts waiting on someone. */
+// ---- Nhân viên ------------------------------------------------------------------------------------
+/** Trạng thái trước đó của mỗi nhân viên, để biết khi nào họ bắt đầu chờ phản hồi. */
 const lastStatus = new Map<string, string>();
 
 function renderWorkers() {
   const list = byUrgency(store.workers.values());
   const ul = $('workers');
   ul.replaceChildren(...list.map(workerCard));
-  if (!list.length) ul.append(h('li.lite-empty', {}, store.project ? 'Nobody is working on this floor. ✨ New task hires someone.' : 'No workers here.'));
+  if (!list.length) ul.append(h('li.lite-empty', {}, store.project ? 'Chưa có ai làm việc trên tầng này. ✨ Nhiệm vụ mới sẽ tuyển một nhân viên.' : 'Không có nhân viên ở đây.'));
   $('waiting-now').textContent = waitingLabel(waitingInOrder(list));
   renderTitle();
 }
@@ -143,13 +143,13 @@ function workerCard(w: WorkerInfo): HTMLElement {
   const asleep = isAsleep(w.status);
   const badge = w.kind === 'agent' ? modelBadge(w.provider, w.model, w.effort, w.usage?.model) : undefined;
   const task = w.task?.name ?? w.title ?? (w.prompt ? clip(w.prompt, 90) : undefined);
-  // What it's asking, doing or did, in a line.
+  // Tóm tắt điều nhân viên đang hỏi, đang làm hoặc đã làm trong một dòng.
   const now = w.lost
-    ? '🌿 Its worktree was deleted outside agent-office: open it to fix it'
+    ? '🌿 Worktree của nhân viên đã bị xóa bên ngoài agent-office: mở để khắc phục'
     : w.status === 'needs_input'
-      ? `🙋 ${w.activity ?? 'Waiting on an answer'}`
+      ? `🙋 ${w.activity ?? 'Đang chờ câu trả lời'}`
       : asleep
-        ? '💤 Asleep: open it to wake it up'
+        ? '💤 Đang ngủ: mở để đánh thức'
         : w.status === 'done'
           ? w.task?.summary && `✅ ${w.task.summary}`
           : (w.task?.summary ?? w.activity);
@@ -165,7 +165,7 @@ function workerCard(w: WorkerInfo): HTMLElement {
     { class: `${w.status}${waiting ? ' waiting' : ''}` },
     h(
       'button.lite-card',
-      { type: 'button', onclick: () => openWorker(w.id), 'aria-label': `${w.name}, ${STATUS_LABEL[w.status] ?? w.status}: open its terminal` },
+      { type: 'button', onclick: () => openWorker(w.id), 'aria-label': `${w.name}, ${STATUS_LABEL[w.status] ?? w.status}: mở terminal của nhân viên` },
       h('span.dot', { style: `background:${w.color}` }),
       h(
         'span.lite-info',
@@ -177,12 +177,12 @@ function workerCard(w: WorkerInfo): HTMLElement {
       ),
       h('span.lite-state', {}, h('span.pill', { class: w.status }, STATUS_LABEL[w.status] ?? w.status), waiting && w.waitingSince ? h('small', {}, timeAgo(w.waitingSince)) : null),
     ),
-    // One that's asking something is answered in its terminal, where the question is.
-    asleep || w.lost || w.status === 'needs_input' ? null : h('button.btn.lite-say', { type: 'button', title: `Send ${w.name} a prompt`, 'aria-label': `Send ${w.name} a prompt`, onclick: () => promptWorker(w.id) }, '✍️'),
+    // Trả lời nhân viên đang hỏi trong terminal của họ, nơi hiển thị câu hỏi.
+    asleep || w.lost || w.status === 'needs_input' ? null : h('button.btn.lite-say', { type: 'button', title: `Gửi yêu cầu cho ${w.name}`, 'aria-label': `Gửi yêu cầu cho ${w.name}`, onclick: () => promptWorker(w.id) }, '✍️'),
   );
 }
 
-/** A worker needs input or is done: a notification while you're elsewhere, and a buzz. */
+/** Nhân viên cần phản hồi hoặc đã xong: gửi thông báo khi bạn ở nơi khác và rung thiết bị. */
 function noticeWorkers() {
   for (const w of store.workers.values()) {
     const before = lastStatus.get(w.id);
@@ -199,22 +199,22 @@ store.on('workers', () => {
   renderWorkers();
 });
 store.on('project', renderWorkers);
-// "3m ago" moves on by itself.
+// Nhãn "3 phút trước" tự cập nhật theo thời gian.
 setInterval(renderWorkers, 30_000);
 
-/** Its terminal, with the keypad, waking it up first if it's asleep. */
+/** Mở terminal của nhân viên cùng bàn phím bổ sung, đánh thức trước nếu đang ngủ. */
 function openWorker(id: string) {
   const w = store.workers.get(id);
   if (!w) return;
   if (w.lost) return fixLostWorktree(w);
   if (isAsleep(w.status)) {
-    if (!w.sessionId && w.kind !== 'shell') toast(`${w.name} has no saved session — starting a fresh one`, 'warn');
+    if (!w.sessionId && w.kind !== 'shell') toast(`${w.name} không có phiên đã lưu — đang bắt đầu phiên mới`, 'warn');
     net.send({ t: 'worker.resume', workerId: id });
   }
   openTerminal(net, id, () => openChanges(net, id, () => openWorker(id)), undefined, { keypad: true });
 }
 
-/** Its worktree was deleted outside agent-office: put it back (everyone's who lost theirs), or send it home. */
+/** Worktree của nhân viên đã bị xóa bên ngoài agent-office: khôi phục (cho tất cả người bị mất), hoặc cho nhân viên về. */
 function fixLostWorktree(w: WorkerInfo) {
   if (!w.lost || !w.worktree) return;
   const worktree = w.worktree;
@@ -227,16 +227,16 @@ function fixLostWorktree(w: WorkerInfo) {
     others: others.map((o) => o.name),
     openTerminal: isAsleep(w.status) ? undefined : () => openTerminal(net, w.id, () => openChanges(net, w.id, () => openWorker(w.id)), undefined, { keypad: true }),
     rebuild: (all) => {
-      toast(all ? `Rebuilding ${others.length + 1} worktrees…` : `Rebuilding ${w.name}'s worktree…`);
+      toast(all ? `Đang tạo lại ${others.length + 1} worktree…` : `Đang tạo lại worktree của ${w.name}…`);
       net.send({ t: 'worker.rebuild', workerId: w.id, all });
     },
     sendHome: () =>
       sendHomeDialog({
         workerId: w.id,
         name: w.name,
-        where: DESK_BY_ID.get(w.deskId)?.label ?? 'its desk',
+        where: DESK_BY_ID.get(w.deskId)?.label ?? 'bàn của nhân viên',
         worktree,
-        repos: w.repos?.length ? [worktree.path.split(/[\\/]/).pop() ?? 'its own', ...w.repos.map((r) => r.name)] : undefined,
+        repos: w.repos?.length ? [worktree.path.split(/[\\/]/).pop() ?? 'riêng của nhân viên', ...w.repos.map((r) => r.name)] : undefined,
         ask: () => net.send({ t: 'worker.worktree', workerId: w.id }),
         onConfirm: (cleanup) => net.send({ t: 'worker.kill', workerId: w.id, cleanup }),
       }),
@@ -247,26 +247,26 @@ function promptWorker(id: string) {
   const w = store.workers.get(id);
   if (!w) return;
   openPrompt({
-    title: `✍️ Prompt ${w.name}`,
-    subtitle: w.status === 'working' ? `${w.name} is busy, so this waits in its input box until it's done.` : undefined,
-    placeholder: 'What should it do next?',
-    submitLabel: 'Send',
+    title: `✍️ Gửi yêu cầu cho ${w.name}`,
+    subtitle: w.status === 'working' ? `${w.name} đang bận, nên yêu cầu này sẽ chờ trong ô nhập cho đến khi xong.` : undefined,
+    placeholder: 'Nhân viên nên làm gì tiếp theo?',
+    submitLabel: 'Gửi',
     onSubmit: (text) => net.send({ t: 'worker.prompt', workerId: id, prompt: text }),
   });
 }
 
-// ---- New work: a prompt for a worker who's here, or a new one at a free desk -------------------
+// ---- Việc mới: yêu cầu cho nhân viên hiện có, hoặc tuyển người mới tại bàn trống -------------------
 function hire(deskId: string, prompt: string, worktree: boolean, provider?: AgentProvider, model?: string, effort?: AgentEffort, repos?: string[], issue?: number) {
   net.send({ t: 'worker.spawn', deskId, prompt, worktree, provider, model, effort, issue, repos: repos?.length ? repos : undefined });
 }
 
-/** With `issue`, the worker the prompt goes to takes that GitHub issue. */
+/** Khi có `issue`, nhân viên nhận yêu cầu sẽ nhận vấn đề GitHub đó. */
 function sendToWorker(title: string, text: { context?: string; initial?: string } = {}, issue?: number) {
-  if (!store.project) return toast('Pick a floor first', 'warn');
-  // The back office's desks too, as far as the floor's built out (see WING).
+  if (!store.project) return toast('Hãy chọn một tầng trước', 'warn');
+  // Bao gồm cả bàn ở khu văn phòng phía sau, trong phạm vi tầng đã được mở rộng (xem WING).
   const desk = nextFreeSeat((id) => !!store.workerAtDesk(id), store.floorPlan.wing)?.id;
   const awake = [...store.workers.values()].filter((w) => w.kind === 'agent' && !isAsleep(w.status));
-  if (!desk && !awake.length) return toast('Every desk and bean bag is taken — send a worker home first', 'warn');
+  if (!desk && !awake.length) return toast('Mọi bàn và ghế lười đều đã có người — hãy cho một nhân viên về trước', 'warn');
   openAsk({
     title,
     ...text,
@@ -282,13 +282,13 @@ function sendToWorker(title: string, text: { context?: string; initial?: string 
   });
 }
 
-// ---- The boards, the queue and the meeting room -------------------------------------------------
+// ---- Các bảng, hàng đợi và phòng họp -------------------------------------------------
 function boardActions(): BoardActions {
   return {
     queue: (prompt, title, issue, provider, model, effort) => net.send({ t: 'queue.add', prompt, title, issue, provider, model, effort }),
     assign: (prompt, title, issue) => sendToWorker(`🤖 ${title}`, { initial: prompt }, issue),
     ask: (context, title) => sendToWorker(`✍️ ${title}`, { context }),
-    // There's no desk to walk to from here: its terminal instead.
+    // Không thể đi đến bàn từ chế độ này: mở terminal của nhân viên.
     goToDesk: (deskId) => {
       const w = store.workerAtDesk(deskId);
       if (!w) return;
@@ -320,7 +320,7 @@ function showMeeting(preset?: MeetingPreset) {
 $('btn-issues').addEventListener('click', () => openBoard('issues', net, boardActions()));
 $('btn-pulls').addEventListener('click', () => openBoard('pulls', net, boardActions()));
 $('btn-queue').addEventListener('click', () => openQueue(net, { openTerminal: openWorker }));
-$('btn-new').addEventListener('click', () => sendToWorker('✨ New task'));
+$('btn-new').addEventListener('click', () => sendToWorker('✨ Nhiệm vụ mới'));
 
 function renderNav() {
   const count = (id: string, n: number) => ($(id).querySelector('.n')!.textContent = n ? String(n) : '');
@@ -332,7 +332,7 @@ store.on('issues', renderNav);
 store.on('pulls', renderNav);
 store.on('queue', renderNav);
 
-// ---- What you have open, for the others (see PeerInfo.doing) -----------------------------------
+// ---- Nội dung bạn đang mở, để người khác biết (xem PeerInfo.doing) -----------------------------------
 let doingSent: string | undefined;
 let readingSent = false;
 function sendDoing(reconnected = false) {
@@ -350,25 +350,25 @@ function sendDoing(reconnected = false) {
 onModalChange(() => sendDoing());
 onDoingChange(() => sendDoing());
 
-// ---- Notifications ------------------------------------------------------------------------------
-// The browser only asks from a tap, so there's a button for it while it hasn't been asked.
-const bell = h('button.btn', { type: 'button', title: 'Get a notification when a worker needs input or is done', 'aria-label': 'Turn on notifications' }, '🔔');
+// ---- Thông báo ------------------------------------------------------------------------------
+// Trình duyệt chỉ hỏi quyền khi người dùng nhấn, nên hiển thị nút khi chưa hỏi quyền.
+const bell = h('button.btn', { type: 'button', title: 'Nhận thông báo khi nhân viên cần phản hồi hoặc đã xong', 'aria-label': 'Bật thông báo' }, '🔔');
 bell.addEventListener('click', async () => {
   await askNotifyPermission();
   bell.remove();
 });
 if (notifyPermission() === 'default' && settings.notify) $('to-3d').before(bell);
 
-// ---- In ----------------------------------------------------------------------------------------
-/** Your name, the first time this browser comes in on the shared password. */
+// ---- Vào văn phòng ----------------------------------------------------------------------------------------
+/** Tên của bạn, khi trình duyệt này lần đầu đăng nhập bằng mật khẩu chung. */
 function askName(done: (name: string) => void) {
-  const input = h('input', { type: 'text', maxlength: 24, placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'nickname' }) as HTMLInputElement;
+  const input = h('input', { type: 'text', maxlength: 24, placeholder: 'Tên của bạn', 'aria-label': 'Tên của bạn', autocomplete: 'nickname' }) as HTMLInputElement;
   const form = h(
     'form.modal.lite-name',
     {},
-    h('header', {}, h('h2', {}, '👋 Who is it?')),
-    h('div.body', {}, h('p', {}, 'Your teammates see this name on what you type and send.'), input),
-    h('footer', {}, h('button.btn.primary', { type: 'submit' }, 'Come on in')),
+    h('header', {}, h('h2', {}, '👋 Bạn là ai?')),
+    h('div.body', {}, h('p', {}, 'Đồng đội sẽ thấy tên này trên nội dung bạn nhập và gửi.'), input),
+    h('footer', {}, h('button.btn.primary', { type: 'submit' }, 'Vào thôi')),
   );
   const modal = openModal(form, { escCloses: false, backdropCloses: false });
   form.addEventListener('submit', (e) => {
@@ -388,14 +388,14 @@ void (async () => {
     const { me } = (await res.json()) as { me?: typeof store.me };
     if (me) store.me = me;
   } catch {
-    // the welcome message says it too
+    // thông điệp welcome cũng cung cấp thông tin này
   }
-  // With an account of your own, your name is that account's.
+  // Nếu có tài khoản riêng, dùng tên của tài khoản đó.
   if (store.me.account) store.profile.name = store.me.account.name;
   if (saved || store.me.account) return net.connect();
   askName((name) => {
     store.profile.name = name;
-    // No look: the 3D office still has you pick a character the first time you go in.
+    // Không lưu ngoại hình: văn phòng 3D vẫn yêu cầu chọn nhân vật trong lần đầu bạn vào.
     saveProfile({ name, color: store.profile.color });
     net.connect();
   });
@@ -405,5 +405,5 @@ renderFloors();
 renderWorkers();
 renderNav();
 
-// Debug handle for quick checks from the console / headless screenshots.
+// Đối tượng gỡ lỗi để kiểm tra nhanh từ console / chụp ảnh bằng trình duyệt không giao diện.
 (window as any).__lite = { store, net };

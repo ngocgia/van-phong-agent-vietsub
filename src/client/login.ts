@@ -1,4 +1,4 @@
-export {}; // a module, so its names don't clash with the other pages' scripts
+export {}; // là mô-đun để các tên không trùng với mã lệnh của các trang khác
 
 const form = document.getElementById('form') as HTMLFormElement;
 const nameRow = document.getElementById('name-row') as HTMLLabelElement;
@@ -10,23 +10,23 @@ const error = document.getElementById('error') as HTMLParagraphElement;
 const submit = document.getElementById('submit') as HTMLButtonElement;
 
 const NAME_KEY = 'agent-office.login-name';
-/** Where to go once in: the 2D view if that's where you were headed (see loginUrl in net.ts), else the office. */
+/** Đích đến sau khi đăng nhập: giao diện 2D nếu đang định đến đó (xem loginUrl trong net.ts), nếu không thì vào văn phòng. */
 const NEXT = new URLSearchParams(location.search).get('next') === '/lite' ? '/lite' : '/';
 
-// A sign-in link from the office's terminal (/login#key=…): it works once, so take it out of the
-// address bar and trade it for a session. The key is after the #, so it never reaches a server log.
+// Liên kết đăng nhập từ terminal của văn phòng (/login#key=…): chỉ dùng một lần, nên xóa khỏi
+// thanh địa chỉ và đổi lấy một phiên. Khóa nằm sau dấu # nên không bao giờ vào nhật ký máy chủ.
 const linkKey = new URLSearchParams(location.hash.slice(1)).get('key');
 if (linkKey) {
   history.replaceState(null, '', location.pathname + location.search);
   void fetch('/api/link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: linkKey }) })
     .then(async (res) => {
       if (res.ok) return location.replace(NEXT);
-      error.textContent = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Could not sign in';
+      error.textContent = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? 'Không thể đăng nhập';
     })
-    .catch(() => void (error.textContent = 'Server unreachable'));
+    .catch(() => void (error.textContent = 'Không thể kết nối đến máy chủ'));
 }
 
-// Ask for a name once people have accounts; it's optional while the shared password still works.
+// Yêu cầu tên khi mọi người đã có tài khoản; tên là tùy chọn khi mật khẩu chung vẫn dùng được.
 void fetch('/api/login', { cache: 'no-store' })
   .then((r) => r.json())
   .then(({ accounts, shared }: { accounts: boolean; shared: boolean }) => {
@@ -34,11 +34,11 @@ void fetch('/api/login', { cache: 'no-store' })
     nameRow.hidden = false;
     nameInput.required = !shared;
     nameNote.hidden = !shared;
-    sub.textContent = shared ? 'Knock knock. Who is it?' : 'Knock knock. Who is it? Sign in with your own account.';
+    sub.textContent = shared ? 'Cốc cốc. Ai đấy?' : 'Cốc cốc. Ai đấy? Đăng nhập bằng tài khoản của bạn.';
     try {
       nameInput.value = localStorage.getItem(NAME_KEY) ?? '';
     } catch {
-      // storage blocked
+      // bộ nhớ bị chặn
     }
     (nameInput.value ? input : nameInput).focus();
   })
@@ -59,16 +59,16 @@ form.addEventListener('submit', async (e) => {
       try {
         localStorage.setItem(NAME_KEY, name);
       } catch {
-        // storage blocked
+        // bộ nhớ bị chặn
       }
       location.href = NEXT;
       return;
     }
     const body = await res.json().catch(() => ({}));
-    error.textContent = body.error ?? 'Could not sign in';
+    error.textContent = body.error ?? 'Không thể đăng nhập';
     input.select();
   } catch {
-    error.textContent = 'Server unreachable';
+    error.textContent = 'Không thể kết nối đến máy chủ';
   } finally {
     submit.disabled = false;
   }

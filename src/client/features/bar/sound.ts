@@ -4,26 +4,26 @@ import type { AudioCore } from '../../sound/core';
 import { biquad, envelope, rand } from '../../sound/dsp';
 import type { Pos } from '../../sound/places';
 
-// The rooftop bar: the DJ's set, the air horn, drinks poured, and one too many.
+// Quầy bar sân thượng: nhạc DJ, còi hơi, tiếng rót đồ uống và những lúc quá chén.
 
-/** The DJ on the roof, through the speakers by the booth, at your music volume. */
+/** DJ trên sân thượng, phát qua loa cạnh bàn DJ, theo mức âm lượng nhạc của bạn. */
 export class Dj {
   private djIn!: PannerNode;
   private dj: DjPlayer | null = null;
-  /** How far into the DJ's set it is (see djTime), while you're up there. */
+  /** Thời gian đã phát trong buổi nhạc DJ (xem djTime), khi bạn ở trên đó. */
   private djClock: (() => number) | null = null;
   private djTimer = 0;
 
   constructor(private readonly a: AudioCore) {}
 
-  /** The speakers by the booth, into the jukebox's bus (see Jukebox.connect). */
+  /** Loa cạnh bàn DJ, nối vào bus âm thanh của máy hát tự động (xem Jukebox.connect). */
   connect(musicBus: GainNode) {
-    // Loud enough to hear from anywhere on the roof, and loudest on the dance floor.
+    // Đủ lớn để nghe từ mọi nơi trên sân thượng, lớn nhất ở sàn nhảy.
     this.djIn = this.a.panner({ x: DJ_BOOTH.x, y: 2.2, z: DJ_BOOTH.z }, 7, 0.8);
     this.djIn.connect(musicBus);
   }
 
-  /** The DJ's set on the roof, `clock` saying how far into it it is (see djTime); null stops it. */
+  /** Buổi nhạc DJ trên sân thượng, `clock` cho biết thời gian đã phát (xem djTime); null để dừng. */
   setDj(clock: (() => number) | null) {
     const was = !!this.djClock;
     this.djClock = clock;
@@ -42,7 +42,7 @@ export class Dj {
     if (this.dj) return;
     const dj = (this.dj = new DjPlayer(ctx, this.djIn));
     this.a.count('dj');
-    // On a timer rather than every frame, so it carries on in a background tab.
+    // Dùng bộ hẹn giờ thay vì từng khung hình để tiếp tục phát khi thẻ ở nền.
     const tick = () => {
       if (this.djClock) dj.tick(this.djClock());
     };
@@ -50,7 +50,7 @@ export class Dj {
     this.djTimer = window.setInterval(tick, 150);
   }
 
-  /** Someone at the DJ booth blew the air horn. */
+  /** Ai đó ở bàn DJ đã bấm còi hơi. */
   horn() {
     if (!this.dj) return;
     this.dj.horn();
@@ -59,7 +59,7 @@ export class Dj {
 
 }
 
-/** A drink poured at the bar: ice into the glass, a splash, and a clink. */
+/** Rót đồ uống tại quầy bar: đá rơi vào ly, tiếng nước chảy và tiếng leng keng. */
 export function pour(a: AudioCore, at: Pos) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -67,9 +67,9 @@ export function pour(a: AudioCore, at: Pos) {
   const out = a.panner(at, 1.2, 1);
   out.connect(a.ambience);
   const t0 = ctx.currentTime + 0.05;
-  // Ice cubes knocking in.
+  // Tiếng đá viên rơi vào ly.
   for (let i = 0; i < 3; i++) a.clink(out, t0 + i * rand(0.07, 0.12), rand(2200, 3200), 0.05);
-  // The pour: filtered noise that rises in pitch as the glass fills.
+  // Tiếng rót: nhiễu đã lọc có cao độ tăng dần khi ly đầy lên.
   const pour = a.noise(a.buf.white);
   const tone = biquad(ctx, 'bandpass', 700, 1.4);
   tone.frequency.setValueAtTime(700, t0 + 0.35);
@@ -90,11 +90,11 @@ export function pour(a: AudioCore, at: Pos) {
   pour.stop(t0 + 1.3);
   wobble.start(t0 + 0.35);
   wobble.stop(t0 + 1.3);
-  // Slid across the bar to you.
+  // Đẩy ly dọc quầy bar về phía bạn.
   a.clink(out, t0 + 1.45, 3900, 0.08);
 }
 
-/** Hic! One too many. */
+/** Nấc! Quá chén rồi. */
 export function hiccup(a: AudioCore) {
   const ctx = a.ctx;
   if (!ctx) return;
@@ -113,7 +113,7 @@ export function hiccup(a: AudioCore) {
   o.connect(biquad(ctx, 'bandpass', 1100, 2.5)).connect(g).connect(a.ambience);
   o.start(t0);
   o.stop(t0 + 0.14);
-  // The catch in the throat, just before it.
+  // Tiếng nghẹn trong cổ họng ngay trước tiếng nấc.
   const n = a.noise(a.buf.white);
   const ng = ctx.createGain();
   envelope(ng.gain, t0 - 0.015, [

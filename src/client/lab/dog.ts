@@ -1,24 +1,24 @@
-// The dog lab, for checking the dog's models by eye (Vite dev only, it isn't built: http://localhost:5173/lab/dog.html).
-// One real Dog for each thing it does, side by side, lit and outlined like the office. Query params:
-//   breed=<breed>|all           which breed (dog-<breed>.glb, the pup by default), or a row of each, front to back
-//                               (with act=, side by side)
-//   coat=<n>                    which of DOG_COATS they wear
-//   theme=halloween|christmas   dressed up for a holiday
-//   act=<act>                   just that one, close up (stand, walk, run, wag, sniff, sit, bark, lie, nap)
-//   face=<radians>              which way they face: 0 looks at the camera, the default is three-quarters
-//   walk=<m/s>, run=<m/s>       how fast the walker and the runner go (the server's TROT is 1.3, RUN 3.4)
-//   roam=1                      close up on the walker or runner, it really goes (the camera follows),
-//                               to see its paws against the floor's grid, and __ready.slip says how fast
-//                               each paw still moves when it's down (0 when they keep pace with the floor)
-//   floor=0                     no floor, only its grid, to see what goes under it
-//   proxies=1                   shows the capsules the mouse picks it by
-//   cycle=<seconds>             each dog moves on to the next act this often, to watch the clips fade
-//   swap=<breed>[,<breed>...]   once they're in, every dog turns into this breed, as a floor's dog does when
-//                               someone takes the elevator to another floor, or into each in turn without
-//                               waiting (riding past floors): they should end up the last; __ready.swap says
-//                               how that went
-//   t=<seconds>                 steps every dog to t at 60 fps and draws one frame, for screenshots
-// Once it has drawn, window.__ready holds what it found in each model, to check against the contract.
+// Phòng thử chú chó, dùng để kiểm tra các mô hình chó bằng mắt (chỉ chạy trong Vite dev, không build: http://localhost:5173/lab/dog.html).
+// Một chú Dog thật cho mỗi hành động, xếp cạnh nhau, ánh sáng và viền giống văn phòng. Tham số truy vấn:
+//   breed=<breed>|all           chọn giống chó (dog-<breed>.glb, mặc định là pup), hoặc xếp mỗi giống một hàng từ trước ra sau
+//                               (khi có act=, xếp cạnh nhau)
+//   coat=<n>                    chọn màu lông trong DOG_COATS
+//   theme=halloween|christmas   mặc trang phục ngày lễ
+//   act=<act>                   chỉ hiện một hành động đó ở góc cận cảnh (stand, walk, run, wag, sniff, sit, bark, lie, nap)
+//   face=<radians>              hướng mặt của chó: 0 là nhìn thẳng vào camera, mặc định là góc ba phần tư
+//   walk=<m/s>, run=<m/s>       tốc độ đi bộ và chạy (trên máy chủ TROT là 1.3, RUN là 3.4)
+//   roam=1                      cận cảnh chó đi bộ hoặc chạy thật (camera đi theo),
+//                               để quan sát bàn chân trên lưới sàn, và __ready.slip cho biết vận tốc
+//                               từng bàn chân khi đang chạm đất (bằng 0 khi khớp hoàn toàn với mặt sàn)
+//   floor=0                     ẩn mặt sàn, chỉ giữ lưới để xem phần nằm dưới sàn
+//   proxies=1                   hiện các hình viên nang dùng để chuột chọn trúng chú chó
+//   cycle=<seconds>             mỗi chú chó chuyển sang hành động kế tiếp sau từng này giây, để xem chuyển mượt giữa các clip
+//   swap=<breed>[,<breed>...]   sau khi tải xong, mọi chú chó đổi sang giống này, giống như chú chó của tầng khi
+//                               ai đó đi thang máy sang tầng khác, hoặc đổi liên tiếp không chờ
+//                               (đi ngang qua các tầng): cuối cùng phải ra giống cuối; __ready.swap cho biết
+//                               kết quả ra sao
+//   t=<seconds>                 chạy mọi chú chó đến thời điểm t ở 60 fps và vẽ một khung hình để chụp ảnh
+// Sau khi vẽ xong, window.__ready chứa thông tin đọc được từ mỗi mô hình để đối chiếu với đặc tả.
 
 import * as THREE from 'three';
 import { DOG_BREEDS, dogBreed, type DogBreed, type DogState } from '../../shared/dog';
@@ -29,7 +29,7 @@ import { stage } from './stage';
 
 const ACTS = ['stand', 'walk', 'run', 'wag', 'sniff', 'sit', 'bark', 'lie', 'nap'] as const;
 type Act = (typeof ACTS)[number];
-/** Every bone each breed's model should have. */
+/** Mọi xương mà mô hình của từng giống chó cần phải có. */
 const BONES = [
   'root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw', 'eye_L', 'eye_R', 'ear_L', 'ear_tip_L', 'ear_R', 'ear_tip_R',
   'tail_1', 'tail_2', 'tail_3',
@@ -37,7 +37,7 @@ const BONES = [
 ];
 const SOCKETS = ['socket_head', 'socket_back', 'socket_nose', 'socket_neck'];
 const SPACING = 1.3;
-/** How far apart the rows are, front to back, with every breed. */
+/** Khoảng cách giữa các hàng từ trước ra sau khi hiển thị tất cả giống chó. */
 const ROW = 1.6;
 
 const q = new URLSearchParams(location.search);
@@ -52,18 +52,18 @@ const cycle = Number(q.get('cycle') ?? 0);
 const swaps = (q.get('swap') ?? '').split(',').filter(Boolean).map(dogBreed);
 const swapTo = swaps.at(-1) ?? null;
 const stepTo = q.has('t') ? Number(q.get('t')) : null;
-/** How many dogs side by side, and how many rows of them: one act of every breed is one row. */
+/** Số chú chó xếp ngang và số hàng: một hành động cho mọi giống chó sẽ nằm trên một hàng. */
 const across = only ? (breeds.length > 1 ? breeds.length : 1) : ACTS.length;
 const rows = only ? 1 : breeds.length;
 
-// ---- Like the office (see stage.ts) ------------------------------------------------------------
+// ---- Giống văn phòng (xem stage.ts) -------------------------------------------------------------
 const { effect, renderer, scene, camera } = stage(document.getElementById('c') as HTMLCanvasElement, q.get('floor') !== '0');
-/** Where the camera looks from and at, beside wherever `at` is. */
+/** Vị trí đặt và hướng nhìn của camera theo vị trí `at`. */
 function aim(at = new THREE.Vector3()) {
   camera.aspect = innerWidth / innerHeight;
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  // Close up on one, or far enough back to fit the whole row (and its name tags) across; the rows behind
-  // are seen over the ones in front.
+  // Cận cảnh nếu chỉ có một chú chó, hoặc lùi đủ xa để vừa cả hàng (cùng bảng tên) theo chiều ngang; các hàng sau
+  // nhìn cao vượt lên trên các hàng trước.
   const d = across === 1 ? 2.6 : Math.max(0.9 / tan, (across * SPACING) / 2 / (tan * camera.aspect)) + (rows - 1) * ROW;
   const middle = at.clone().setZ(at.z - ((rows - 1) * ROW) / 2);
   const y = 0.5;
@@ -75,14 +75,14 @@ function aim(at = new THREE.Vector3()) {
 aim();
 addEventListener('resize', () => aim());
 
-// ---- The dogs -----------------------------------------------------------------------------------
+// ---- Các chú chó --------------------------------------------------------------------------------
 const report: Record<string, unknown> = { breeds, coat, theme, cycle, roam, swap: swaps, t: stepTo };
 const done = (facts: Record<string, unknown>) => {
   Object.assign(report, facts);
   (window as unknown as { __ready: unknown }).__ready = report;
 };
 
-/** One leg of a lab dog's day: already there doing `act`, or (the walker and the runner) forever on its way. */
+/** Một chặng hoạt động của chú chó thử nghiệm: đang thực hiện `act` tại chỗ, hoặc (đi bộ và chạy) đi mãi về phía trước. */
 function legFor(act: Act, breed: DogBreed, x: number, z: number): DogState {
   const at: [number, number] = [x, z];
   const name = breeds.length > 1 ? `${breed} ${act}` : act;
@@ -92,10 +92,10 @@ function legFor(act: Act, breed: DogBreed, x: number, z: number): DogState {
   return { name, coat, breed, speed: 0, elapsed: 0, act, path: [at], face, workerId: act === 'bark' || act === 'nap' ? 'lab' : undefined, petBy: act === 'wag' ? 'you' : undefined };
 }
 
-/** Each breed's material for each skinned part, in the order a copy's parts traverse (the dogs' are repainted). */
+/** Tên vật liệu của từng bộ phận có skin theo từng giống chó, theo đúng thứ tự duyệt bản sao (vì lông chó được tô lại). */
 const partNames = new Map<DogBreed, string[]>();
 
-/** A breed's model as it is in the file: its clips, materials, bones and sockets (a copy of its own, never shown). */
+/** Mô hình gốc của một giống chó trong tệp: các clip, vật liệu, xương và socket (bản sao riêng, không hiển thị). */
 async function inspect(breed: DogBreed) {
   const { scene: model, clips } = await loadModel(`dog-${breed}`);
   model.updateMatrixWorld(true);
@@ -136,10 +136,10 @@ async function inspect(breed: DogBreed) {
 
 const picker = new THREE.Raycaster();
 picker.camera = camera;
-/** A ray's first hit on a dog, past its name tag and bubbles. */
+/** Điểm chạm đầu tiên của tia lên chú chó, bỏ qua bảng tên và bong bóng thoại. */
 const hitOn = (dog: Dog) => picker.intersectObject(dog.root, true).find((h) => !(h.object as THREE.Sprite).isSprite);
 
-/** A dog's picking capsules, as its bones carry them: [radius, length] for each bone. */
+/** Các hình viên nang bắt chuột của chú chó gắn theo xương: [bán kính, chiều dài] cho mỗi xương. */
 function capsules(dog: Dog) {
   const out: Record<string, number[]> = {};
   dog.root.traverse((o) => {
@@ -151,10 +151,10 @@ function capsules(dog: Dog) {
 }
 
 /**
- * Where a dog's skin reaches now, in its own space (x across, y up, z forward); which parts go more
- * than a centimeter under the floor, how many vertices and how deep; how much of it the mouse can
- * pick, as the share of rays from the camera to its skin (every fifth vertex) that hit it, with the
- * bones whose skin the misses were on; and how high its name tag floats.
+ * Phạm vi lớp da của chú chó lúc này trong hệ tọa độ riêng (x ngang, y lên, z tới trước); bộ phận nào chìm quá
+ * một centimet dưới mặt sàn, gồm bao nhiêu đỉnh và sâu bao nhiêu; tỉ lệ phần thân mà chuột có thể
+ * chọn trúng, tính theo tỉ lệ tia từ camera tới lớp da (mỗi 5 đỉnh lấy 1) bắn trúng chó, kèm theo các
+ * xương có vùng da bị hụt tia; và độ cao bảng tên lơ lửng.
  */
 function posed(dog: Dog) {
   const inv = dog.root.matrixWorld.clone().invert();
@@ -198,7 +198,7 @@ function posed(dog: Dog) {
   return { breed: dog.breed, min: round(box.min.toArray()), max: round(box.max.toArray()), tag, sunk, pickable: +(hits / rays).toFixed(3), missed, box };
 }
 
-/** Straight down onto a dog, at a spot in its own space: how high up it's hit, or null for a miss. */
+/** Bắn tia thẳng từ trên xuống chú chó tại một điểm trong hệ tọa độ riêng: trả về độ cao điểm chạm, hoặc null nếu trượt. */
 function pick(dog: Dog, x: number, z: number): number | null {
   const from = new THREE.Vector3(x, 0, z).applyMatrix4(dog.root.matrixWorld).setY(3);
   picker.set(from, new THREE.Vector3(0, -1, 0));
@@ -220,7 +220,7 @@ try {
       const z = only ? 0 : -b * ROW;
       const dog = new Dog(sounds, () => false);
       const leg = legFor(act, breed, x, z);
-      // Dressed and sent on its way before its model is in, like the office does on connect.
+      // Mặc trang phục và giao chặng di chuyển trước khi mô hình tải xong, giống cách văn phòng làm lúc mới kết nối.
       dog.setCostume(theme);
       dog.sync(leg, performance.now());
       dog.update(0);
@@ -235,7 +235,7 @@ try {
 
   let clock = 0;
   let turn = 0;
-  /** Roaming: how fast each paw bone goes over the floor, frame by frame, once it's well under way. */
+  /** Chế độ đi lang thang: tốc độ di chuyển trên mặt sàn của từng xương bàn chân qua từng khung hình khi đã chạy ổn định. */
   const PAWS = ['front_paw_L', 'front_paw_R', 'back_paw_L', 'back_paw_R'];
   let paws = PAWS.map((name) => ({ name, bone: dogs[0].dog.root.getObjectByName(name), was: new THREE.Vector3(), speeds: [] as number[] }));
   const step = (dt: number) => {
@@ -246,8 +246,8 @@ try {
         d.act = ACTS[(first + i + next) % ACTS.length];
         d.leg = legFor(d.act, d.breed, d.x, d.z);
       }
-      // The walker and the runner start their (very long) legs over every frame, so they keep on
-      // the spot, or roaming, are put `clock` seconds along them.
+      // Chó đi bộ và chạy đặt lại chặng (rất dài) ở mỗi khung hình để đứng nguyên tại
+      // chỗ, hoặc ở chế độ roam sẽ được đặt tại vị trí ứng với `clock` giây trên chặng.
       if (next !== turn || d.act === 'walk' || d.act === 'run') d.dog.sync(d.leg, performance.now() - (roam ? clock * 1000 : 0));
       d.dog.update(dt);
     });
@@ -263,14 +263,14 @@ try {
     }
   };
 
-  // Every dog turns into another breed, the way a floor's dog does when you ride to another floor: how
-  // long until they all have it on, and what the renderer holds before and after (once it has drawn both).
+  // Mọi chú chó đổi sang giống khác, giống cách chú chó của tầng đổi khi bạn đi thang máy sang tầng khác: đo xem
+  // mất bao lâu để tất cả đổi xong, và bộ nhớ renderer nắm giữ trước và sau (khi đã vẽ cả hai).
   if (swapTo) {
     step(1 / 60);
     effect.render(scene, camera);
     const before = { ...renderer.info.memory };
     const from = performance.now();
-    // Each breed's load resolves true only for the last one asked for.
+    // Mỗi lượt tải giống chó chỉ trả về true cho giống được yêu cầu sau cùng.
     const loads = swaps.map((breed) => {
       for (const d of dogs) {
         d.breed = breed;
@@ -300,10 +300,10 @@ try {
     const out: Record<string, unknown> = {};
     for (const d of dogs) {
       const { box, ...bounds } = posed(d.dog);
-      // Down through its middle, and near its front and back ends (the forepaws, lying down).
+      // Bắn tia xuống qua chính giữa, cùng gần đầu trước và đầu sau (hai chân trước khi nằm).
       const x = (box.min.x + box.max.x) / 2;
       const along = (k: number) => pick(d.dog, x, THREE.MathUtils.lerp(box.min.z, box.max.z, k));
-      // What the office's crosshair pays each frame it's on the dog: a ray from the camera through its middle.
+      // Chi phí tâm ngắm của văn phòng ở mỗi khung hình khi chỉ vào chú chó: một tia từ camera đi qua giữa thân.
       const ndc = d.dog.root.localToWorld(new THREE.Vector3(x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2)).project(camera);
       picker.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
       const began = performance.now();
@@ -311,11 +311,11 @@ try {
       const pickMs = +((performance.now() - began) / 20).toFixed(2);
       out[breeds.length > 1 ? `${d.breed} ${d.act}` : d.act] = { ...bounds, pickMs, picks: { back: along(0.15), middle: along(0.5), front: along(0.85) } };
     }
-    // Slowest it goes while it's down (the fifth percentile, so one odd frame doesn't count).
+    // Tốc độ chậm nhất khi bàn chân đặt xuống (phân vị thứ 5 để loại trừ một khung hình bất thường).
     const slip = Object.fromEntries(paws.filter((p) => p.speeds.length).map((p) => [p.name, +[...p.speeds].sort((a, b) => a - b)[Math.floor(p.speeds.length * 0.05)].toFixed(3)]));
     return { posed: out, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, ...(roam ? { slip } : {}) };
   };
-  document.getElementById('info')!.textContent = [breeds.join(' '), swapTo && `swap to ${swapTo}`, `coat ${coat}`, theme, cycle && `cycle ${cycle}s`, stepTo !== null && `t=${stepTo}s`]
+  document.getElementById('info')!.textContent = [breeds.join(' '), swapTo && `đổi sang ${swapTo}`, `lông ${coat}`, theme, cycle && `chu kỳ ${cycle}s`, stepTo !== null && `t=${stepTo}s`]
     .filter(Boolean)
     .join('  ');
   if (q.get('proxies') === '1') {

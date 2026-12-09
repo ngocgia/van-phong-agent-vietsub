@@ -3,16 +3,16 @@ import type { Ctx } from '../../core/context';
 import { hintTitle, key, onE } from '../../core/hint';
 import { toast } from '../../ui/dom';
 
-// The kinds of thing you can use that this defines (see InteractKinds in world/types.ts).
+// Các loại đối tượng có thể tương tác được định nghĩa tại đây (xem InteractKinds trong world/types.ts).
 declare module '../../world/types' {
   interface InteractKinds {
     smoke: true;
   }
 }
 
-/** Smoke breaks out on the balcony, at the ashtray: the cigarette burns down by itself, and goes out if you take it inside. */
+/** Nghỉ hút thuốc ngoài ban công, tại gạt tàn: điếu thuốc tự cháy hết và sẽ tắt nếu bạn mang vào trong nhà. */
 export function installSmoke(ctx: Ctx) {
-  /** When your smoke break ends by itself (performance.now()), or 0 when you're not on one. */
+  /** Thời điểm giờ nghỉ hút thuốc tự kết thúc (performance.now()), hoặc 0 khi không đang hút. */
   let smokeBreakUntil = 0;
   const SMOKE_BREAK_MS = 90_000;
 
@@ -24,39 +24,39 @@ export function installSmoke(ctx: Ctx) {
     ctx.net.send({ t: 'act', smoke: on });
   }
 
-  /** Out on the balcony (a little slack at the door), where smoking is allowed. */
+  /** Ở ngoài ban công (chừa thêm một chút ở cửa), nơi được phép hút thuốc. */
   function onBalcony(): boolean {
     const p = ctx.player.pos;
     return ctx.inOffice() && p.y > -0.5 && p.y < 2 && p.x > BALCONY.minX - 0.5 && p.x < BALCONY.maxX + 0.5 && p.z > BALCONY.minZ - 0.8 && p.z < BALCONY.maxZ + 0.5;
   }
 
-  /** Ends the break when the cigarette burns down, or when you take it back inside. */
+  /** Kết thúc giờ nghỉ khi điếu thuốc cháy hết hoặc khi bạn mang vào lại trong nhà. */
   function checkSmokeBreak(now: number) {
     if (!smokeBreakUntil) return;
     if (!onBalcony()) {
       setSmoking(false);
-      toast('🚭 No smoking inside, so you put it out');
+      toast('🚭 Cấm hút thuốc trong nhà, nên bạn đã dập tắt điếu thuốc');
     } else if (now > smokeBreakUntil) {
       setSmoking(false);
-      toast("That one's done. Back to work!");
+      toast("Hút xong điếu này rồi. Quay lại làm việc thôi!");
     }
   }
   ctx.ticks.add('world', ({ now }) => checkSmokeBreak(now));
   ctx.interactions.define('smoke', {
     reach: 3,
-    hint: () => ({ k: String(smokeBreakUntil > 0), parts: [hintTitle('🚬 Ashtray'), key('E', smokeBreakUntil ? 'Stub it out' : 'Take a smoke break')] }),
+    hint: () => ({ k: String(smokeBreakUntil > 0), parts: [hintTitle('🚬 Gạt tàn'), key('E', smokeBreakUntil ? 'Dập tắt thuốc' : 'Nghỉ hút thuốc')] }),
     use: onE(() => {
       if (smokeBreakUntil) {
         setSmoking(false);
-        toast('You stub it out in the ashtray');
+        toast('Bạn dập tắt điếu thuốc vào gạt tàn');
       } else {
         setSmoking(true);
-        toast('🚬 Smoke break');
+        toast('🚬 Nghỉ hút thuốc');
       }
     }),
   });
 
-  /** Puts it out, if you're on a smoke break: something else is taking you away (the golf tee, another map). */
+  /** Dập tắt thuốc nếu bạn đang nghỉ hút thuốc: có việc khác đưa bạn đi nơi khác (khu đánh golf, bản đồ khác). */
   function stop() {
     if (smokeBreakUntil) setSmoking(false);
   }

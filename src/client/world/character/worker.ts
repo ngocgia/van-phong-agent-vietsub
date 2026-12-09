@@ -14,11 +14,11 @@ import { DEAD, STARVED, bones, crossedEyes, slump } from './worker-jail';
 import { packUp, waddle, type Leaving } from './worker-leave';
 import { dressUp, growBeard, wearGarb } from './worker-dress';
 
-/** The little Claude worker that sits at a desk. Forward is +z. */
+/** Nhân viên Claude nhỏ ngồi ở bàn. Phía trước là +z. */
 export class Worker {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
-  /** Its moving parts, for what poses them from the other files here (a dance, a cell, a costume). */
+  /** Các bộ phận chuyển động, dành cho các tệp khác ở đây tạo tư thế (nhảy múa, phòng giam, trang phục). */
   private rig: WorkerRig;
   private bulb: THREE.MeshToonMaterial;
   private bulbMesh: THREE.Mesh;
@@ -26,75 +26,75 @@ export class Worker {
   private armR: THREE.Object3D;
   private bubble: THREE.Sprite | null = null;
   private bubbleKey = '';
-  /** The bubble is a task card: it hangs from its tail instead of floating. */
+  /** Bong bóng là thẻ nhiệm vụ: treo từ đuôi thay vì lơ lửng. */
   private bubbleIsCard = false;
   private task: WorkerTask | undefined;
-  /** Its pull request, open or merged: its bubble is outlined (and labelled, while it rests) to match. */
+  /** Yêu cầu hợp nhất đang mở hoặc đã hợp nhất: bong bóng có viền (và nhãn khi nghỉ) tương ứng. */
   private pr: WorkerPr | undefined;
-  /** Its worktree was deleted outside the office (WorkerInfo.lost): its bubble says so until it's fixed. */
+  /** Worktree bị xóa bên ngoài văn phòng (WorkerInfo.lost): bong bóng báo điều đó cho đến khi được khắc phục. */
   private lost = false;
   private nameTag: THREE.Sprite | null = null;
   private eyes: THREE.Mesh[] = [];
   private blinkAt = Math.random() * 4;
   status: WorkerStatus = 'starting';
   bouncing = false;
-  /** You're close enough to read its card: it lands the hop it's in and stands still until you walk away. */
+  /** Bạn đủ gần để đọc thẻ: nhân viên hoàn tất cú nhảy hiện tại rồi đứng yên đến khi bạn đi xa. */
   held = false;
   private bounceT = 0;
   private spawnT = 0;
-  /** Seconds left jumping for joy (its pull request just merged). */
+  /** Số giây nhảy mừng còn lại (yêu cầu hợp nhất vừa được hợp nhất). */
   private cheerT = 0;
-  /** Up on its desk dancing (a pull request merged): where, and how many seconds in. */
+  /** Đứng trên bàn nhảy múa (một yêu cầu hợp nhất đã được hợp nhất): vị trí và số giây đã trôi qua. */
   private dancing: Dancing | null = null;
   private pupils: THREE.Mesh[] = [];
   private feet: THREE.Mesh[] = [];
-  /** Sent home: the box of its things in its arms, and how far into its waddle it is. */
+  /** Được cho về: hộp đồ trong tay và tiến độ bước đi lạch bạch. */
   private leaving: Leaving | null = null;
-  /** On its way out (sent home) or in (called to a meeting): it waddles along instead of standing. */
+  /** Đang đi ra (được cho về) hoặc đi vào (được gọi họp): bước lạch bạch thay vì đứng yên. */
   walking = false;
-  /** What its latest tool call was (see setAction), and what it's acting out right now. */
+  /** Lần gọi công cụ gần nhất (xem setAction) và hành động đang được diễn hoạt. */
   private nextAction: WorkerAction | undefined;
   private action: WorkerAction | undefined;
   private actionT = 0;
-  /** How much of each act is in its stance right now, blending from one to the next. */
+  /** Tỷ lệ của từng hành động trong tư thế hiện tại, hòa trộn từ hành động này sang hành động khác. */
   private acts = new Map<Act, number>();
   private stance = {} as Stance;
   private blend = {} as Stance;
-  /** Seconds it has been waiting on you, for the jump / tap-its-foot cycle. */
+  /** Số giây đã chờ bạn, dùng cho chu kỳ nhảy / gõ chân. */
   private waitT = 0;
   private turnY = 0;
-  /** Seconds into its finishing spin, or -1. */
+  /** Số giây đã trôi qua trong vòng xoay kết thúc, hoặc -1. */
   private twirlT = -1;
   private flipT = 0;
   private papers: ReturnType<typeof papers>;
   private globe: ReturnType<typeof globe>;
-  /** Beside its laptop, where the globe floats (see setPropSpot). */
+  /** Cạnh máy tính xách tay, nơi quả địa cầu lơ lửng (xem setPropSpot). */
   private spot = new THREE.Vector3(-1, 1.1, 1.3);
   private skin: THREE.MeshToonMaterial;
-  /** Dressed up for a holiday (see setCostume), and what it's wearing. */
+  /** Hóa trang dịp lễ (xem setCostume) và những món đang mặc. */
   private costume: Theme | null = null;
   private outfit: THREE.Object3D[] = [];
-  /** Where it is in its own shamble, so a room full of zombies doesn't sway in step. */
+  /** Pha chuyển động lảo đảo riêng, để cả phòng thây ma không đung đưa cùng nhịp. */
   private phase = Math.random() * Math.PI * 2;
-  /** How far through its stride it is, walking in. */
+  /** Tiến độ sải bước khi đi vào. */
   private stride = 0;
-  /** How quick its steps are, next to a walk: more running, less shuffling (see Court). */
+  /** Tốc độ bước so với đi bộ: chạy nhiều hơn, lê bước ít hơn (xem Court). */
   gait = 1;
-  /** Its headset, which a peasant doesn't wear. */
+  /** Bộ tai nghe mà nông dân không đeo. */
   private headset: THREE.Object3D[] = [];
-  /** What it wears on the map it's on (see setOutfit): a peasant's smock and coif, or its own skin. */
+  /** Trang phục theo bản đồ hiện tại (xem setOutfit): áo rộng và mũ trùm của nông dân, hoặc chỉ có da gốc. */
   private garb: PeasantGarb | null = null;
-  /** How worn out it looks, 0–1 (see setAge), and the beard, brows and dirt that show it. */
+  /** Vẻ mệt mỏi, 0–1 (xem setAge), cùng bộ râu, lông mày và vết bẩn thể hiện điều đó. */
   private age = 0;
   private whiskers: Beard | null = null;
   private dirt: { part: THREE.Object3D; at: number }[] = [];
-  /** Locked up in a dungeon (see setJailed): how thin it's got, whether it's starved to death yet, and how far it has rotted since. */
+  /** Bị giam trong ngục (xem setJailed): mức gầy gò, đã chết đói chưa và mức phân hủy kể từ đó. */
   private jailed: { thin: number; dead: boolean; rot: number } | null = null;
-  /** Which way it keeled over when it died, and what's left of it after: X for eyes, and its bones. */
+  /** Hướng ngã khi chết và những gì còn lại sau đó: mắt hình chữ X và bộ xương. */
   private fell = 1;
   private crosses: THREE.Object3D[] = [];
   private skeleton: THREE.Group | null = null;
-  /** Something it's muttering in its cell, and for how many more seconds. */
+  /** Điều đang lẩm bẩm trong phòng giam và số giây còn lại. */
   private mutterT = 0;
   private label = '';
 
@@ -107,10 +107,10 @@ export class Worker {
     const ink = toon('#1d1d1d');
 
     this.root.add(this.body);
-    // Bean-shaped body
+    // Cơ thể hình hạt đậu
     const bean = mesh(new THREE.CapsuleGeometry(0.28, 0.3, 8, 16), skin, 0, 0.55, 0);
     this.body.add(bean);
-    // Big cartoon eyes
+    // Đôi mắt hoạt hình to
     for (const sx of [-1, 1]) {
       const eye = mesh(new THREE.SphereGeometry(0.09, 12, 10), white, sx * 0.11, 0.7, 0.23, false);
       eye.scale.z = 0.6;
@@ -120,7 +120,7 @@ export class Worker {
       this.eyes.push(eye, pupil);
       this.pupils.push(pupil);
     }
-    // Headset: band + mic
+    // Bộ tai nghe: vòng đeo + micrô
     const band = mesh(new THREE.TorusGeometry(0.29, 0.025, 6, 20, Math.PI), toon('#2b2d42'), 0, 0.72, 0, false);
     band.rotation.y = Math.PI / 2;
     this.body.add(band);
@@ -130,7 +130,7 @@ export class Worker {
       this.body.add(cup);
       this.headset.push(cup);
     }
-    // Antenna with status bulb
+    // Ăng-ten có đèn trạng thái
     this.body.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), toon('#2b2d42'), 0, 1.07, 0, false));
     this.bulb = toonUnique(STATUS_BULB.starting);
     this.bulb.emissive = new THREE.Color(STATUS_BULB.starting).multiplyScalar(0.6);
@@ -152,7 +152,7 @@ export class Worker {
       this.feet.push(foot);
     }
 
-    // What it acts out with: papers in its hands, and a globe beside its laptop.
+    // Đạo cụ để diễn hoạt: giấy tờ trong tay và quả địa cầu cạnh máy tính xách tay.
     this.papers = papers();
     this.papers.group.position.set(0, 0.86, 0.4);
     this.papers.group.rotation.x = 0.35;
@@ -165,35 +165,35 @@ export class Worker {
     this.setName(name);
   }
 
-  /** Where the globe floats, in its own space: beside its laptop, where the card over its head doesn't hide it. */
+  /** Vị trí quả địa cầu lơ lửng trong không gian riêng: cạnh máy tính xách tay, nơi thẻ trên đầu không che khuất. */
   setPropSpot(at: THREE.Vector3) {
     this.spot.copy(at);
   }
 
-  /** What its latest tool call was, to act out while it's working. */
+  /** Lần gọi công cụ gần nhất, để diễn hoạt khi đang làm việc. */
   setAction(action: WorkerAction | undefined) {
     this.nextAction = action;
   }
 
-  /** Just finished: a quick spin and a hop. */
+  /** Vừa hoàn thành: xoay nhanh một vòng và nhảy lên. */
   celebrate() {
     this.twirlT = 0;
     this.cheer(1.2);
   }
 
-  /** Dresses it up for a holiday (a zombie for Halloween, an elf for Christmas), or back in its own skin (null). */
+  /** Hóa trang dịp lễ (thây ma vào Halloween, yêu tinh vào Giáng sinh), hoặc trở lại màu da gốc (null). */
   setCostume(theme: Theme | null) {
     if (theme === this.costume) return;
     this.costume = theme;
     undress(this.outfit);
     dressUp(this.rig, theme, this.color, this.outfit);
-    // An elf's hat goes on over the coif.
+    // Mũ yêu tinh được đội bên ngoài mũ trùm.
     if (this.garb) this.garb.cap.visible = theme !== 'christmas';
   }
 
   /**
-   * Dresses it for the map it's on: a peasant's smock, rope belt and coif, in place of its headset,
-   * or back in just its own skin (null).
+   * Thay trang phục theo bản đồ hiện tại: áo rộng, thắt lưng dây thừng và mũ trùm của nông dân thay cho bộ tai nghe,
+   * hoặc trở lại chỉ có da gốc (null).
    */
   setOutfit(outfit: 'peasant' | null) {
     if (!!this.garb === (outfit === 'peasant')) return;
@@ -214,9 +214,9 @@ export class Worker {
   }
 
   /**
-   * How worn out it looks, 0 (fresh) to 1 (it's worked for as long as the map says a worker can
-   * before it's spent): its beard grows out and goes grey, it gets grubby and patched, it droops,
-   * and it slows down.
+   * Vẻ mệt mỏi, từ 0 (sung sức) đến 1 (đã làm việc hết thời gian mà bản đồ quy định cho nhân viên
+   * trước khi kiệt sức): râu dài ra và bạc đi, người lấm lem, quần áo chắp vá, dáng rũ xuống,
+   * và di chuyển chậm lại.
    */
   setAge(k: number, force = false) {
     const age = Math.max(0, Math.min(1, k));
@@ -233,7 +233,7 @@ export class Worker {
     if (this.garb) wearGarb(this.garb, age);
   }
 
-  /** How fast it walks, next to a fresh worker: a worn-out one shuffles. */
+  /** Tốc độ đi so với nhân viên sung sức: nhân viên kiệt sức sẽ lê bước. */
   get pace(): number {
     return 1 - 0.3 * this.age;
   }
@@ -262,36 +262,36 @@ export class Worker {
     this.bulb.emissive.set(c).multiplyScalar(0.7);
   }
 
-  /** Jumps for joy, arms up, for a few seconds. */
+  /** Nhảy mừng, giơ hai tay lên trong vài giây. */
   cheer(seconds = 3) {
     this.cheerT = seconds;
   }
 
   /**
-   * Hops up on to `stage` (its desk), dances for a few seconds with its light flashing like a disco
-   * ball, and hops back down into its seat. Asked again mid-dance, it stays up and dances on.
+   * Nhảy lên `stage` (bàn của mình), nhảy múa vài giây với đèn chớp như quả cầu
+   * vũ trường, rồi nhảy xuống ghế. Nếu được yêu cầu lại khi đang nhảy, nhân viên ở trên đó và tiếp tục nhảy.
    */
   dance(stage: Stage) {
     if (this.leaving) return;
     const d = this.dancing;
     if (!d) {
       this.dancing = { stage, t: 0 };
-      // The dance has a twirl of its own, so a finishing spin it cut into doesn't play after it.
+      // Điệu nhảy có vòng xoay riêng, nên vòng xoay kết thúc bị ngắt sẽ không diễn ra sau đó.
       this.twirlT = -1;
     } else if (d.t > DANCE.up + DANCE.moves) {
-      // On its way down: back up from wherever it is in the air.
+      // Đang hạ xuống: bật lên lại từ vị trí hiện tại trên không.
       d.t = DANCE.up * (1 - (d.t - DANCE.up - DANCE.moves) / DANCE.down);
     } else d.t = Math.min(d.t, DANCE.up);
   }
 
-  /** Back in its seat at once, mid-dance or not (it's being sent home). */
+  /** Trở về ghế ngay, dù đang nhảy hay không (nhân viên được cho về). */
   stopDancing() {
     if (!this.dancing) return;
     this.dancing = null;
     this.settle();
   }
 
-  /** What it's working on, shown on a card over its head in place of the status bubble. */
+  /** Công việc đang làm, hiển thị trên thẻ phía trên đầu thay cho bong bóng trạng thái. */
   setTask(task: WorkerTask | undefined) {
     this.task = task;
     this.drawBubble();
@@ -307,7 +307,7 @@ export class Worker {
     this.drawBubble();
   }
 
-  /** Sent home: its light goes out, its face falls, and its things pop into a box in its arms. `farewell` goes over its head. */
+  /** Được cho về: đèn tắt, mặt xị xuống và đồ đạc bật hiện trong hộp trên tay. `farewell` xuất hiện trên đầu. */
   leave(farewell: string) {
     if (this.leaving) return;
     this.bouncing = false;
@@ -332,7 +332,7 @@ export class Worker {
     this.leaving = { box: packUp(this.rig), boxT: 0, stride: 0 };
   }
 
-  /** On its way out: says something else over its head in place of its farewell (or whatever was over it, before it packed up). */
+  /** Đang đi ra: nói câu khác trên đầu thay lời tạm biệt (hoặc nội dung có trước khi đóng gói đồ đạc). */
   say(text: string) {
     if (this.bubble) {
       this.root.remove(this.bubble);
@@ -362,9 +362,9 @@ export class Worker {
   }
 
   /**
-   * Locked up in a dungeon for good (see shared/maps/dungeon.ts): sitting slumped on the floor of its
-   * cell, thinner the longer it's been there (`thin`, 0–1), then dead, keeled over, then rotting down
-   * to its bones (`rot`, 0–1). Its light's out, and nothing it was doing shows any more.
+   * Bị giam vĩnh viễn trong ngục (xem shared/maps/dungeon.ts): ngồi rũ trên nền phòng
+   * giam, càng lâu càng gầy (`thin`, 0–1), rồi chết, đổ gục, sau đó phân hủy
+   * chỉ còn xương (`rot`, 0–1). Đèn tắt và mọi hoạt động trước đó không còn hiển thị.
    */
   setJailed(k: { thin: number; dead: boolean; rot: number }) {
     const first = !this.jailed;
@@ -386,7 +386,7 @@ export class Worker {
       this.bubbleKey = 'jailed';
       this.fell = Math.random() < 0.5 ? -1 : 1;
     }
-    // Pale and sallow as it starves, grey-green once it's dead, and darker as it rots.
+    // Da nhợt nhạt, vàng vọt khi đói, chuyển xanh xám khi chết và sẫm dần khi phân hủy.
     this.skin.color.set(this.color).lerp(STARVED, 0.55 * k.thin);
     if (k.dead) this.skin.color.lerp(DEAD, 0.55 + 0.35 * k.rot);
     if (k.dead && !this.crosses.length) this.crosses.push(...crossedEyes(this.body));
@@ -401,7 +401,7 @@ export class Worker {
     if (stage !== wasStage) this.setName(this.label.replace(/^[☠💀]\uFE0F? /u, '').replace(/^/, stage === 1 ? '☠️ ' : stage === 2 ? '💀 ' : ''));
   }
 
-  /** Mutters something in its cell (only while it's alive). */
+  /** Lẩm bẩm trong phòng giam (chỉ khi còn sống). */
   mutter(text: string, seconds = 4) {
     if (!this.jailed || this.jailed.dead) return;
     if (this.bubble) {
@@ -414,7 +414,7 @@ export class Worker {
     this.mutterT = seconds;
   }
 
-  /** In its cell: slumped against the wall, breathing slow, or keeled over and rotting. */
+  /** Trong phòng giam: ngồi rũ dựa tường, thở chậm, hoặc đổ gục và phân hủy. */
   private languish(dt: number, t: number) {
     const { thin, dead } = this.jailed!;
     slump(this.rig, this.jailed!, this.skeleton, this.fell, this.phase, t);
@@ -436,17 +436,17 @@ export class Worker {
     if (this.leaving) return this.carry(this.leaving, dt, t);
     if (this.dancing) return this.boogie(this.dancing, dt, t);
     this.cheerT = Math.max(0, this.cheerT - dt);
-    // Waiting on you: a couple of seconds of jumping, then arms crossed and a tapping foot, and round again.
+    // Chờ bạn: nhảy vài giây, rồi khoanh tay và gõ chân, sau đó lặp lại.
     this.waitT = this.status === 'needs_input' ? this.waitT + dt : 0;
     const tapping = this.status === 'needs_input' && (this.held || this.waitT % WAIT_CYCLE >= WAIT_HOPS);
-    // Jump up and down when done / waiting on a human (except while held or tapping), or cheering.
+    // Nhảy lên xuống khi xong / chờ người dùng (trừ khi đang đứng yên cho đọc thẻ hoặc gõ chân), hoặc đang reo mừng.
     if (this.bouncing || this.cheerT > 0) {
       const landAt = Math.ceil(this.bounceT / Math.PI) * Math.PI;
       this.bounceT += dt * 7;
       if ((this.held || tapping) && !this.cheerT && this.bounceT >= landAt) this.bounceT = 0;
     } else this.bounceT = 0;
     const hopping = this.bounceT > 0;
-    // Pop-in when hired
+    // Bật hiện khi được thuê
     this.spawnT = Math.min(1, this.spawnT + dt * 2.5);
     const pop = this.spawnT < 1 ? 1 + Math.sin(this.spawnT * Math.PI) * 0.35 : 1;
 
@@ -461,7 +461,7 @@ export class Worker {
       : this.status === 'working' ? (this.action ?? 'type')
       : 'rest';
     const s = this.pose(act, dt, t);
-    // A zombie at rest stands with its arms out in front of it, groping, listing to one side and swaying.
+    // Thây ma lúc nghỉ đứng đưa tay ra trước, quờ quạng, nghiêng sang một bên và đung đưa.
     const shamble = this.costume === 'halloween' ? Math.min(1, this.acts.get('rest') ?? 0) : 0;
     if (shamble > 0) {
       s.armLx += (-1.4 + Math.sin(t * 1.6 + this.phase) * 0.12 - s.armLx) * shamble;
@@ -475,7 +475,7 @@ export class Worker {
     this.armR.position.set(0.3 - s.reach * 0.07, 0.55 - s.drop + s.reach * 0.04, 0.05 + s.reach * 0.14);
     this.feet.forEach((f, i) => f.position.set(i ? 0.12 : -0.12, 0.2 + (i ? s.tap * 0.07 : 0), 0.05 + s.kick + (i ? s.tap * 0.03 : 0)));
     for (const p of this.pupils) p.position.y = 0.7 + s.look - 0.02 * this.age;
-    // Worn out, it hunches over and its eyes droop.
+    // Khi kiệt sức, nhân viên khom người và mắt sụp xuống.
     this.body.rotation.x = s.lean + 0.2 * this.age;
     s.lid = Math.min(s.lid, 1 - 0.38 * this.age);
     let twirl = 0;
@@ -502,7 +502,7 @@ export class Worker {
     this.bulbMesh.scale.setScalar(this.status === 'needs_input' ? 1 + Math.abs(Math.sin(t * 8)) * 0.5 : 1);
     if (this.bubble) this.bubble.position.y = (this.bubbleIsCard ? 1.74 : 1.95) + (hopping ? this.body.position.y : 0) + Math.sin(t * 3) * 0.03;
     if (this.nameTag) this.nameTag.position.y = 1.55 + (hopping ? this.body.position.y : 0);
-    // Walking in to a meeting: the same waddle as on the way out, without the box.
+    // Đi vào cuộc họp: bước lạch bạch như khi đi ra, nhưng không ôm hộp.
     if (this.walking || this.stride) {
       this.stride = this.walking ? this.stride + dt * 9 * this.pace * this.gait : 0;
       const s = Math.sin(this.stride);
@@ -516,12 +516,12 @@ export class Worker {
     }
   }
 
-  /** Eases toward `act`'s stance, out of whatever it was doing before. */
+  /** Chuyển dần từ hành động trước đó sang tư thế của `act`. */
   private pose(act: Act, dt: number, t: number): Stance {
     return blendStance(this.acts, act, dt, t, this.stance, this.blend);
   }
 
-  /** The papers and the globe come and go with the act they belong to. */
+  /** Giấy tờ và quả địa cầu xuất hiện hoặc biến mất theo hành động tương ứng. */
   private props(dt: number, t: number) {
     const show = (prop: THREE.Object3D, act: Act) => {
       const w = this.acts.get(act) ?? 0;
@@ -530,7 +530,7 @@ export class Worker {
       return prop.visible;
     };
     if (show(this.papers.group, 'read')) {
-      // A page every second or so, flipped up and over the top.
+      // Khoảng mỗi giây lật một trang lên qua phía trên.
       this.flipT = (this.flipT + dt) % 1.1;
       const f = Math.min(1, this.flipT / 0.45);
       this.papers.page.rotation.x = -ease(f) * Math.PI * 1.1;
@@ -543,7 +543,7 @@ export class Worker {
     }
   }
 
-  /** Sent home: head hung, the box in its arms, waddling along while `walking`. */
+  /** Được cho về: cúi đầu, ôm hộp trong tay, bước lạch bạch khi `walking`. */
   private carry(l: NonNullable<Worker['leaving']>, dt: number, t: number) {
     waddle(this.rig, l, this.walking, dt);
     this.blink(dt);
@@ -551,7 +551,7 @@ export class Worker {
     if (this.nameTag) this.nameTag.position.y = 1.55;
   }
 
-  /** Up on the desk dancing: hop up, groove side to side, twirl, jump twice, hop back down. */
+  /** Nhảy múa trên bàn: nhảy lên, lắc lư hai bên, xoay vòng, nhảy hai lần rồi nhảy xuống. */
   private boogie(d: NonNullable<Worker['dancing']>, dt: number, t: number): void {
     d.t += dt;
     const { up, moves, down } = DANCE;
@@ -566,7 +566,7 @@ export class Worker {
     if (this.nameTag) this.nameTag.position.y = 1.55 + lift;
   }
 
-  /** Back in its seat, standing straight, its light showing its status again. */
+  /** Trở về ghế, đứng thẳng, đèn lại hiển thị trạng thái. */
   private settle() {
     this.root.position.set(0, 0, 0);
     this.root.rotation.set(0, 0, 0);
@@ -579,7 +579,7 @@ export class Worker {
     this.paintBulb();
   }
 
-  /** `lid` narrows the eyes (1 = wide open) between blinks. */
+  /** `lid` làm mắt hẹp lại (1 = mở to) giữa các lần chớp mắt. */
   private blink(dt: number, lid = 1) {
     this.blinkAt -= dt;
     const blinking = this.blinkAt < 0.12 && this.blinkAt > 0;

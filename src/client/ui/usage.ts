@@ -6,46 +6,46 @@ import { providerUsageState, providerUsageTracked, resolvedProvider } from './pr
 export { fmtCost, fmtTokens, tokensOf };
 
 function displayedCost(u: Usage): string {
-  return u.costKnown === false ? 'cost unavailable' : fmtCost(u.cost);
+  return u.costKnown === false ? 'không có dữ liệu chi phí' : fmtCost(u.cost);
 }
 
 /** e.g. "$0.42 · 38k tokens"; OpenCode's amount is explicitly an estimate. */
 export function usageLabel(u: Usage, provider: AgentProvider = 'claude'): string {
   const money = provider === 'codex' && u.costKnown !== true
-    ? 'cost unavailable'
+    ? 'không có dữ liệu chi phí'
     : u.costKnown === false
-      ? 'cost unavailable'
-      : `${fmtCost(u.cost)}${provider === 'opencode' ? ' reported' : ''}`;
+      ? 'không có dữ liệu chi phí'
+      : `${fmtCost(u.cost)}${provider === 'opencode' ? ' được báo cáo' : ''}`;
   // DeepSeek Harness reports what is in the context window, not a token split.
   if (provider === 'dsh') {
     const window = u.contextSize !== undefined ? ` / ${fmtTokens(u.contextSize)}` : '';
     const spend = u.costKnown === true ? `${fmtCost(u.cost)} · ` : '';
-    return `${u.incomplete ? 'Partial: ' : ''}${spend}${fmtTokens(tokensOf(u))}${window} context`;
+    return `${u.incomplete ? 'Chưa đầy đủ: ' : ''}${spend}${fmtTokens(tokensOf(u))}${window} ngữ cảnh`;
   }
-  return `${u.incomplete ? "Partial: " : ""}${money} · ${fmtTokens(tokensOf(u))} tokens`;
+  return `${u.incomplete ? "Chưa đầy đủ: " : ""}${money} · ${fmtTokens(tokensOf(u))} token`;
 }
 
 /** The breakdown behind a figure, for a tooltip. */
 export function usageTitle(u: Usage, provider: AgentProvider = 'claude'): string {
-  const money = provider === 'codex' && u.costKnown !== true ? 'cost unavailable' : u.costKnown === false ? 'cost unavailable' : fmtCost(u.cost);
+  const money = provider === 'codex' && u.costKnown !== true ? 'không có dữ liệu chi phí' : u.costKnown === false ? 'không có dữ liệu chi phí' : fmtCost(u.cost);
   const calls = provider === 'codex' || u.callsKnown === false
-    ? 'API call count unavailable'
+    ? 'không có số lượt gọi API'
     : provider === 'opencode'
-      ? `${u.calls} reported call${u.calls === 1 ? '' : 's'}`
-      : `${u.calls} API call${u.calls === 1 ? '' : 's'}`;
-  const dshContext = u.contextSize !== undefined ? `${fmtTokens(tokensOf(u))} of ${fmtTokens(u.contextSize)} context tokens` : `${fmtTokens(tokensOf(u))} context tokens`;
+      ? `${u.calls} lượt gọi được báo cáo${u.calls === 1 ? '' : ''}`
+      : `${u.calls} lượt gọi API${u.calls === 1 ? '' : ''}`;
+  const dshContext = u.contextSize !== undefined ? `${fmtTokens(tokensOf(u))} trên ${fmtTokens(u.contextSize)} token ngữ cảnh` : `${fmtTokens(tokensOf(u))} token ngữ cảnh`;
   return [
-    ...(u.incomplete ? ['Partial metrics: some session history is still loading or unavailable.'] : []),
+    ...(u.incomplete ? ['Số liệu chưa đầy đủ: một phần lịch sử phiên vẫn đang tải hoặc không có dữ liệu.'] : []),
     provider === 'codex'
-      ? `Codex root-session metrics; subagent usage is not included; ${money}; ${calls}`
+      ? `Số liệu phiên gốc của Codex; không bao gồm mức sử dụng của agent phụ; ${money}; ${calls}`
       : provider === 'opencode'
-        ? `OpenCode reported estimate ${money}; model/provider estimate, not billing; ${calls}`
+        ? `Ước tính do OpenCode báo cáo: ${money}; do mô hình/nhà cung cấp ước tính, không phải số tiền thanh toán; ${calls}`
         : provider === 'dsh'
-          ? `DeepSeek Harness context usage from ACP: ${dshContext}; session cost ${u.costKnown === true ? money : 'unavailable'}; ${calls}`
-          : `${money} over ${calls}`,
-    `input ${fmtTokens(u.input)} · output ${fmtTokens(u.output)}`,
-    `reasoning ${fmtTokens(u.reasoning ?? 0)}`,
-    `cache write ${fmtTokens(u.cacheWrite)} · cache read ${fmtTokens(u.cacheRead)}`,
+          ? `Mức sử dụng ngữ cảnh DeepSeek Harness từ ACP: ${dshContext}; chi phí phiên ${u.costKnown === true ? money : 'không có dữ liệu'}; ${calls}`
+          : `${money} cho ${calls}`,
+    `đầu vào ${fmtTokens(u.input)} · đầu ra ${fmtTokens(u.output)}`,
+    `suy luận ${fmtTokens(u.reasoning ?? 0)}`,
+    `ghi bộ nhớ đệm ${fmtTokens(u.cacheWrite)} · đọc bộ nhớ đệm ${fmtTokens(u.cacheRead)}`,
   ].join('\n');
 }
 
@@ -144,7 +144,7 @@ export function renderUsage() {
   }
   const head = $('workers-cost');
   head.textContent = now > 0 ? fmtCost(now) : '';
-  head.title = 'Current desks: tracked Claude Code costs plus reported OpenCode and DeepSeek Harness estimates; Codex root-session tokens appear below; sessions with unavailable cost or partial history are excluded.';
+  head.title = 'Các bàn hiện tại: chi phí Claude Code được theo dõi cộng với ước tính do OpenCode và DeepSeek Harness báo cáo; token phiên gốc của Codex được hiển thị bên dưới; không tính các phiên thiếu dữ liệu chi phí hoặc có lịch sử chưa đầy đủ.';
 
   const el = $('usage');
   const any = s.total.calls > 0 || s.budget !== undefined || untracked || currentOpenCodeReports > 0 || openCodeWaiting || currentCodexReports > 0 || codexWaiting || currentDshReports > 0 || dshWaiting;
@@ -158,54 +158,54 @@ export function renderUsage() {
       h(
         'div.row',
         {},
-        h('span', {}, '💸 Claude Code today'),
+        h('span', {}, '💸 Claude Code hôm nay'),
         h('b', { title: usageTitle(s.today, 'claude') }, displayedCost(s.today)),
-        s.budget !== undefined ? h('span.muted', {}, `of ${fmtCost(s.budget)}`) : h('span.muted', {}, `· ${fmtTokens(tokensOf(s.today))} tokens`),
+        s.budget !== undefined ? h('span.muted', {}, `trên ${fmtCost(s.budget)}`) : h('span.muted', {}, `· ${fmtTokens(tokensOf(s.today))} token`),
       ),
     );
   }
   if (s.budget !== undefined) {
     const pct = Math.min(100, (s.today.cost / s.budget) * 100);
-    const state = over ? (s.pauseHiring ? 'Budget spent — no new hires until tomorrow' : 'Budget spent') : `${Math.round(pct)}% of today's budget`;
+    const state = over ? (s.pauseHiring ? 'Đã hết ngân sách — không tuyển thêm nhân viên cho đến ngày mai' : 'Đã hết ngân sách') : `${Math.round(pct)}% ngân sách hôm nay`;
     rows.push(h('div.budget', { class: over ? 'over' : pct >= 80 ? 'near' : '', title: state, role: 'progressbar', 'aria-valuenow': Math.round(pct) }, h('div.fill', { style: `width:${pct}%` })));
   }
-  if (s.total.calls > 0 || s.budget !== undefined) rows.push(h('div.row.muted', { title: usageTitle(s.total, 'claude') }, `Claude Code all time ${displayedCost(s.total)} · ${fmtTokens(tokensOf(s.total))} tokens`));
+  if (s.total.calls > 0 || s.budget !== undefined) rows.push(h('div.row.muted', { title: usageTitle(s.total, 'claude') }, `Claude Code từ trước đến nay ${displayedCost(s.total)} · ${fmtTokens(tokensOf(s.total))} token`));
   if (currentOpenCodeReports > 0) {
-    const amount = currentOpenCodeCostUnknown ? 'cost unavailable' : `${fmtCost(currentOpenCodeCost)} reported`;
+    const amount = currentOpenCodeCostUnknown ? 'không có dữ liệu chi phí' : `${fmtCost(currentOpenCodeCost)} được báo cáo`;
     rows.push(
       h(
         'div.row.muted',
         {
           title: [
-            'OpenCode current-desk metrics are model/provider estimates, not billing.',
-            `input ${fmtTokens(currentOpenCodeInput)} · output ${fmtTokens(currentOpenCodeOutput)}`,
-            `reasoning ${fmtTokens(currentOpenCodeReasoning)}`,
-            `cache write ${fmtTokens(currentOpenCodeCacheWrite)} · cache read ${fmtTokens(currentOpenCodeCacheRead)}`,
+            'Số liệu OpenCode tại các bàn hiện tại là ước tính của mô hình/nhà cung cấp, không phải số tiền thanh toán.',
+            `đầu vào ${fmtTokens(currentOpenCodeInput)} · đầu ra ${fmtTokens(currentOpenCodeOutput)}`,
+            `suy luận ${fmtTokens(currentOpenCodeReasoning)}`,
+            `ghi bộ nhớ đệm ${fmtTokens(currentOpenCodeCacheWrite)} · đọc bộ nhớ đệm ${fmtTokens(currentOpenCodeCacheRead)}`,
           ].join('\n'),
         },
-        `OpenCode ${currentOpenCodeIncomplete ? "partial" : "current desks"} ${amount} · ${fmtTokens(currentOpenCodeTokens)} tokens`,
+        `OpenCode ${currentOpenCodeIncomplete ? "chưa đầy đủ" : "các bàn hiện tại"} ${amount} · ${fmtTokens(currentOpenCodeTokens)} token`,
       ),
     );
   }
-  if (openCodeWaiting) rows.push(h('div.row.muted', { title: 'OpenCode usage appears after its first metrics report.' }, 'OpenCode metrics waiting for first report'));
+  if (openCodeWaiting) rows.push(h('div.row.muted', { title: 'Mức sử dụng OpenCode sẽ xuất hiện sau báo cáo số liệu đầu tiên.' }, 'Số liệu OpenCode đang chờ báo cáo đầu tiên'));
   if (currentCodexReports > 0) {
-    const amount = currentCodexCostUnknown ? 'cost unavailable' : fmtCost(currentCodexCost);
+    const amount = currentCodexCostUnknown ? 'không có dữ liệu chi phí' : fmtCost(currentCodexCost);
     rows.push(
       h(
         'div.row.muted',
         {
           title: [
-            'Codex current-desk metrics cover the root session only; subagent usage is not included; cost is unavailable.',
-            `input ${fmtTokens(currentCodexInput)} · output ${fmtTokens(currentCodexOutput)}`,
-            `reasoning ${fmtTokens(currentCodexReasoning)}`,
-            `cache write ${fmtTokens(currentCodexCacheWrite)} · cache read ${fmtTokens(currentCodexCacheRead)}`,
+            'Số liệu Codex tại các bàn hiện tại chỉ bao gồm phiên gốc; không bao gồm mức sử dụng của agent phụ; không có dữ liệu chi phí.',
+            `đầu vào ${fmtTokens(currentCodexInput)} · đầu ra ${fmtTokens(currentCodexOutput)}`,
+            `suy luận ${fmtTokens(currentCodexReasoning)}`,
+            `ghi bộ nhớ đệm ${fmtTokens(currentCodexCacheWrite)} · đọc bộ nhớ đệm ${fmtTokens(currentCodexCacheRead)}`,
           ].join('\n'),
         },
-        `Codex ${currentCodexIncomplete ? 'partial' : 'current desks'} ${amount} · ${fmtTokens(currentCodexTokens)} tokens`,
+        `Codex ${currentCodexIncomplete ? 'chưa đầy đủ' : 'các bàn hiện tại'} ${amount} · ${fmtTokens(currentCodexTokens)} token`,
       ),
     );
   }
-  if (codexWaiting) rows.push(h('div.row.muted', { title: 'Codex usage appears after its first root-session metrics report; subagent usage is not included.' }, 'Codex metrics waiting for first report'));
+  if (codexWaiting) rows.push(h('div.row.muted', { title: 'Mức sử dụng Codex sẽ xuất hiện sau báo cáo số liệu phiên gốc đầu tiên; không bao gồm mức sử dụng của agent phụ.' }, 'Số liệu Codex đang chờ báo cáo đầu tiên'));
   if (currentDshReports > 0) {
     const context = currentDshContext > 0 ? ` / ${fmtTokens(currentDshContext)}` : '';
     const spend = currentDshCostKnown ? `${fmtCost(currentDshCost)} · ` : '';
@@ -214,17 +214,17 @@ export function renderUsage() {
         'div.row.muted',
         {
           title: [
-            'DeepSeek Harness reports what is in each session\u2019s context window over ACP after a turn; cost appears only when the harness supplies it, and is never billing.',
-            `${currentDshReports} worker${currentDshReports === 1 ? '' : 's'} · ${fmtTokens(currentDshTokens)}${context} context tokens`,
+            'DeepSeek Harness báo cáo nội dung trong cửa sổ ngữ cảnh của từng phiên qua ACP sau mỗi lượt; chi phí chỉ xuất hiện khi công cụ cung cấp và không phải số tiền thanh toán.',
+            `${currentDshReports} nhân viên${currentDshReports === 1 ? '' : ''} · ${fmtTokens(currentDshTokens)}${context} token ngữ cảnh`,
           ].join('\n'),
         },
-        `DeepSeek Harness current desks ${spend}${fmtTokens(currentDshTokens)}${context} context`,
+        `DeepSeek Harness các bàn hiện tại ${spend}${fmtTokens(currentDshTokens)}${context} ngữ cảnh`,
       ),
     );
   }
-  if (dshWaiting) rows.push(h('div.row.muted', { title: 'DeepSeek Harness usage appears after its first ACP usage update.' }, 'DeepSeek Harness metrics waiting for first report'));
+  if (dshWaiting) rows.push(h('div.row.muted', { title: 'Mức sử dụng DeepSeek Harness sẽ xuất hiện sau lần cập nhật mức sử dụng ACP đầu tiên.' }, 'Số liệu DeepSeek Harness đang chờ báo cáo đầu tiên'));
   if (untracked) {
-    rows.push(h('div.row.muted', { title: 'Custom provider usage is not reported by the office.' }, 'Custom usage untracked · budget and totals cover Claude Code only'));
+    rows.push(h('div.row.muted', { title: 'Văn phòng không báo cáo mức sử dụng của nhà cung cấp tùy chỉnh.' }, 'Mức sử dụng tùy chỉnh chưa được theo dõi · ngân sách và tổng số chỉ tính Claude Code'));
   }
   el.replaceChildren(...rows);
 }

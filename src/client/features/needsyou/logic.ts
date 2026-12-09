@@ -1,54 +1,54 @@
 /**
- * What "a worker needs you" works out with nothing to draw: who just started asking, what the banner
- * says about them, and when to ring again. No three.js and no page here, so the tests run it as it is.
+ * Phần xử lý "nhân viên cần bạn" không cần vẽ: ai vừa bắt đầu yêu cầu, dải thông báo
+ * nói gì về họ và khi nào báo lại. Không dùng three.js hay trang web nên kiểm thử chạy trực tiếp.
  */
 import type { WorkerInfo, WorkerStatus } from '../../../shared/protocol';
 import { alertDetail } from '../../../shared/status';
 
-/** How long between reminders while a worker's still waiting on an answer nobody's looking at (ms). */
+/** Khoảng thời gian giữa các lời nhắc khi nhân viên vẫn chờ câu trả lời mà chưa ai xem (ms). */
 export const REMIND_EVERY = 30_000;
 
-/** One wait of a worker's: asking something else later is another one. */
+/** Một lượt chờ của nhân viên: hỏi việc khác sau đó là lượt mới. */
 export const waitKey = (w: WorkerInfo) => `${w.id}@${w.waitingSince ?? w.createdAt}`;
 
-/** Nobody has its terminal open, so nobody's answering it. */
+/** Không ai mở terminal của nhân viên nên chưa ai trả lời họ. */
 export const unattended = (w: WorkerInfo) => w.viewers.length === 0;
 
-/** How long it has waited, for the banner: nothing for the first minute, then "4 min", "1 h 05 min". */
+/** Thời gian chờ cho dải thông báo: phút đầu để trống, sau đó là "4 phút", "1 giờ 05 phút". */
 export function waited(since: number | undefined, now: number): string {
   const min = since === undefined ? 0 : Math.floor((now - since) / 60_000);
   if (min < 1) return '';
-  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+  return min < 60 ? `${min} phút` : `${Math.floor(min / 60)} giờ ${String(min % 60).padStart(2, '0')} phút`;
 }
 
 export interface BannerText {
-  /** The worker it takes you to: whoever has waited longest. */
+  /** Nhân viên sẽ được đưa đến: người chờ lâu nhất. */
   id: string;
   title: string;
-  /** What it's asking, and for how long. */
+  /** Nội dung yêu cầu và thời gian chờ. */
   detail: string;
-  /** How many more are asking, or ''. */
+  /** Số người khác đang yêu cầu, hoặc ''. */
   more: string;
-  /** Changes whenever the banner would read differently. */
+  /** Thay đổi mỗi khi nội dung dải thông báo thay đổi. */
   key: string;
 }
 
-/** What the banner says about `asking` (longest first, see needingYou), or null with nobody to show. */
+/** Nội dung dải thông báo về `asking` (người chờ lâu nhất trước, xem needingYou), hoặc null nếu không có ai. */
 export function bannerText(asking: readonly WorkerInfo[], now: number): BannerText | null {
   const w = asking[0];
   if (!w) return null;
   const ask = alertDetail(w)?.replace(/\s+/g, ' ').trim();
   const detail = [ask && (ask.length > 90 ? `${ask.slice(0, 89)}…` : ask), waited(w.waitingSince, now)].filter(Boolean).join(' · ');
-  const more = asking.length > 1 ? `+${asking.length - 1} more` : '';
-  const title = `${w.name} needs you`;
+  const more = asking.length > 1 ? `+${asking.length - 1} người nữa` : '';
+  const title = `${w.name} cần bạn`;
   return { id: w.id, title, detail, more, key: `${w.id}|${title}|${detail}|${more}` };
 }
 
-/** Tells a worker that has just stopped to ask something from one that was asking already when the page first saw it. */
+/** Phân biệt nhân viên vừa dừng để hỏi với người đã yêu cầu khi trang thấy họ lần đầu. */
 export class Fresh {
   private last = new Map<string, WorkerStatus>();
 
-  /** The workers that started needing you since the last look. */
+  /** Các nhân viên bắt đầu cần bạn kể từ lần kiểm tra trước. */
   take(workers: ReadonlyMap<string, WorkerInfo>): WorkerInfo[] {
     const out: WorkerInfo[] = [];
     for (const w of workers.values()) {
@@ -56,35 +56,35 @@ export class Fresh {
       this.last.set(w.id, w.status);
       if (before !== undefined && before !== w.status && w.status === 'needs_input') out.push(w);
     }
-    // Gone, or on a floor you've left: new to the page if it comes back.
+    // Đã rời đi hoặc ở tầng bạn vừa rời: coi là mới với trang nếu quay lại.
     for (const id of this.last.keys()) if (!workers.has(id)) this.last.delete(id);
     return out;
   }
 }
 
-/** When to ring again: every REMIND_EVERY for as long as someone's asking and nobody's at its terminal. */
+/** Thời điểm báo lại: mỗi REMIND_EVERY khi còn người yêu cầu và chưa ai mở terminal của họ. */
 export class Reminders {
   private last = 0;
   private waiting = false;
 
-  /** The alarm just rang: the next reminder is a whole wait away. */
+  /** Chuông vừa reo: chờ đủ một khoảng mới nhắc tiếp. */
   rang(now: number) {
     this.last = now;
     this.waiting = true;
   }
 
-  /** Nobody the last wait was for is here any more (you've changed floors): the next one starts from scratch. */
+  /** Những người của lượt chờ trước không còn ở đây (bạn đã đổi tầng): lượt tiếp theo bắt đầu lại. */
   quiet() {
     this.waiting = false;
   }
 
-  /** Whether to ring now, for `asking` (the workers that need you). Says yes once per wait. */
+  /** Có báo ngay cho `asking` (các nhân viên cần bạn) không. Chỉ báo một lần mỗi khoảng chờ. */
   due(asking: readonly WorkerInfo[], now: number): boolean {
     if (!asking.some(unattended)) {
       this.waiting = false;
       return false;
     }
-    // Someone's asking again (or was when the page came up): the wait starts here, quietly.
+    // Có người yêu cầu lại (hoặc đã yêu cầu khi mở trang): bắt đầu đếm thời gian chờ tại đây, không phát chuông.
     if (!this.waiting) {
       this.rang(now);
       return false;

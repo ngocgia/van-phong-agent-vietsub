@@ -1,5 +1,5 @@
-// Muse Code: its settings and hooks live in XDG dirs of the office's own (see ../muse.ts), so a
-// worker never edits ~/.config/muse, and report on /hooks/muse. Its spend isn't metered by the office.
+// Muse Code: cài đặt và hook nằm trong các thư mục XDG riêng của văn phòng (xem ../muse.ts), nên
+// nhân viên không bao giờ sửa ~/.config/muse; hook báo cáo qua /hooks/muse. Văn phòng không đo lường chi phí sử dụng của nó.
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -20,7 +20,7 @@ export const muse: ProviderAdapter<undefined, MuseHome> = {
     args.push('--trust-workspace');
     if (resumeSessionId) {
       args.push('resume', resumeSessionId);
-      // Muse resume cannot take a prompt on argv: it's pasted into the TUI after SessionStart.
+      // Lệnh resume của Muse không nhận yêu cầu qua argv: yêu cầu được dán vào TUI sau SessionStart.
       h.pendingPrompt = prompt;
     } else {
       if (info.model) args.push('--model', info.model);
@@ -29,7 +29,7 @@ export const muse: ProviderAdapter<undefined, MuseHome> = {
     }
     return { args, rotateToken: true, env: { XDG_CONFIG_HOME: setup.configHome, XDG_DATA_HOME: setup.dataHome, XDG_STATE_HOME: setup.stateHome } };
   },
-  bootHint: 'Open the terminal: complete login if Muse asks',
+  bootHint: 'Mở terminal: hoàn tất đăng nhập nếu Muse yêu cầu',
   titleNoise: /^muse( code)?$/i,
   hook: {
     strictJson: true,

@@ -12,46 +12,46 @@ import type { DeskView } from '../../world/types';
 import type { World } from '../../world/world';
 
 /*
- * Workers sent home on a map with a script for it (MapPlan.sendHome, see shared/maps/dungeon.ts),
- * acting its steps out one after another: the castle's Kingsguard runs up from the dungeon, the
- * worker packs its things, and it's marched off down the stairs with a hand on its shoulder, thrown
- * into its cell, and the door slams behind it. Each step is a `begin` (once) and a `tick` (each
- * frame, until it's done) below; a new kind of step goes in SEND_HOME_STEPS (shared) and here, and
- * one with much to act out has a file of its own (lockup.ts, the cell; eject.ts, the airlock).
- * A map without a script sees its workers out the office's way (leaving.ts).
+ * Nhân viên được cho về trên bản đồ có kịch bản tương ứng (MapPlan.sendHome, xem shared/maps/dungeon.ts),
+ * thực hiện lần lượt từng bước: đội cận vệ hoàng gia của lâu đài chạy lên từ ngục tối,
+ * nhân viên thu dọn đồ rồi bị áp giải xuống cầu thang với một bàn tay đặt trên vai, bị ném
+ * vào phòng giam và cửa đóng sầm lại phía sau. Mỗi bước gồm `begin` (một lần) và `tick` (mỗi
+ * khung hình, cho tới khi xong) bên dưới; loại bước mới được thêm vào SEND_HOME_STEPS (dùng chung) và ở đây, còn
+ * bước có nhiều diễn biến thì có tệp riêng (lockup.ts cho phòng giam; eject.ts cho khoang khóa khí).
+ * Bản đồ không có kịch bản sẽ cho nhân viên ra về theo cách của văn phòng (leaving.ts).
  */
 
-/** Paces (m/s): the worker's walk (slower the more worn out it is), or at a run; the escort's run to fetch it, and its walk. */
+/** Tốc độ (m/s): nhân viên đi bộ (càng kiệt sức càng chậm) hoặc chạy; người hộ tống chạy tới đón rồi đi bộ. */
 const WALK = 2.3;
 const RUN = 3.8;
 const GUARD_RUN = 4.8;
 const GUARD_WALK = 2.6;
-/** Seconds packing up at its seat, hopping down off it, and shrinking away once it's gone. */
+/** Số giây thu dọn tại ghế, nhảy xuống và thu nhỏ rồi biến mất sau khi rời đi. */
 const PACK = 0.9;
 const HOP = 0.55;
 const GONE = 0.6;
 const LAPTOP_GONE = 0.3;
-/** A worker's feet are this far above its origin (see leaving.ts). */
+/** Chân nhân viên cao hơn gốc tọa độ một khoảng này (xem leaving.ts). */
 const FEET = 0.07;
-/** How far behind the worker its escort walks, a hand on its shoulder. */
+/** Khoảng cách người hộ tống đi sau nhân viên, với một tay đặt trên vai. */
 const BEHIND = 0.8;
-/** The most escorts out at once: anyone else sent home meanwhile waits for one. */
+/** Số người hộ tống tối đa cùng làm nhiệm vụ: ai được cho về trong lúc đó phải chờ có người rảnh. */
 const GUARDS = 4;
-const FAREWELLS = ['😢 bye, everyone', '🥲 it was fun', '📦 welp', '😞 cleaning out my desk', '🥺 but my PR…'];
+const FAREWELLS = ['😢 chào tạm biệt mọi người', '🥲 đã vui lắm', '📦 thôi vậy', '😞 đang dọn bàn của mình', '🥺 nhưng PR của tôi…'];
 
 export class Sendoffs {
   private list: Sendoff[] = [];
   private guards: Guard[] = [];
   private guardsOf: World | null = null;
-  /** What the steps with files of their own are handed (see StepHost). */
+  /** Những gì được truyền cho các bước có tệp riêng (xem StepHost). */
   private host: StepHost;
 
   constructor(
     private parent: THREE.Object3D,
-    /** The top of whatever is underfoot at (x, z) for feet at `y`. */
+    /** Mặt trên của vật dưới chân tại (x, z) khi chân ở `y`. */
     private ground: (x: number, z: number, y: number) => number,
     private sounds: SendoffSounds,
-    /** It has got up from `deskId`, so the seat is free to see. */
+    /** Đã đứng dậy khỏi `deskId`, nên có thể thấy ghế đã trống. */
     private onUp: (deskId: string) => void,
     private world: () => World,
     private jail: Jail,
@@ -61,8 +61,8 @@ export class Sendoffs {
   }
 
   /**
-   * Takes over a worker's model and laptop the moment it's sent home from `desk`, and plays the map's
-   * script out on it. `from` is where it stands if it's up out of its seat (in line for the throne).
+   * Tiếp quản mô hình và máy tính xách tay của nhân viên ngay khi được cho về từ `desk`, rồi thực hiện
+   * kịch bản của bản đồ. `from` là nơi đang đứng nếu đã rời ghế (đang xếp hàng chờ ngai vàng).
    */
   add(id: string, model: Worker, laptop: Laptop, desk: DeskView, from?: Pt) {
     const plan = this.world().plan.sendHome;
@@ -80,7 +80,7 @@ export class Sendoffs {
     model.root.scale.setScalar(scale);
     const cell = plan.keeps ? this.jail.seatOf(id) : null;
     if (cell) this.jail.hold(id);
-    // Not adrift outside the airlock till it's blown out of it.
+    // Chưa trôi dạt ngoài khoang khóa khí cho tới khi bị thổi văng ra.
     if (plan.keeps) this.adrift.hold(id);
     this.list.push({
       id,
@@ -110,19 +110,19 @@ export class Sendoffs {
     });
   }
 
-  /** Whether someone sent home from `deskId` is still sitting there. */
+  /** Người được cho về từ `deskId` có còn ngồi đó hay không. */
   seated(deskId: string): boolean {
     return this.list.some((s) => s.desk.def.id === deskId && (s.state === 'seated' || s.state === 'hop'));
   }
 
-  /** Someone new sat down at `deskId`: the old laptop goes at once, and whoever's still sitting there gets up. */
+  /** Người mới ngồi vào `deskId`: máy tính xách tay cũ biến mất ngay, người còn ngồi đó đứng dậy. */
   vacate(deskId: string) {
     for (const s of this.list) {
       if (s.desk.def.id !== deskId) continue;
       if (s.laptop) this.dropLaptop(s);
       s.chair = null;
       if (s.state === 'seated') {
-        // Up and out of the way, beside the seat, to wait for whatever's next.
+        // Đứng dậy và tránh sang bên cạnh ghế để chờ diễn biến tiếp theo.
         const w = this.world();
         const way = w.nav.wayFrom(s.desk.def, [w.plan.door.x, w.plan.door.z]);
         s.walk.way = [way[0]];
@@ -131,14 +131,14 @@ export class Sendoffs {
     }
   }
 
-  /** Off to another floor or map: nobody's left being seen out, and the escorts are back at their posts. */
+  /** Chuyển sang tầng hoặc bản đồ khác: không còn ai đang được đưa ra, người hộ tống trở về vị trí. */
   clear() {
     for (const s of this.list) this.drop(s);
     this.list = [];
     this.resetGuards();
   }
 
-  /** Where each of them is, and their escorts, for the doors to open. */
+  /** Vị trí từng người và người hộ tống để mở cửa. */
   positions(): THREE.Vector3[] {
     const out: THREE.Vector3[] = [];
     for (const s of this.list) if (s.state !== 'done') out.push(s.model.root.position);
@@ -146,7 +146,7 @@ export class Sendoffs {
     return out;
   }
 
-  /** How many are being seen out right now (for a look from the page). */
+  /** Số người hiện đang được đưa ra (để xem từ trang). */
   get busy(): number {
     return this.list.length;
   }
@@ -157,17 +157,17 @@ export class Sendoffs {
     for (const s of this.list) this.step(s, dt, t);
     this.list = this.list.filter((s) => {
       if (!s.over || s.laptop) return true;
-      // Done with: the escort takes itself back to its post.
+      // Đã xong: người hộ tống tự trở về vị trí.
       if (s.guard && s.guard.mode !== 'home' && s.guard.mode !== 'idle') this.sendBack(s.guard);
       return false;
     });
     for (const g of this.guards) this.moveGuard(g, dt, t);
   }
 
-  // ---- The script --------------------------------------------------------------------------------
+  // ---- Kịch bản --------------------------------------------------------------------------------
 
   private step(s: Sendoff, dt: number, t: number) {
-    // Its chair spins on after it, the laptop (or tome) shuts once it's packing or up.
+    // Ghế tiếp tục quay theo đà, máy tính xách tay (hoặc sách lớn) đóng khi đang thu dọn hoặc đã đứng dậy.
     if (s.chair && s.spin) {
       s.chair.rotation.y += s.spin * dt;
       s.spin *= Math.exp(-dt * 1.4);
@@ -179,7 +179,7 @@ export class Sendoffs {
       if (s.laptop.gone >= 1) this.dropLaptop(s);
     }
     if (s.state !== 'done') this.move(s, dt);
-    // Through the script, as far as it goes this frame. Past its end, whatever's left of the worker goes.
+    // Thực hiện kịch bản tới mức có thể trong khung hình này. Hết kịch bản thì phần còn lại của nhân viên biến mất.
     let left = dt;
     while (!s.over) {
       if (s.i >= s.steps.length) {
@@ -205,7 +205,7 @@ export class Sendoffs {
   private begin(s: Sendoff, step: SendHomeStep) {
     switch (step.do) {
       case 'pack': {
-        // What it says next, if the script has it say something, or a farewell of its own.
+        // Lời nói tiếp theo nếu kịch bản có lời thoại, hoặc lời chào tạm biệt riêng.
         const next = s.steps[s.i + 1];
         s.model.leave(next?.do === 'say' && next.who !== 'escort' ? '📦' : pick(FAREWELLS));
         if (s.laptop) s.laptop.closing = true;
@@ -234,7 +234,7 @@ export class Sendoffs {
     }
   }
 
-  /** Whether `step` is done with. */
+  /** Bước `step` đã hoàn tất hay chưa. */
   private tick(s: Sendoff, step: SendHomeStep): boolean {
     switch (step.do) {
       case 'pack':
@@ -248,7 +248,7 @@ export class Sendoffs {
       case 'walk':
         return s.state === 'stand';
       case 'jail':
-        // With no seat for it down there (the map changed its mind), it's just gone.
+        // Không có chỗ ngồi dưới đó (bản đồ đã thay đổi), nên biến mất luôn.
         if (!s.jail) {
           s.leaving = true;
           return true;
@@ -263,15 +263,15 @@ export class Sendoffs {
     }
   }
 
-  /** The escort comes for it: true once it's there, beside it. */
+  /** Người hộ tống tới đón: trả về true khi đã tới bên cạnh. */
   private fetch(s: Sendoff, run: boolean): boolean {
     if (!s.guard) {
       s.guard = this.freeGuard();
-      // Every escort's out: it waits its turn.
+      // Mọi người hộ tống đều bận: chờ tới lượt.
       if (!s.guard) return false;
       const g = s.guard;
       g.speed = run ? GUARD_RUN : GUARD_WALK;
-      // Up beside it, where it'll get down (or in front of it, if it's on its feet already).
+      // Tới bên cạnh chỗ sẽ nhảy xuống (hoặc phía trước nếu đã đứng dậy).
       const p = s.model.root.position;
       let to: Pt;
       if (s.state === 'seated') {
@@ -288,9 +288,9 @@ export class Sendoffs {
     return s.guard.mode === 'wait';
   }
 
-  // ---- Walking ----------------------------------------------------------------------------------
+  // ---- Đi bộ ----------------------------------------------------------------------------------
 
-  /** Where the script walks it next (or out of the door, if it doesn't). */
+  /** Điểm đến tiếp theo theo kịch bản (hoặc ra cửa nếu không có). */
   private nextPlace(s: Sendoff): SendHomePlace {
     for (let i = s.i; i < s.steps.length; i++) {
       const st = s.steps[i];
@@ -301,7 +301,7 @@ export class Sendoffs {
     return 'door';
   }
 
-  /** Where `to` is: a spot, and whether it's down in the dungeon. */
+  /** Vị trí của `to`: một điểm và có nằm dưới ngục tối hay không. */
   private placeOf(s: Sendoff, to: SendHomePlace): { at: Pt; below: boolean } | null {
     const w = this.world();
     const d = w.dungeon?.plan;
@@ -326,7 +326,7 @@ export class Sendoffs {
     }
   }
 
-  /** The way from where it is (its seat, or where it stands) to `to`: the first point is where it gets down, if it's seated. */
+  /** Đường từ vị trí hiện tại (ghế hoặc chỗ đứng) tới `to`: điểm đầu là nơi nhảy xuống nếu đang ngồi. */
   private plot(s: Sendoff, to: SendHomePlace): Pt[] {
     const w = this.world();
     const d = w.dungeon;
@@ -342,13 +342,13 @@ export class Sendoffs {
     const p = this.placeOf(s, to);
     if (!p) return seated ? w.ways.home(s.desk.def).way : w.ways.home(s.desk.def, here).way;
     if (!seated) return this.between(here, below, p.at, p.below);
-    // Off its seat on whichever side's the shorter way, then round the hall, and down the stairs if it's going down.
+    // Rời ghế ở phía có đường ngắn hơn, rồi vòng qua sảnh và xuống cầu thang nếu cần đi xuống.
     const hallTo = p.below && d ? d.plan.stairs.top : p.at;
     const off = w.nav.wayFrom(s.desk.def, hallTo);
     return p.below && d ? [...off, ...this.between(d.plan.stairs.top, false, p.at, true).slice(1)] : off;
   }
 
-  /** The way between two spots, up or down the dungeon stairs if they're on different levels. */
+  /** Đường giữa hai điểm, đi lên hoặc xuống cầu thang ngục tối nếu ở khác tầng. */
   private between(from: Pt, fromBelow: boolean, to: Pt, toBelow: boolean): Pt[] {
     const w = this.world();
     const d = w.dungeon;
@@ -378,7 +378,7 @@ export class Sendoffs {
     if (s.chair && !s.spin) s.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 3);
   }
 
-  /** Moves the worker along: down off its seat, along its way, or shrinking away. */
+  /** Di chuyển nhân viên: nhảy xuống khỏi ghế, đi theo đường hoặc thu nhỏ rồi biến mất. */
   private move(s: Sendoff, dt: number) {
     const root = s.model.root;
     const pos = root.position;
@@ -414,14 +414,14 @@ export class Sendoffs {
     if (s.state !== 'walk') return;
     const arrived = this.along(s.walk, s.speed, dt);
     s.model.walking = !arrived;
-    // Where it's been, for its escort to follow in its footsteps.
+    // Các vị trí đã đi qua để người hộ tống đi theo dấu chân.
     const last = s.trail[s.trail.length - 1];
     if (!last || Math.hypot(pos.x - last[0], pos.z - last[1]) > 0.08) s.trail.push([pos.x, pos.z]);
     if (s.trail.length > 400) s.trail.splice(0, 200);
     if (arrived) s.state = 'stand';
   }
 
-  /** A step along `m.way` at `speed`, up and down stairs as the ground goes, with footsteps: true once it's at the end. */
+  /** Tiến dọc `m.way` với tốc độ `speed`, lên xuống cầu thang theo mặt đất, có tiếng bước chân: trả về true khi tới cuối đường. */
   private along(m: Walk, speed: number, dt: number): boolean {
     const pos = m.root.position;
     let move = speed * dt;
@@ -456,7 +456,7 @@ export class Sendoffs {
     return !walking;
   }
 
-  // ---- The escorts ------------------------------------------------------------------------------
+  // ---- Người hộ tống ------------------------------------------------------------------------------
 
   private moveGuard(g: Guard, dt: number, t: number) {
     const pos = g.root.position;
@@ -469,14 +469,14 @@ export class Sendoffs {
           if (post) g.heading = post.rotY;
           g.mode = 'idle';
           g.person.holdOn(false);
-          // One called out to help goes back in; the one on watch stays at its post.
+          // Người được gọi ra hỗ trợ quay vào; người đang trực vẫn ở vị trí.
           if (!g.posted) g.root.visible = false;
         } else g.mode = 'wait';
       }
     } else if (g.mode === 'follow' || g.mode === 'wait') {
       const s = this.list.find((x) => x.guard === g);
       if (s && g.mode === 'follow' && s.state !== 'fly' && s.state !== 'done') {
-        // A step behind it, where it's just been.
+        // Đi sau một bước, tới nơi nhân viên vừa đi qua.
         const [tx, tz] = behind(s.trail, BEHIND) ?? this.at(g.root);
         const dx = tx - pos.x;
         const dz = tz - pos.z;
@@ -490,7 +490,7 @@ export class Sendoffs {
         const gr = this.ground(pos.x, pos.z, pos.y + FEET + 0.35) - FEET;
         pos.y += (gr - pos.y) * Math.min(1, dt * 14);
       }
-      // Facing whoever it's come for.
+      // Quay mặt về người cần đón.
       if (s && s.state !== 'done') {
         const p = s.model.root.position;
         if (Math.hypot(p.x - pos.x, p.z - pos.z) > 0.05) g.heading = Math.atan2(p.x - pos.x, p.z - pos.z);
@@ -507,7 +507,7 @@ export class Sendoffs {
     if (g.root.visible) g.person.update(dt, t, moving, false, moving ? Math.max(0.8, g.speed / GUARD_WALK) : 1);
   }
 
-  /** An escort who isn't busy: the one on watch, or another called out (up to GUARDS of them). */
+  /** Người hộ tống đang rảnh: người đang trực hoặc người được gọi thêm (tối đa GUARDS người). */
   private freeGuard(): Guard | null {
     const w = this.world();
     if (!w.escort) return null;
@@ -521,7 +521,7 @@ export class Sendoffs {
     }
     if (!g) return null;
     if (!g.posted) {
-      // Out of the guardroom, at the post.
+      // Ra khỏi phòng bảo vệ, tới vị trí trực.
       const post = w.escort.post;
       g.root.position.set(post.x, post.y, post.z);
       g.root.rotation.y = g.heading = post.rotY;
@@ -543,7 +543,7 @@ export class Sendoffs {
     g.mode = 'home';
   }
 
-  /** The escorts of the world you're in, all back at their post: the one on watch, and nobody else. */
+  /** Những người hộ tống trong thế giới hiện tại đều trở về vị trí: chỉ còn người đang trực. */
   private resetGuards() {
     for (const g of this.guards) {
       g.person.holdOn(false);
@@ -560,13 +560,13 @@ export class Sendoffs {
     this.guards.push(g);
   }
 
-  // ---- Bits -----------------------------------------------------------------------------------
+  // ---- Tiện ích -----------------------------------------------------------------------------------
 
   private at(o: THREE.Object3D): Pt {
     return [o.position.x, o.position.z];
   }
 
-  /** Whether feet at `y` are down in the dungeon. */
+  /** Chân ở `y` có nằm dưới ngục tối hay không. */
   private levelOf(y: number): boolean {
     const d = this.world().dungeon?.plan;
     return !!d && y < d.ceiling - 0.5;

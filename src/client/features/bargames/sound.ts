@@ -2,15 +2,15 @@ import type { AudioCore } from '../../sound/core';
 import { biquad, envelope, pick, rand } from '../../sound/dsp';
 import type { Pos } from '../../sound/places';
 
-// ---- Darts and axes at the rooftop bar -----------------------------------------------------------
+// ---- Phi tiêu và rìu ở quầy bar sân thượng ------------------------------------------------------
 
 export type TossSound = 'dart' | 'axe' | 'board' | 'wall' | 'thunk' | 'clank' | 'drop' | 'cheer';
 
 /**
- * Throwing at the rooftop bar, heard from `at`: a dart leaving the hand (`dart`) or an axe going end
- * over end (`axe`), a dart going into the board (`board`) or the wood round it (`wall`), an axe
- * biting into the target (`thunk`) or bouncing off it (`clank`) and landing on the mat (`drop`),
- * and the crowd going up for a 180 or a killshot (`cheer`).
+ * Tiếng ném ở quầy bar sân thượng, nghe từ `at`: phi tiêu rời tay (`dart`) hoặc rìu xoay vòng
+ * trong không trung (`axe`), phi tiêu cắm vào bảng (`board`) hoặc phần gỗ quanh nó (`wall`), rìu
+ * cắm phập vào bia (`thunk`) hoặc nảy ra (`clank`) rồi rơi xuống thảm (`drop`),
+ * và đám đông reo hò khi đạt 180 điểm hoặc cú ném quyết định (`cheer`).
  */
 export function toss(a: AudioCore, kind: TossSound, at: Pos) {
   const ctx = a.ctx;
@@ -26,7 +26,7 @@ export function toss(a: AudioCore, kind: TossSound, at: Pos) {
     tone.frequency.linearRampToValueAtTime(to, t0 + len);
     const g = ctx.createGain();
     if (pulses) {
-      // A blade going round: louder each time it cuts through the air edge on.
+      // Lưỡi rìu xoay vòng: kêu to hơn mỗi lần cạnh sắc chém qua không khí.
       g.gain.setValueAtTime(0, t0);
       for (let i = 0; i < pulses; i++) {
         const at = t0 + (i + 0.5) * (len / pulses);
@@ -51,7 +51,7 @@ export function toss(a: AudioCore, kind: TossSound, at: Pos) {
       air(500, 900, 0.6, 0.14, 3);
       break;
     case 'board':
-      // Into the sisal: a short, dry thock.
+      // Cắm vào bảng sợi sisal: một tiếng "cộc" ngắn, khô.
       a.play(pick(a.buf.steps), { gain: 0.35, rate: 2.3, dest: out });
       a.blip(out, t0, 950, 0.7, 0.03, 0.05);
       break;
@@ -60,7 +60,7 @@ export function toss(a: AudioCore, kind: TossSound, at: Pos) {
       a.blip(out, t0, 430, 0.8, 0.06, 0.06);
       break;
     case 'thunk':
-      // Steel biting into a wooden target, and the boards shuddering.
+      // Lưỡi thép cắm vào bia gỗ, làm các tấm ván rung lên.
       a.play(pick(a.buf.steps), { gain: 0.8, rate: 0.85, dest: out });
       a.blip(out, t0, 160, 0.6, 0.18, 0.22);
       a.blip(out, t0 + 0.01, 310, 0.8, 0.09, 0.07, 'triangle');
@@ -74,7 +74,7 @@ export function toss(a: AudioCore, kind: TossSound, at: Pos) {
       a.clink(out, t0 + 0.02, rand(1300, 1500), 0.04);
       break;
     case 'cheer':
-      // Ta-da-da-DAAA, as at the golf tee.
+      // Ta-da-da-DAAA, giống như ở bệ phát bóng golf.
       [523, 659, 784, 1047].forEach((f, i) => {
         const when = t0 + 0.1 + i * 0.12;
         const len = i === 3 ? 0.8 : 0.18;

@@ -1,32 +1,32 @@
 /**
- * Drinks from the rooftop bar: each goes to your head over a few seconds, then wears off over a
- * minute or so. They add up, and the more you've had, the more the view sways, doubles and smears
- * (drunk.ts) and the more you stagger (see sway in player/effects.ts). Water helps a little.
- * Times are seconds, on whichever clock the caller passes in as `now`.
+ * Đồ uống từ quầy bar sân thượng: mỗi ly ngấm sau vài giây, rồi tan dần trong khoảng
+ * một phút. Tác dụng cộng dồn, càng uống nhiều thì cảnh vật càng chao đảo, thành ảnh kép và nhòe
+ * (drunk.ts) và bạn càng loạng choạng (xem sway trong player/effects.ts). Nước giúp tỉnh đôi chút.
+ * Thời gian tính bằng giây, theo đồng hồ mà bên gọi truyền vào qua `now`.
  */
 import { BOOZE_LIMIT, type Drink } from '../../../shared/rooftop';
 
-/** A drink kicks in over about this long. */
+/** Đồ uống bắt đầu ngấm trong khoảng thời gian này. */
 const KICK_IN = 4;
-/** And wears off at this much a second: a beer (0.28) in about half a minute, a shot (0.6) in a minute. */
+/** Và tan đi từng này mỗi giây: bia (0.28) trong khoảng nửa phút, một ly rượu nhỏ (0.6) trong một phút. */
 const SOBER_RATE = 1 / 95;
-/** You hold the glass for this long after it's poured, sipping. */
+/** Bạn cầm ly và nhấp từng ngụm trong khoảng thời gian này sau khi rót. */
 const GLASS_SECONDS = 45;
 
-/** How it feels, from sober (0) up: tipsy, drunk, wasted. */
+/** Cảm giác từ tỉnh táo (0) trở lên: ngà ngà, say, say bí tỉ. */
 export type Stage = 0 | 1 | 2 | 3;
 const STAGES = [0.2, 0.65, 1.15];
 
 export class Booze {
-  /** In your head so far, as of `at`. */
+  /** Độ say đã ngấm tính đến `at`. */
   private level = 0;
   private at = 0;
-  /** Drunk but not felt yet: it soaks in over KICK_IN seconds. */
+  /** Đã uống nhưng chưa cảm nhận được: ngấm dần trong KICK_IN giây. */
   private coming = 0;
   private glass: Drink | null = null;
   private glassUntil = 0;
 
-  /** Drinks one: it starts to kick in, and you hold the glass for a while. */
+  /** Uống một ly: bắt đầu ngấm, và bạn cầm ly một lúc. */
   drink(d: Drink, now: number) {
     this.settle(now);
     if (d.strength < 0) this.level = Math.max(0, this.level + d.strength);
@@ -35,13 +35,13 @@ export class Booze {
     this.glassUntil = now + GLASS_SECONDS;
   }
 
-  /** Had enough: the bartender pours you a water instead. Counts what's still on its way. */
+  /** Đã uống đủ: người pha chế rót nước cho bạn thay thế. Tính cả phần chưa ngấm. */
   cutOff(now: number): boolean {
     this.settle(now);
     return this.level + this.coming >= BOOZE_LIMIT;
   }
 
-  /** How drunk you are now: 0 sober, about 0.3 tipsy, 1 properly drunk, up to BOOZE_LIMIT. */
+  /** Độ say hiện tại: 0 là tỉnh, khoảng 0.3 là ngà ngà, 1 là say hẳn, tối đa BOOZE_LIMIT. */
   amount(now: number): number {
     this.settle(now);
     return this.level;
@@ -52,13 +52,13 @@ export class Booze {
     return a >= STAGES[2] ? 3 : a >= STAGES[1] ? 2 : a >= STAGES[0] ? 1 : 0;
   }
 
-  /** The glass in your hand, if you're still holding one. */
+  /** Ly trong tay bạn, nếu bạn vẫn đang cầm. */
   holding(now: number): Drink | null {
     if (this.glass && now > this.glassUntil) this.glass = null;
     return this.glass;
   }
 
-  /** Puts the glass down (leaving the roof: drinks stay at the bar). */
+  /** Đặt ly xuống (khi rời sân thượng: đồ uống phải để lại quầy bar). */
   putDown() {
     this.glass = null;
   }
